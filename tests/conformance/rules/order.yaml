@@ -1,0 +1,493 @@
+suite: rules
+# Plik reguł: kolejność reguł, migawka między regułami, błędy wykonania (dokument 03, rozdziały 4.2, 4.3, 5.4).
+cases:
+  # --- kolejność i migawka ---------------------------------------------------------
+  - id: rules-order-reports-follow-rule-order
+    spec: 03 §4.2
+    note: 'Wpisy raportu: najpierw według kolejności reguł w pliku, potem według kolejności dokumentu.'
+    workspace:
+      files:
+        a.php: |
+          <?php
+          function sum(int $a, int $b) {
+              return $a + $b;
+          }
+    file:
+      rules:
+        - id: second-in-code
+          select: 'param#b'
+          message: b
+        - id: first-in-code
+          select: 'param#a'
+          message: a
+    expect:
+      reports:
+        - rule: second-in-code
+          severity: warning
+          file: a.php
+          line: 2
+          message: b
+        - rule: first-in-code
+          severity: warning
+          file: a.php
+          line: 2
+          message: a
+      unchanged:
+        - a.php
+
+  - id: rules-order-dependent-rules
+    spec: '03 §4.2, §4.3'
+    note: 'Reguły wykonują się w kolejności z pliku; po każdej regule z do następuje commit(), więc następna reguła widzi kod po zmianie.'
+    workspace:
+      files:
+        a.php: |
+          <?php
+          class Foo {
+              public static function create(): self {
+                  return new self();
+              }
+          }
+    file:
+      rules:
+        - id: rename
+          select: 'class#Foo/method#create'
+          do:
+            - rename: make
+        - id: unstatic
+          select: 'class#Foo/method#make'
+          do:
+            - removeFlag: static
+    expect:
+      files:
+        a.php: |
+          <?php
+          class Foo {
+              public function make(): self {
+                  return new self();
+              }
+          }
+
+  - id: rules-order-dependent-rules-reversed
+    spec: '03 §4.2, §4.3'
+    note: 'Reguła nie widzi zmian reguł późniejszych: unstatic nie ma dopasowań.'
+    workspace:
+      files:
+        a.php: |
+          <?php
+          class Foo {
+              public static function create(): self {
+                  return new self();
+              }
+          }
+    file:
+      rules:
+        - id: unstatic
+          select: 'class#Foo/method#make'
+          do:
+            - removeFlag: static
+        - id: rename
+          select: 'class#Foo/method#create'
+          do:
+            - rename: make
+    expect:
+      files:
+        a.php: |
+          <?php
+          class Foo {
+              public static function make(): self {
+                  return new self();
+              }
+          }
+
+  - id: rules-order-second-rule-loses-match
+    spec: 03 §4.3
+    note: Po zatwierdzeniu pierwszej reguły żaden parametr nie ma typu int.
+    workspace:
+      files:
+        a.php: |
+          <?php
+          function sum(int $a, int $b) {
+              return $a + $b;
+          }
+    file:
+      rules:
+        - id: to-float
+          select: 'param[type=int]'
+          do:
+            - attr:
+                type: float
+        - id: to-string
+          select: 'param[type=int]'
+          do:
+            - attr:
+                type: string
+    expect:
+      files:
+        a.php: |
+          <?php
+          function sum(float $a, float $b) {
+              return $a + $b;
+          }
+
+  - id: rules-order-same-node-last-wins
+    spec: '03 §4.3, §5.3'
+    note: 'Dwie reguły zmieniające ten sam węzeł nie dają edit-conflict, bo każda ma własne zatwierdzenie; zostaje wynik późniejszej.'
+    workspace:
+      files:
+        a.php: |
+          <?php
+          function sum(int $a, int $b) {
+              return $a + $b;
+          }
+    file:
+      rules:
+        - id: to-float
+          select: 'param#a'
+          do:
+            - attr:
+                type: float
+        - id: to-string
+          select: 'param#a'
+          do:
+            - attr:
+                type: string
+    expect:
+      files:
+        a.php: |
+          <?php
+          function sum(string $a, int $b) {
+              return $a + $b;
+          }
+
+  - id: rules-order-report-after-rewrite-sees-new-code
+    spec: 03 §4.3
+    workspace:
+      files:
+        a.php: |
+          <?php
+          class Foo {
+              public static function create(): self {
+                  return new self();
+              }
+          }
+    file:
+      rules:
+        - id: rename
+          select: 'method#create'
+          do:
+            - rename: make
+        - id: list
+          select: method
+          message: 'metoda {{name}}'
+    expect:
+      reports:
+        - rule: list
+          severity: warning
+          file: a.php
+          line: 3
+          message: metoda make
+      files:
+        a.php: |
+          <?php
+          class Foo {
+              public static function make(): self {
+                  return new self();
+              }
+          }
+
+  - id: rules-order-report-before-rewrite-sees-old-code
+    spec: 03 §4.3
+    workspace:
+      files:
+        a.php: |
+          <?php
+          class Foo {
+              public static function create(): self {
+                  return new self();
+              }
+          }
+    file:
+      rules:
+        - id: list
+          select: method
+          message: 'metoda {{name}}'
+        - id: rename
+          select: 'method#create'
+          do:
+            - rename: make
+    expect:
+      reports:
+        - rule: list
+          severity: warning
+          file: a.php
+          line: 3
+          message: metoda create
+      files:
+        a.php: |
+          <?php
+          class Foo {
+              public static function make(): self {
+                  return new self();
+              }
+          }
+
+  - id: rules-order-report-line-after-insert
+    spec: 03 §4.3
+    note: 'Numer linii wpisu pochodzi z migawki, na której wykonała się reguła.'
+    workspace:
+      files:
+        a.php: |
+          <?php
+          function f() {
+              return 1;
+          }
+    file:
+      rules:
+        - id: audit
+          select: 'function#f'
+          do:
+            - prepend: audit();
+        - id: ret
+          select: return
+          message: return
+    expect:
+      reports:
+        - rule: ret
+          severity: warning
+          file: a.php
+          line: 4
+          message: return
+      files:
+        a.php: |
+          <?php
+          function f() {
+              audit();
+              return 1;
+          }
+
+  - id: rules-order-no-hit-rule-between
+    spec: 03 §4.2
+    workspace:
+      files:
+        a.php: |
+          <?php
+          function sum(int $a, int $b) {
+              return $a + $b;
+          }
+    file:
+      rules:
+        - id: one
+          select: 'param#a'
+          do:
+            - attr:
+                type: float
+        - id: none
+          select: class
+          do:
+            - addFlag: final
+        - id: two
+          select: 'param#b'
+          do:
+            - attr:
+                type: float
+    expect:
+      files:
+        a.php: |
+          <?php
+          function sum(float $a, float $b) {
+              return $a + $b;
+          }
+
+  - id: rules-order-independent-files
+    spec: 03 §4.2
+    workspace:
+      files:
+        a.php: |
+          <?php
+          function a(int $x) {}
+        b.php: |
+          <?php
+          class B {}
+    file:
+      rules:
+        - id: one
+          select: 'function#a/param'
+          do:
+            - attr:
+                type: float
+        - id: two
+          select: 'class#B'
+          do:
+            - addFlag: final
+    expect:
+      files:
+        a.php: |
+          <?php
+          function a(float $x) {}
+        b.php: |
+          <?php
+          final class B {}
+
+  # --- konflikty i błędy wykonania -------------------------------------------------
+  - id: rules-order-conflict-inside-one-rule
+    spec: '03 §5.3, §5.4'
+    note: Sprzeczne edycje dyrektyw jednej reguły to edit-conflict tej reguły.
+    workspace:
+      files:
+        a.php: |
+          <?php
+          $a = legacy();
+    file:
+      rules:
+        - id: twice
+          select: legacy()
+          do:
+            - text: modern()
+            - text: current()
+    expect:
+      error:
+        code: edit-conflict
+        rule: twice
+
+  - id: rules-order-error-in-second-rule
+    spec: 03 §5.4
+    note: 'Błąd wykonania przerywa plik reguł; pole rule wskazuje regułę. Obszar roboczy wraca do migawki sprzed pierwszej reguły (dokument 03, rozdział 4.2, wykonanie, punkt 4): zmiana reguły ok znika.'
+    workspace:
+      files:
+        a.php: |
+          <?php
+          function sum(int $a, int $b) {
+              return $a + $b;
+          }
+    file:
+      rules:
+        - id: ok
+          select: 'param#a'
+          do:
+            - attr:
+                type: float
+        - id: bad
+          select: return
+          do:
+            - rename: x
+    expect:
+      error:
+        code: not-applicable
+        rule: bad
+      unchanged:
+        - a.php
+
+  - id: rules-order-not-applicable
+    spec: '03 §4.1, §5.4'
+    workspace:
+      files:
+        a.php: |
+          <?php
+          function sum(int $a, int $b) {
+              return $a + $b;
+          }
+    file:
+      rules:
+        - id: bad
+          select: return
+          do:
+            - rename: x
+    expect:
+      error:
+        code: not-applicable
+        rule: bad
+
+  - id: rules-order-version-error
+    spec: '03 §5.4, §6.3'
+    workspace:
+      languages:
+        php: '8.0'
+      files:
+        a.php: |
+          <?php
+          class Point {
+              public int $n = 0;
+          }
+    file:
+      rules:
+        - id: ro
+          select: 'property#n'
+          do:
+            - addFlag: readonly
+    expect:
+      error:
+        code: version
+        rule: ro
+
+  - id: rules-order-bad-template-in-do
+    spec: '03 §4.1, §5.4'
+    workspace:
+      files:
+        a.php: |
+          <?php
+          $a = legacy();
+    file:
+      rules:
+        - id: tpl
+          select: legacy()
+          do:
+            - replaceWith: 'modern({{nope}})'
+    expect:
+      error:
+        code: bad-template
+        rule: tpl
+
+  - id: rules-order-bad-template-in-message
+    spec: '03 §4.1, §5.4'
+    note: 'Błąd wstawki w message ma kod bad-template, jak w szablonie dyrektywy.'
+    workspace:
+      files:
+        a.php: |
+          <?php
+          $a = legacy();
+    file:
+      rules:
+        - id: tpl
+          select: legacy()
+          message: '{{nope}}'
+    expect:
+      error:
+        code: bad-template
+        rule: tpl
+
+  - id: rules-order-bad-template-name-on-unnamed
+    spec: 03 §4.1
+    workspace:
+      files:
+        a.php: |
+          <?php
+          function sum(int $a, int $b) {
+              return $a + $b;
+          }
+    file:
+      rules:
+        - id: tpl
+          select: return
+          message: '{{name}}'
+    expect:
+      error:
+        code: bad-template
+        rule: tpl
+
+  - id: rules-order-syntax-after-edit
+    spec: '03 §5.3, §5.4'
+    workspace:
+      files:
+        a.php: |
+          <?php
+          $a = legacy();
+    file:
+      rules:
+        - id: broken
+          select: legacy()
+          do:
+            - text: modern(
+    expect:
+      error:
+        code: syntax-after-edit
+        rule: broken

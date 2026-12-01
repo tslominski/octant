@@ -1,0 +1,35 @@
+# Pseudoklasa :empty a komentarze w roli comments (02 §2.8, §3.6).
+suite: match
+workspace:
+  languages: {php: '8.3'}
+  files:
+    e.php: |
+      <?php
+      try {
+          run();
+      } finally {
+          // nothing to do
+      }
+      try {
+          run();
+      } finally {
+          stop();
+      }
+cases:
+  - id: empty-node-with-only-comments
+    spec: '02 §2.8, §3.6'
+    selector: 'finally:empty'
+    hits:
+      - {file: e.php, line: 4, endLine: 6, kind: finally, head: 'finally {'}
+
+  - id: empty-negated-skips-comment-only-node
+    spec: '02 §2.8, §3.6'
+    selector: 'finally:not(:empty)'
+    hits:
+      - {file: e.php, line: 9, endLine: 11, kind: finally, head: 'finally {'}
+
+  - id: empty-comment-is-still-a-child-node
+    spec: '02 §2.8'
+    selector: 'finally>comment'
+    hits:
+      - {file: e.php, line: 5, kind: comment, text: '// nothing to do'}

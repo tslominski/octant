@@ -1,0 +1,691 @@
+suite: errors
+cases:
+  # --- syntax -----------------------------------------------------------------
+  - id: err-syntax-empty
+    spec: '02 §4'
+    selector: ''
+    error: {code: syntax, column: 1}
+
+  - id: err-syntax-name-missing
+    spec: '02 §4'
+    selector: 'class#'
+    error: {code: syntax, column: 7}
+
+  - id: err-syntax-flag-missing
+    spec: '02 §4'
+    selector: 'class.'
+    error: {code: syntax, column: 7}
+
+  - id: err-syntax-role-missing
+    spec: '02 §4'
+    selector: 'assign@'
+    error: {code: syntax, column: 8}
+
+  - id: err-syntax-pseudo-missing
+    spec: '02 §4'
+    selector: 'class:'
+    error: {code: syntax, column: 7}
+
+  - id: err-syntax-attr-key-missing
+    spec: '02 §4'
+    selector: 'class[=x]'
+    error: {code: syntax, column: 7}
+
+  - id: err-syntax-attr-no-operator
+    spec: '02 §4'
+    selector: 'class[lines 50]'
+    error: {code: syntax, column: 13}
+
+  - id: err-syntax-attr-no-value
+    spec: '02 §4'
+    selector: 'class[lines>]'
+    note: 'raw-value jest niepuste; pusty napis zapisuje się "".'
+    error: {code: syntax, column: 13}
+
+  - id: err-syntax-attr-no-value-string-attr
+    spec: '02 §4'
+    selector: 'class[name=]'
+    error: {code: syntax, column: 12}
+
+  - id: err-syntax-attr-unclosed
+    spec: '02 §4'
+    selector: 'class[lines>50'
+    error: {code: syntax, column: 15}
+
+  - id: err-syntax-string-unclosed
+    spec: '02 §4'
+    selector: 'file#"abc'
+    error: {code: syntax, column: 6}
+
+  - id: err-syntax-pseudo-empty-arguments
+    spec: '02 §4'
+    selector: 'class:has()'
+    error: {code: syntax, column: 11}
+
+  - id: err-syntax-pseudo-unclosed
+    spec: '02 §4'
+    selector: 'class:has(/method'
+    error: {code: syntax, column: 18}
+
+  - id: err-syntax-list-trailing-comma
+    spec: '02 §4'
+    selector: 'class,'
+    error: {code: syntax, column: 7}
+
+  - id: err-syntax-list-leading-comma
+    spec: '02 §4'
+    selector: ',class'
+    error: {code: syntax, column: 1}
+
+  - id: err-syntax-trailing-combinator
+    spec: '02 §4'
+    selector: 'class//'
+    error: {code: syntax, column: 8}
+
+  - id: err-syntax-triple-slash
+    spec: '02 §4 reguła 6'
+    selector: 'class///method'
+    error: {code: syntax, column: 8}
+
+  - id: err-syntax-double-child
+    spec: '02 §4'
+    selector: 'class>>method'
+    error: {code: syntax, column: 7}
+
+  - id: err-syntax-whitespace-before-paren
+    spec: '02 §3.6'
+    selector: 'method:nth (1)'
+    note: 'Nawias argumentów jest opcjonalny w gramatyce, więc błąd stoi na znaku (; deklarację sprawdza dopiero walidacja.'
+    error: {code: syntax, column: 12}
+
+  - id: err-syntax-regex-as-step
+    spec: '02 §3.7, §4'
+    selector: 'r"^mb_"()'
+    note: 'Token r"…" na początku kroku jest błędem na znaku r (02 §4, reguła 5).'
+    error: {code: syntax, column: 1}
+
+  - id: err-syntax-variable-without-name
+    spec: '02 §3.7, §4'
+    selector: 'method//$'
+    error: {code: syntax, column: 10}
+
+  - id: err-syntax-kind-prefix-without-kind
+    spec: '02 §2.5, §4'
+    selector: 'php|'
+    error: {code: syntax, column: 5}
+
+  - id: err-syntax-kind-starts-with-digit
+    spec: '02 §4 reguła 5, §8'
+    selector: 'class/123'
+    note: 'Ciąg bare, który nie stoi przed () i nie jest identyfikatorem, jest błędem na swoim pierwszym znaku.'
+    error: {code: syntax, column: 7}
+
+  # --- missing-combinator -----------------------------------------------------
+  - id: err-missing-combinator
+    spec: '02 §3.1, §8'
+    selector: 'class method'
+    error: {code: missing-combinator, column: 7}
+
+  - id: err-missing-combinator-newline
+    spec: '02 §3.1, §8'
+    selector: "class\nmethod"
+    error: {code: missing-combinator, column: 7}
+
+  - id: err-missing-combinator-after-sugar
+    spec: '02 §3.1, §3.7'
+    selector: 'iconv() $x'
+    error: {code: missing-combinator, column: 9}
+
+  - id: err-missing-combinator-in-pseudo
+    spec: '02 §3.1, §3.6'
+    selector: ':is(class trait)'
+    error: {code: missing-combinator, column: 11}
+
+  - id: err-missing-combinator-before-qualifier
+    spec: '02 §3.1, §4'
+    selector: 'class .final'
+    note: 'Biały znak kończy krok; .final zaczyna nowy krok bez kombinatora.'
+    error: {code: missing-combinator, column: 7}
+
+  # --- nth-zero, as-nested, line-relation -------------------------------------
+  - id: err-nth-zero
+    spec: '02 §3.6'
+    selector: 'param:nth(0)'
+    error: {code: nth-zero, column: 6}
+
+  - id: err-as-nested-in-has
+    spec: '02 §3.6'
+    selector: 'class:has(/method:as(m))'
+    error: {code: as-nested, column: 18}
+
+  - id: err-as-nested-in-not
+    spec: '02 §3.6'
+    selector: 'class:not(:as(x))'
+    error: {code: as-nested, column: 11}
+
+  - id: err-as-nested-in-is
+    spec: '02 §3.6'
+    selector: ':is(class:as(c))/method'
+    error: {code: as-nested, column: 10}
+
+  - id: err-as-nested-in-in
+    spec: '02 §3.6'
+    selector: 'call:in(method:as(m))'
+    error: {code: as-nested, column: 15}
+
+  - id: err-line-under-method
+    spec: '02 §2.4, §9'
+    selector: 'method/line'
+    error: {code: line-relation, column: 8}
+
+  - id: err-line-under-class-descendant
+    spec: '02 §2.4, §9'
+    selector: 'class//line'
+    note: 'Krok line jest dozwolony tylko jako pierwszy krok albo po kroku rodzaju file, po / albo //.'
+    error: {code: line-relation, column: 8}
+
+  - id: err-line-after-file-class
+    spec: '02 §2.4, §9'
+    selector: 'file/class/line'
+    error: {code: line-relation, column: 12}
+
+  # --- nazwy nieznane ---------------------------------------------------------
+  - id: err-unknown-kind
+    spec: '02 §8'
+    selector: 'metod'
+    error: {code: unknown-kind, column: 1}
+
+  - id: err-unknown-kind-second-step
+    spec: '02 §8'
+    selector: 'class/metod'
+    error: {code: unknown-kind, column: 7}
+
+  - id: err-unknown-flag
+    spec: '02 §2.6, §8'
+    selector: 'class.seald'
+    error: {code: unknown-flag, column: 7}
+
+  - id: err-unknown-attr
+    spec: '02 §8'
+    selector: 'class[colour=red]'
+    error: {code: unknown-attr, column: 7}
+
+  - id: err-unknown-role
+    spec: '02 §2.8, 03 §8.1'
+    selector: 'if>@condition'
+    error: {code: unknown-role, column: 5}
+
+  - id: err-unknown-pseudo
+    spec: '02 §3.6'
+    selector: 'class:hass(/method)'
+    error: {code: unknown-pseudo, column: 6}
+
+  - id: err-unknown-pseudo-unregistered-user
+    spec: '02 §3.6, 03 §6.4'
+    selector: 'method:long(80)'
+    error: {code: unknown-pseudo}
+
+  # --- schemat: atrybuty i wartości -------------------------------------------
+  - id: err-attr-not-on-kind-class-returns
+    spec: '02 §8'
+    selector: 'class[returns]'
+    error: {code: attr-not-on-kind}
+
+  - id: err-attr-not-on-kind-method-ext
+    spec: '02 §2.6, §8'
+    selector: 'method[ext=php]'
+    error: {code: attr-not-on-kind}
+
+  - id: err-attr-not-on-kind-param-extends
+    spec: '02 §2.6, §8'
+    selector: 'param[extends=Model]'
+    error: {code: attr-not-on-kind}
+
+  - id: err-bad-value-number
+    spec: '02 §3.4, §8'
+    selector: 'class[lines>abc]'
+    error: {code: bad-value}
+
+  - id: err-bad-value-date
+    spec: '02 §3.4'
+    selector: 'file[mtime>=wczoraj]'
+    error: {code: bad-value}
+
+  - id: err-bad-value-relative-date-unit
+    spec: '02 §3.4'
+    selector: 'file[mtime>-7w]'
+    error: {code: bad-value}
+
+  - id: err-bad-value-size-suffix
+    spec: '02 §3.4'
+    selector: 'file[size<10x]'
+    error: {code: bad-value}
+
+  - id: err-bad-value-version
+    spec: '02 §2.7, §3.4'
+    selector: 'file[lang-version<8.x]'
+    error: {code: bad-value}
+
+  - id: err-bad-argument-lines
+    spec: '02 §3.6'
+    selector: 'statement:lines(abc)'
+    error: {code: bad-argument}
+
+  - id: err-bad-argument-line
+    spec: '02 §3.6'
+    selector: 'statement:line(abc)'
+    error: {code: bad-argument}
+
+  - id: err-bad-argument-nth
+    spec: '02 §3.6'
+    selector: 'param:nth(abc)'
+    error: {code: bad-argument}
+
+  - id: err-bad-argument-arg-index
+    spec: '02 §3.6'
+    selector: 'iconv():arg(x, string)'
+    error: {code: bad-argument}
+
+  - id: err-bad-argument-lang-version
+    spec: '02 §2.7, §3.6'
+    selector: ':lang(php>=x.y)'
+    error: {code: bad-argument}
+
+  # --- argumenty pseudoklas: deklaracja (walidacja) -----------------------------
+  - id: err-bad-argument-pseudo-requires-arguments
+    spec: '02 §3.6, §8'
+    selector: 'method:nth'
+    note: 'Tekst jest zgodny z gramatyką (nawias opcjonalny); narusza deklarację pseudoklasy.'
+    error: {code: bad-argument, column: 7}
+
+  - id: err-bad-argument-pseudo-takes-no-arguments
+    spec: '02 §3.6, §8'
+    selector: 'method:first(1)'
+    error: {code: bad-argument, column: 7}
+
+  - id: err-bad-argument-arg-missing-selector
+    spec: '02 §3.6, §8'
+    selector: 'iconv():arg(3)'
+    error: {code: bad-argument, column: 8}
+
+  - id: err-bad-argument-too-many
+    spec: '02 §3.6, §8'
+    selector: 'method:nth(1, 2)'
+    error: {code: bad-argument, column: 7}
+
+  - id: err-bad-argument-matches-needs-regex
+    spec: '02 §3.6, §8'
+    selector: 'line:matches("TODO")'
+    error: {code: bad-argument, column: 5}
+
+  - id: err-bad-argument-contains-regex
+    spec: '02 §3.6, §8'
+    selector: 'comment:contains(r"x")'
+    error: {code: bad-argument, column: 8}
+
+  - id: err-bad-argument-nth-regex
+    spec: '02 §3.6, §8'
+    selector: 'class:nth(r"x")'
+    error: {code: bad-argument, column: 6}
+
+  - id: err-bad-argument-nth-quoted
+    spec: '02 §3.6, §8'
+    selector: 'class:nth("1")'
+    error: {code: bad-argument, column: 6}
+
+  - id: err-bad-argument-nth-plus-sign
+    spec: '02 §3.6'
+    selector: 'param:nth(+1)'
+    error: {code: bad-argument, column: 6}
+
+  - id: err-bad-argument-lines-reversed
+    spec: '02 §3.6'
+    selector: 'statement:lines(20..10)'
+    error: {code: bad-argument, column: 10}
+
+  - id: err-bad-argument-as-reserved-self
+    spec: '02 §3.6'
+    selector: 'class:as(self)'
+    note: 'Nazwy przechwyceń self i name są zastrzeżone dla wstawek szablonu.'
+    error: {code: bad-argument, column: 6}
+
+  - id: err-bad-argument-as-reserved-name
+    spec: '02 §3.6'
+    selector: 'class:as(name)'
+    error: {code: bad-argument, column: 6}
+
+  - id: err-bad-argument-user-pseudo-too-many
+    spec: '02 §9, 03 §6.4'
+    pseudos: {long: {args: [raw], optional: 1}}
+    selector: 'method:long(1, 2)'
+    error: {code: bad-argument, column: 7}
+
+  - id: err-syntax-pseudo-empty-parens
+    spec: '02 §4'
+    selector: 'param:nth()'
+    note: 'raw-arg jest niepuste.'
+    error: {code: syntax, column: 11}
+
+  - id: err-nth-zero-two-digits
+    spec: '02 §3.6'
+    selector: 'param:nth(00)'
+    error: {code: nth-zero, column: 6}
+
+  - id: err-nth-zero-negative
+    spec: '02 §3.6'
+    selector: 'param:nth(-0)'
+    error: {code: nth-zero, column: 6}
+
+  - id: err-nth-zero-in-arg
+    spec: '02 §3.6'
+    selector: 'iconv():arg(0, string)'
+    error: {code: nth-zero, column: 8}
+
+  - id: err-as-nested-in-arg
+    spec: '02 §3.6'
+    selector: 'iconv():arg(1, variable:as(v))'
+    error: {code: as-nested, column: 24}
+
+  # --- kombinator na początku argumentu -----------------------------------------
+  - id: err-syntax-leading-combinator-in-is
+    spec: '02 §3.6'
+    selector: ':is(>class)'
+    error: {code: syntax, column: 5}
+
+  - id: err-syntax-leading-combinator-in-not
+    spec: '02 §3.6'
+    selector: 'class:not(+trait)'
+    error: {code: syntax, column: 11}
+
+  - id: err-syntax-leading-combinator-in-in
+    spec: '02 §3.6'
+    selector: 'call:in(/method)'
+    error: {code: syntax, column: 9}
+
+  - id: err-syntax-leading-combinator-in-arg
+    spec: '02 §3.6'
+    selector: 'iconv():arg(1, >string)'
+    error: {code: syntax, column: 16}
+
+  # --- relacja z line -------------------------------------------------------------
+  - id: err-line-in-has-under-class
+    spec: '02 §2.4'
+    selector: 'class:has(/line)'
+    note: 'Reguła obejmuje pierwszy krok selektora względnego w :has(), liczony względem kroku-właściciela.'
+    error: {code: line-relation, column: 12}
+
+  - id: err-line-in-has-default-combinator
+    spec: '02 §2.4'
+    selector: 'method:has(line)'
+    error: {code: line-relation, column: 12}
+
+  - id: err-line-child-of-file
+    spec: '02 §2.4'
+    selector: 'file>line'
+    error: {code: line-relation, column: 6}
+
+  - id: err-line-next-sibling-of-file
+    spec: '02 §2.4'
+    selector: 'file+line'
+    error: {code: line-relation, column: 6}
+
+  - id: err-line-after-star
+    spec: '02 §2.4'
+    selector: '*/line'
+    error: {code: line-relation, column: 3}
+
+  - id: err-line-after-is-file
+    spec: '02 §2.4'
+    selector: ':is(file)/line'
+    note: 'Krok poprzedni musi mieć rodzaj dokładnie file; krok bez rodzaju nie wystarcza.'
+    error: {code: line-relation, column: 11}
+
+  # --- leksyka ---------------------------------------------------------------------
+  - id: err-syntax-kind-after-pipe-starts-with-digit
+    spec: '02 §4'
+    selector: 'php|1abc'
+    error: {code: syntax, column: 5}
+
+  - id: err-syntax-kind-after-pipe-starts-with-hyphen
+    spec: '02 §4'
+    selector: 'php|-x'
+    error: {code: syntax, column: 5}
+
+  - id: err-syntax-regex-unknown-flag
+    spec: '02 §4 reguła 4'
+    selector: 'class#r"dto$"g'
+    note: 'Litera albo cyfra bezpośrednio po flagach jest błędem na tym znaku.'
+    error: {code: syntax, column: 14}
+
+  - id: err-syntax-regex-uppercase-flag
+    spec: '02 §4 reguła 4'
+    selector: 'class#r"dto$"I'
+    error: {code: syntax, column: 14}
+
+  - id: err-bad-regex-name
+    spec: '02 §3.3, §8; 03 §8.1'
+    selector: 'class#r"("'
+    note: 'Kolumna wskazuje początek tokenu r".'
+    error: {code: bad-regex, column: 7}
+
+  - id: err-bad-regex-in-matches
+    spec: '02 §3.3, §8; 03 §8.1'
+    selector: 'line:matches(r"[")'
+    error: {code: bad-regex, column: 14}
+
+  - id: err-syntax-digit-not-ascii
+    spec: '02 §4'
+    selector: 'class#a²'
+    note: 'digit to wyłącznie 0–9; znak U+00B2 (kategoria No) nie należy do nazwy.'
+    error: {code: syntax, column: 8}
+
+  - id: err-syntax-nbsp-is-not-whitespace
+    spec: '02 §4'
+    selector: "class /method"
+    note: 'Białe znaki to U+0020, U+0009, U+000A, U+000D.'
+    error: {code: syntax, column: 6}
+
+  - id: err-syntax-call-sugar-whitespace-before-parens
+    spec: '02 §3.7, §4 reguła 5'
+    selector: 'iconv ()'
+    note: 'Błąd składni (etap parsera) poprzedza nieznany rodzaj iconv (walidacja).'
+    error: {code: syntax, column: 7}
+
+  - id: err-syntax-call-sugar-whitespace-inside-parens
+    spec: '02 §3.7, §4 reguła 5'
+    selector: 'iconv( )'
+    note: 'Znak ( po nazwie skrótu, po którym nie stoi bezpośrednio ), jest błędem na znaku (.'
+    error: {code: syntax, column: 6}
+
+  - id: err-syntax-variable-sugar-arrow
+    spec: '02 §3.7, §4'
+    selector: '$this->save()'
+    note: 'Znak - nie należy do nazwy w skrócie zmiennej.'
+    error: {code: syntax, column: 6}
+
+  - id: err-unknown-flag-dotted-name
+    spec: '02 §3.3'
+    selector: 'class#com.example.Foo'
+    note: 'Kropka kończy nazwę bez cudzysłowu; example jest flagą.'
+    error: {code: unknown-flag, column: 11}
+
+  - id: err-unknown-kind-plugin-not-loaded
+    spec: '02 §2.5, §2.6, §8'
+    selector: 'rust|impl'
+    note: 'Zestaw zakłada słownik wspólny i wtyczkę PHP; rodzaj wtyczki niezaładowanej jest nieznany.'
+    error: {code: unknown-kind, column: 1}
+
+  # --- jednostka kolumny -------------------------------------------------------------
+  - id: err-column-counts-code-points-bmp
+    spec: '02 §8'
+    selector: 'class#Zażółć metod'
+    note: 'Kolumna w punktach kodowych (14), nie w bajtach UTF-8 (18). Błąd parsera poprzedza nieznany rodzaj.'
+    error: {code: missing-combinator, column: 14}
+
+  - id: err-column-counts-code-points-astral
+    spec: '02 §8'
+    selector: 'class#"😀" metod'
+    note: 'Kolumna w punktach kodowych (11), nie w jednostkach UTF-16 (12) ani bajtach UTF-8 (14).'
+    error: {code: missing-combinator, column: 11}
+
+  # --- kilka błędów w jednym selektorze -------------------------------------------
+  - id: err-order-syntax-before-unknown-kind
+    spec: '02 §8; 03 §8.1'
+    selector: 'metod/'
+    note: 'Pierwszy błąd według kolejności etapów: parser przed walidacją.'
+    error: {code: syntax, column: 7}
+
+  - id: err-order-syntax-before-unknown-prefix
+    spec: '02 §8; 03 §8.1'
+    selector: 'php |declare'
+    error: {code: syntax, column: 5}
+
+  - id: err-order-same-stage-first-column
+    spec: '02 §8; 03 §8.1'
+    selector: 'metod.seald'
+    note: 'W obrębie etapu pierwszy błąd według kolumny.'
+    error: {code: unknown-kind, column: 1}
+
+  - id: err-order-flag-before-attr
+    spec: '02 §8; 03 §8.1'
+    selector: 'class.seald[colour=red]'
+    error: {code: unknown-flag, column: 7}
+
+  # --- wartości typowane ---------------------------------------------------------------
+  - id: err-bad-value-decimal-comma
+    spec: '02 §3.4'
+    selector: 'class[lines>5,5]'
+    error: {code: bad-value, column: 7}
+
+  - id: err-bad-value-number-quoted
+    spec: '02 §3.4'
+    selector: 'method[lines>"abc"]'
+    error: {code: bad-value, column: 8}
+
+  - id: err-bad-value-relative-date-plus
+    spec: '02 §3.4'
+    selector: 'file[mtime>+7d]'
+    error: {code: bad-value, column: 6}
+
+  - id: err-bad-value-relative-date-unsigned
+    spec: '02 §3.4'
+    selector: 'file[mtime>7d]'
+    note: 'Czas względny zapisuje się ze znakiem minus (-7d).'
+    error: {code: bad-value, column: 6}
+
+  - id: err-bad-value-date-nonexistent
+    spec: '02 §3.4'
+    selector: 'file[mtime>=2026-02-30]'
+    error: {code: bad-value, column: 6}
+
+  - id: err-bad-value-date-hour-24
+    spec: '02 §3.4'
+    selector: 'file[mtime>=2026-11-20T24:00:00]'
+    error: {code: bad-value, column: 6}
+
+  - id: err-attr-not-on-kind-enum-case-modifiers
+    spec: '02 §2.6, §8'
+    selector: 'enum-case[modifiers~=public]'
+    error: {code: attr-not-on-kind, column: 11}
+
+  # --- kolejność etapów, schemat wtyczki, białe znaki, wielkość liter ---
+  - id: err-order-unknown-flag-before-bad-regex
+    spec: '02 §8, 03 §8.1'
+    selector: 'class#r"(".seald'
+    note: 'Walidacja (etap 4) poprzedza kompilację wyrażeń regularnych (etap 5).'
+    error: {code: unknown-flag, column: 12}
+
+  - id: err-order-missing-combinator-before-bad-regex
+    spec: '02 §8, 03 §8.1'
+    selector: 'class#r"(" method'
+    error: {code: missing-combinator, column: 12}
+
+  - id: err-unknown-kind-php-plugin-kind
+    spec: '02 §2.6, 03 §10.3'
+    selector: 'php|bogus'
+    error: {code: unknown-kind, column: 1}
+
+  - id: err-unknown-kind-prefix-on-plugin-kind
+    spec: '02 §2.5'
+    selector: 'php|declare'
+    note: 'Rodzaj swoisty wtyczki zapisuje się bez przedrostka (declare); przedrostek języka jest tylko dla rodzajów natywnych parsera.'
+    error: {code: unknown-kind, column: 1}
+
+  - id: err-unknown-kind-php-native-kind
+    spec: '02 §2.5'
+    selector: 'php|Expr_Bogus'
+    error: {code: unknown-kind, column: 1}
+
+  - id: err-unknown-kind-php-native-class-name-with-underscore
+    spec: '02 §2.5'
+    selector: 'php|Stmt_Return_'
+    note: 'Nazwa rodzaju natywnego to wynik getType() (Stmt_Return), nie nazwa klasy.'
+    error: {code: unknown-kind, column: 1}
+
+  - id: err-syntax-vertical-tab-is-not-whitespace
+    spec: '02 §4'
+    selector: "class\v/method"
+    error: {code: syntax, column: 6}
+
+  - id: err-syntax-form-feed-is-not-whitespace
+    spec: '02 §4'
+    selector: "class\f/method"
+    error: {code: syntax, column: 6}
+
+  - id: err-missing-combinator-crlf
+    spec: '02 §8'
+    selector: "class\r\nmethod"
+    note: 'CR LF to dwa znaki.'
+    error: {code: missing-combinator, column: 8}
+
+  - id: err-unknown-kind-uppercase
+    spec: '02 §3.2'
+    selector: 'Class'
+    error: {code: unknown-kind, column: 1}
+
+  - id: err-unknown-flag-uppercase
+    spec: '02 §3.2'
+    selector: 'class.Static'
+    error: {code: unknown-flag, column: 7}
+
+  - id: err-unknown-role-uppercase
+    spec: '02 §3.2'
+    selector: 'if>@Cond'
+    error: {code: unknown-role, column: 5}
+
+  - id: err-unknown-pseudo-uppercase
+    spec: '02 §3.2'
+    selector: 'class:Has(/method)'
+    error: {code: unknown-pseudo, column: 6}
+
+  - id: err-syntax-attr-value-with-space
+    spec: '02 §3.4, §4 reguła 9'
+    selector: 'comment[text*=a b]'
+    error: {code: syntax, column: 17}
+
+  - id: err-line-first-step-child-combinator
+    spec: '02 §2.4'
+    selector: '>line'
+    error: {code: line-relation, column: 2}
+
+  - id: err-syntax-variable-sugar-combining-mark
+    spec: '02 §4'
+    selector: "$cafe\u0301"
+    note: 'var-char nie obejmuje znaków Mn i Mc; znak U+0301 stoi bezpośrednio po kroku.'
+    error: {code: syntax, column: 6}
+
+  - id: err-unknown-pseudo-argument-read-as-raw
+    spec: '02 §4 reguła 1'
+    selector: 'class:hass(x>=1)'
+    note: 'Argument nieznanej pseudoklasy jest czytany w trybie argumentu, więc błędem jest nazwa, nie składnia argumentu.'
+    error: {code: unknown-pseudo, column: 6}
+
+  - id: err-bad-argument-lang-uppercase
+    spec: '02 §3.6'
+    selector: ':lang(PHP)'
+    error: {code: bad-argument, column: 1}
+
+  - id: err-bad-argument-line-zero
+    spec: '02 §3.6'
+    selector: 'statement:line(0)'
+    error: {code: bad-argument, column: 10}

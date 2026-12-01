@@ -1,0 +1,925 @@
+suite: rules
+# Plik reguł: błędy budowy pliku i selektorów (dokument 03, rozdział 4.2).
+cases:
+  # --- budowa pliku ----------------------------------------------------------------
+  - id: rules-err-top-level-unknown-key
+    spec: 03 §4.2
+    note: Błąd budowy pliku reguł ma kod bad-rules. Plik reguł jest sprawdzany w całości przed wykonaniem pierwszej reguły.
+    workspace:
+      files:
+        a.php: |
+          <?php
+          function sum(int $a, int $b) {
+              return $a + $b;
+          }
+    file:
+      rules:
+        - id: ok
+          select: 'param#a'
+          do:
+            - attr:
+                type: float
+      version: 1
+    expect:
+      error:
+        code: bad-rules
+      unchanged:
+        - a.php
+
+  - id: rules-err-top-level-no-rules
+    spec: 03 §4.2
+    workspace:
+      files:
+        a.php: |
+          <?php
+          function sum(int $a, int $b) {
+              return $a + $b;
+          }
+    file: {}
+    expect:
+      error:
+        code: bad-rules
+      unchanged:
+        - a.php
+
+  - id: rules-err-top-level-list
+    spec: 03 §4.2
+    note: 'Plik reguł jest mapą z kluczem rules, nie listą.'
+    workspace:
+      files:
+        a.php: |
+          <?php
+          function sum(int $a, int $b) {
+              return $a + $b;
+          }
+    file:
+      - id: ok
+        select: 'param#a'
+        do:
+          - attr:
+              type: float
+    expect:
+      error:
+        code: bad-rules
+      unchanged:
+        - a.php
+
+  - id: rules-err-rules-not-list
+    spec: 03 §4.2
+    workspace:
+      files:
+        a.php: |
+          <?php
+          function sum(int $a, int $b) {
+              return $a + $b;
+          }
+    file:
+      rules:
+        id: ok
+        select: param
+    expect:
+      error:
+        code: bad-rules
+      unchanged:
+        - a.php
+
+  - id: rules-err-rule-not-mapping
+    spec: 03 §4.2
+    workspace:
+      files:
+        a.php: |
+          <?php
+          function sum(int $a, int $b) {
+              return $a + $b;
+          }
+    file:
+      rules:
+        - param
+    expect:
+      error:
+        code: bad-rules
+      unchanged:
+        - a.php
+
+  # --- pola reguły -----------------------------------------------------------------
+  - id: rules-err-missing-id
+    spec: 03 §4.2
+    note: 'Pole id jest obowiązkowe: identyfikuje regułę w raporcie i w błędach.'
+    workspace:
+      files:
+        a.php: |
+          <?php
+          function sum(int $a, int $b) {
+              return $a + $b;
+          }
+    file:
+      rules:
+        - select: 'param#a'
+          message: a
+    expect:
+      error:
+        code: bad-rules
+      unchanged:
+        - a.php
+
+  - id: rules-err-empty-id
+    spec: 03 §4.2
+    workspace:
+      files:
+        a.php: |
+          <?php
+          function sum(int $a, int $b) {
+              return $a + $b;
+          }
+    file:
+      rules:
+        - id: ''
+          select: 'param#a'
+          message: a
+    expect:
+      error:
+        code: bad-rules
+      unchanged:
+        - a.php
+
+  - id: rules-err-id-not-string
+    spec: 03 §4.2
+    workspace:
+      files:
+        a.php: |
+          <?php
+          function sum(int $a, int $b) {
+              return $a + $b;
+          }
+    file:
+      rules:
+        - id: 7
+          select: 'param#a'
+          message: a
+    expect:
+      error:
+        code: bad-rules
+      unchanged:
+        - a.php
+
+  - id: rules-err-duplicate-id
+    spec: 03 §4.2
+    workspace:
+      files:
+        a.php: |
+          <?php
+          function sum(int $a, int $b) {
+              return $a + $b;
+          }
+    file:
+      rules:
+        - id: r
+          select: 'param#a'
+          message: a
+        - id: r
+          select: 'param#b'
+          message: b
+    expect:
+      error:
+        code: bad-rules
+        rule: r
+      unchanged:
+        - a.php
+
+  - id: rules-err-unknown-key
+    spec: 03 §4.2
+    workspace:
+      files:
+        a.php: |
+          <?php
+          function sum(int $a, int $b) {
+              return $a + $b;
+          }
+    file:
+      rules:
+        - id: r
+          selector: 'param#a'
+          select: 'param#a'
+          message: a
+    expect:
+      error:
+        code: bad-rules
+        rule: r
+      unchanged:
+        - a.php
+
+  - id: rules-err-missing-select
+    spec: 03 §4.2
+    workspace:
+      files:
+        a.php: |
+          <?php
+          function sum(int $a, int $b) {
+              return $a + $b;
+          }
+    file:
+      rules:
+        - id: r
+          message: a
+    expect:
+      error:
+        code: bad-rules
+        rule: r
+      unchanged:
+        - a.php
+
+  - id: rules-err-select-not-string
+    spec: 03 §4.2
+    workspace:
+      files:
+        a.php: |
+          <?php
+          function sum(int $a, int $b) {
+              return $a + $b;
+          }
+    file:
+      rules:
+        - id: r
+          select:
+            - 'param#a'
+          message: a
+    expect:
+      error:
+        code: bad-rules
+        rule: r
+      unchanged:
+        - a.php
+
+  - id: rules-err-no-do-no-message
+    spec: 03 §4.2
+    note: Reguła bez do i bez message nic nie robi.
+    workspace:
+      files:
+        a.php: |
+          <?php
+          function sum(int $a, int $b) {
+              return $a + $b;
+          }
+    file:
+      rules:
+        - id: r
+          select: 'param#a'
+    expect:
+      error:
+        code: bad-rules
+        rule: r
+      unchanged:
+        - a.php
+
+  - id: rules-err-severity-only
+    spec: 03 §4.2
+    workspace:
+      files:
+        a.php: |
+          <?php
+          function sum(int $a, int $b) {
+              return $a + $b;
+          }
+    file:
+      rules:
+        - id: r
+          select: 'param#a'
+          severity: error
+    expect:
+      error:
+        code: bad-rules
+        rule: r
+      unchanged:
+        - a.php
+
+  - id: rules-err-message-not-string
+    spec: 03 §4.2
+    workspace:
+      files:
+        a.php: |
+          <?php
+          function sum(int $a, int $b) {
+              return $a + $b;
+          }
+    file:
+      rules:
+        - id: r
+          select: 'param#a'
+          message:
+            - a
+    expect:
+      error:
+        code: bad-rules
+        rule: r
+      unchanged:
+        - a.php
+
+  - id: rules-err-severity-unknown
+    spec: 03 §4.2
+    note: 'Dozwolone wartości severity: error, warning, info.'
+    workspace:
+      files:
+        a.php: |
+          <?php
+          function sum(int $a, int $b) {
+              return $a + $b;
+          }
+    file:
+      rules:
+        - id: r
+          select: 'param#a'
+          message: a
+          severity: fatal
+    expect:
+      error:
+        code: bad-rules
+        rule: r
+      unchanged:
+        - a.php
+
+  - id: rules-err-severity-uppercase
+    spec: 03 §4.2
+    workspace:
+      files:
+        a.php: |
+          <?php
+          function sum(int $a, int $b) {
+              return $a + $b;
+          }
+    file:
+      rules:
+        - id: r
+          select: 'param#a'
+          message: a
+          severity: Warning
+    expect:
+      error:
+        code: bad-rules
+        rule: r
+      unchanged:
+        - a.php
+
+  # --- pole do ---------------------------------------------------------------------
+  - id: rules-err-do-empty
+    spec: 03 §4.2
+    workspace:
+      files:
+        a.php: |
+          <?php
+          function sum(int $a, int $b) {
+              return $a + $b;
+          }
+    file:
+      rules:
+        - id: r
+          select: 'param#a'
+          do: []
+    expect:
+      error:
+        code: bad-rules
+        rule: r
+      unchanged:
+        - a.php
+
+  - id: rules-err-do-mapping
+    spec: 03 §4.2
+    note: 'do jest listą dyrektyw, także dla jednej dyrektywy.'
+    workspace:
+      files:
+        a.php: |
+          <?php
+          function sum(int $a, int $b) {
+              return $a + $b;
+          }
+    file:
+      rules:
+        - id: r
+          select: 'param#a'
+          do:
+            attr:
+              type: float
+    expect:
+      error:
+        code: bad-rules
+        rule: r
+      unchanged:
+        - a.php
+
+  - id: rules-err-do-unknown-directive
+    spec: 03 §4.2
+    workspace:
+      files:
+        a.php: |
+          <?php
+          function sum(int $a, int $b) {
+              return $a + $b;
+          }
+    file:
+      rules:
+        - id: r
+          select: 'param#a'
+          do:
+            - retype: float
+    expect:
+      error:
+        code: bad-rules
+        rule: r
+      unchanged:
+        - a.php
+
+  - id: rules-err-do-mutate-not-allowed
+    spec: '03 §4.2, §4.5'
+    note: 'mutate() przyjmuje domknięcie, więc nie ma postaci w pliku reguł.'
+    workspace:
+      files:
+        a.php: |
+          <?php
+          function sum(int $a, int $b) {
+              return $a + $b;
+          }
+    file:
+      rules:
+        - id: r
+          select: 'param#a'
+          do:
+            - mutate: param-type-float
+    expect:
+      error:
+        code: bad-rules
+        rule: r
+      unchanged:
+        - a.php
+
+  - id: rules-err-do-two-keys
+    spec: 03 §4.2
+    note: Element listy do ma jeden klucz dyrektywy.
+    workspace:
+      files:
+        a.php: |
+          <?php
+          function sum(int $a, int $b) {
+              return $a + $b;
+          }
+    file:
+      rules:
+        - id: r
+          select: 'param#a'
+          do:
+            - rename: x
+              addFlag: final
+    expect:
+      error:
+        code: bad-rules
+        rule: r
+      unchanged:
+        - a.php
+
+  - id: rules-err-do-op-form
+    spec: 03 §4.2
+    note: 'Postać z polem op należy do Selection::apply() w kodzie; plik reguł przyjmuje tylko postać skróconą.'
+    workspace:
+      files:
+        a.php: |
+          <?php
+          function sum(int $a, int $b) {
+              return $a + $b;
+          }
+    file:
+      rules:
+        - id: r
+          select: 'param#a'
+          do:
+            - op: attr
+              key: type
+              value: float
+    expect:
+      error:
+        code: bad-rules
+        rule: r
+      unchanged:
+        - a.php
+
+  - id: rules-err-do-attr-not-mapping
+    spec: 03 §4.2
+    workspace:
+      files:
+        a.php: |
+          <?php
+          function sum(int $a, int $b) {
+              return $a + $b;
+          }
+    file:
+      rules:
+        - id: r
+          select: 'param#a'
+          do:
+            - attr: type
+    expect:
+      error:
+        code: bad-rules
+        rule: r
+      unchanged:
+        - a.php
+
+  - id: rules-err-do-attr-empty
+    spec: 03 §4.2
+    workspace:
+      files:
+        a.php: |
+          <?php
+          function sum(int $a, int $b) {
+              return $a + $b;
+          }
+    file:
+      rules:
+        - id: r
+          select: 'param#a'
+          do:
+            - attr: {}
+    expect:
+      error:
+        code: bad-rules
+        rule: r
+      unchanged:
+        - a.php
+
+  - id: rules-err-do-remove-false
+    spec: 03 §4.2
+    note: remove i unwrap przyjmują wyłącznie true.
+    workspace:
+      files:
+        a.php: |
+          <?php
+          function sum(int $a, int $b) {
+              return $a + $b;
+          }
+    file:
+      rules:
+        - id: r
+          select: 'param#a'
+          do:
+            - remove: false
+    expect:
+      error:
+        code: bad-rules
+        rule: r
+      unchanged:
+        - a.php
+
+  - id: rules-err-do-rename-not-string
+    spec: 03 §4.2
+    workspace:
+      files:
+        a.php: |
+          <?php
+          function sum(int $a, int $b) {
+              return $a + $b;
+          }
+    file:
+      rules:
+        - id: r
+          select: 'param#a'
+          do:
+            - rename: 5
+    expect:
+      error:
+        code: bad-rules
+        rule: r
+      unchanged:
+        - a.php
+
+  - id: rules-err-do-prepend-mapping-without-text
+    spec: 03 §4.2
+    workspace:
+      files:
+        a.php: |
+          <?php
+          function sum(int $a, int $b) {
+              return $a + $b;
+          }
+    file:
+      rules:
+        - id: r
+          select: 'function#sum'
+          do:
+            - prepend:
+                role: params
+    expect:
+      error:
+        code: bad-rules
+        rule: r
+      unchanged:
+        - a.php
+
+  - id: rules-err-do-prepend-mapping-unknown-key
+    spec: 03 §4.2
+    workspace:
+      files:
+        a.php: |
+          <?php
+          function sum(int $a, int $b) {
+              return $a + $b;
+          }
+    file:
+      rules:
+        - id: r
+          select: 'function#sum'
+          do:
+            - prepend:
+                text: 'int $c'
+                rola: params
+    expect:
+      error:
+        code: bad-rules
+        rule: r
+      unchanged:
+        - a.php
+
+  # --- selektor --------------------------------------------------------------------
+  - id: rules-err-selector-unknown-kind
+    spec: '03 §4.2, 02 §8'
+    note: Błąd kompilacji selektora zachowuje swój kod; pole rule wskazuje regułę.
+    workspace:
+      files:
+        a.php: |
+          <?php
+          function sum(int $a, int $b) {
+              return $a + $b;
+          }
+    file:
+      rules:
+        - id: r
+          select: metod
+          message: a
+    expect:
+      error:
+        code: unknown-kind
+        rule: r
+      unchanged:
+        - a.php
+
+  - id: rules-err-selector-syntax
+    spec: '03 §4.2, 02 §8'
+    workspace:
+      files:
+        a.php: |
+          <?php
+          function sum(int $a, int $b) {
+              return $a + $b;
+          }
+    file:
+      rules:
+        - id: r
+          select: 'class['
+          message: a
+    expect:
+      error:
+        code: syntax
+        rule: r
+      unchanged:
+        - a.php
+
+  - id: rules-err-selector-missing-combinator
+    spec: '03 §4.2, 02 §8'
+    workspace:
+      files:
+        a.php: |
+          <?php
+          function sum(int $a, int $b) {
+              return $a + $b;
+          }
+    file:
+      rules:
+        - id: r
+          select: class method
+          message: a
+    expect:
+      error:
+        code: missing-combinator
+        rule: r
+      unchanged:
+        - a.php
+
+  - id: rules-err-selector-prefixed-plugin-kind
+    spec: '03 §4.2, 02 §2.5'
+    workspace:
+      files:
+        a.php: |
+          <?php
+          function sum(int $a, int $b) {
+              return $a + $b;
+          }
+    file:
+      rules:
+        - id: r
+          select: 'php|declare'
+          message: a
+    expect:
+      error:
+        code: unknown-kind
+        rule: r
+      unchanged:
+        - a.php
+
+  # --- sprawdzenie przed wykonaniem ------------------------------------------------
+  - id: rules-err-validation-precedes-execution
+    spec: 03 §4.2
+    note: 'Błąd w drugiej regule: pierwsza reguła nie wykonuje się.'
+    workspace:
+      files:
+        a.php: |
+          <?php
+          function sum(int $a, int $b) {
+              return $a + $b;
+          }
+    file:
+      rules:
+        - id: ok
+          select: 'param#a'
+          do:
+            - attr:
+                type: float
+        - id: bad
+          select: 'param#b'
+          do:
+            - retype: float
+    expect:
+      error:
+        code: bad-rules
+        rule: bad
+      unchanged:
+        - a.php
+
+  - id: rules-err-selector-in-later-rule
+    spec: '03 §4.2, 02 §8'
+    note: Selektory wszystkich reguł kompilują się przed wykonaniem pierwszej reguły.
+    workspace:
+      files:
+        a.php: |
+          <?php
+          function sum(int $a, int $b) {
+              return $a + $b;
+          }
+    file:
+      rules:
+        - id: ok
+          select: 'param#a'
+          do:
+            - attr:
+                type: float
+        - id: bad
+          select: metod
+          message: a
+    expect:
+      error:
+        code: unknown-kind
+        rule: bad
+      unchanged:
+        - a.php
+
+  - id: rules-err-structure-before-selector
+    spec: 03 §4.2
+    note: 'Budowę wszystkich reguł sprawdza się przed kompilacją selektorów: zgłoszony jest błąd bad-rules drugiej reguły.'
+    workspace:
+      files:
+        a.php: |
+          <?php
+          function sum(int $a, int $b) {
+              return $a + $b;
+          }
+    file:
+      rules:
+        - id: sel
+          select: metod
+          message: a
+        - id: struct
+          select: 'param#a'
+    expect:
+      error:
+        code: bad-rules
+        rule: struct
+      unchanged:
+        - a.php
+
+  # --- wartości attr (dokument 03, rozdział 4.2, budowa, punkt 4) ----------------------
+  - id: rules-err-attr-value-float
+    spec: 03 §4.2
+    note: 'Wartość atrybutu jest napisem albo null. Liczba YAML jest błędem bad-rules, bo parser YAML nie zachowuje jej zapisu (0.0 dałoby w kodzie 0); poprawny zapis to ''0.0''.'
+    workspace:
+      files:
+        a.php: |
+          <?php
+          function sum(float $a, int $b) {
+              return $a + $b;
+          }
+    file:
+      rules:
+        - id: r
+          select: 'param#a'
+          do:
+            - attr:
+                default: 0.0
+    expect:
+      error:
+        code: bad-rules
+        rule: r
+      unchanged:
+        - a.php
+
+  - id: rules-err-attr-value-int
+    spec: 03 §4.2
+    workspace:
+      files:
+        a.php: |
+          <?php
+          function sum(float $a, int $b) {
+              return $a + $b;
+          }
+    file:
+      rules:
+        - id: r
+          select: 'param#b'
+          do:
+            - attr:
+                default: 0
+    expect:
+      error:
+        code: bad-rules
+        rule: r
+      unchanged:
+        - a.php
+
+  - id: rules-err-attr-value-bool
+    spec: 03 §4.2
+    workspace:
+      files:
+        a.php: |
+          <?php
+          function sum(float $a, int $b) {
+              return $a + $b;
+          }
+    file:
+      rules:
+        - id: r
+          select: 'param#b'
+          do:
+            - attr:
+                default: true
+    expect:
+      error:
+        code: bad-rules
+        rule: r
+      unchanged:
+        - a.php
+
+  - id: rules-err-attr-value-list
+    spec: 03 §4.2
+    workspace:
+      files:
+        a.php: |
+          <?php
+          function sum(float $a, int $b) {
+              return $a + $b;
+          }
+    file:
+      rules:
+        - id: r
+          select: 'param#b'
+          do:
+            - attr:
+                type: [int, float]
+    expect:
+      error:
+        code: bad-rules
+        rule: r
+      unchanged:
+        - a.php
+
+  - id: rules-err-attr-value-number-in-second-rule
+    spec: 03 §4.2
+    note: 'Kontrola budowy obejmuje wszystkie reguły przed wykonaniem pierwszej: reguła first się nie wykonuje.'
+    workspace:
+      files:
+        a.php: |
+          <?php
+          function sum(float $a, int $b) {
+              return $a + $b;
+          }
+    file:
+      rules:
+        - id: first
+          select: 'param#a'
+          do:
+            - attr:
+                type: int
+        - id: second
+          select: 'param#b'
+          do:
+            - attr:
+                default: 1.5
+    expect:
+      error:
+        code: bad-rules
+        rule: second
+      unchanged:
+        - a.php

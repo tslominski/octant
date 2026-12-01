@@ -1,0 +1,1043 @@
+suite: cli
+# Wiersz poleceń: find i count (dokument 03, rozdział 6.5).
+cases:
+  # --- format tekstowy -------------------------------------------------------------
+  - id: cli-find-text
+    spec: 03 §6.5
+    note: 'Linia wyniku: ścieżka względem katalogu bieżącego, dwukropek, numer linii początku węzła, dwukropek, spacja, pierwsza linia tekstu źródłowego węzła. Kod wyjścia 0, gdy jest co najmniej jedno dopasowanie.'
+    workspace:
+      files:
+        src/Encoder.php: |
+          <?php
+          class Encoder {
+              public static function ascii($s) {
+                  return iconv('UTF-8', 'ASCII', $s);
+              }
+              public function plain($s) {
+                  return iconv('UTF-8', 'UTF-8', $s);
+              }
+          }
+        src/OrderFactory.php: |
+          <?php
+          final class OrderFactory {
+              public static function create(): self {
+                  return new self();
+              }
+          }
+        lib/sum.php: |
+          <?php
+          function sum(int $a, int $b) {
+              return $a + $b;
+          }
+    args:
+      - find
+      - method.static//iconv()
+    expect:
+      exit: 0
+      stdout: |
+        src/Encoder.php:4: iconv('UTF-8', 'ASCII', $s)
+
+  - id: cli-find-path-directory
+    spec: 03 §6.5
+    note: 'Argumenty po selektorze zawężają obszar roboczy do podanych ścieżek; korzeniem pozostaje katalog bieżący, więc ścieżki w wyniku się nie skracają.'
+    workspace:
+      files:
+        src/Encoder.php: |
+          <?php
+          class Encoder {
+              public static function ascii($s) {
+                  return iconv('UTF-8', 'ASCII', $s);
+              }
+              public function plain($s) {
+                  return iconv('UTF-8', 'UTF-8', $s);
+              }
+          }
+        src/OrderFactory.php: |
+          <?php
+          final class OrderFactory {
+              public static function create(): self {
+                  return new self();
+              }
+          }
+        lib/sum.php: |
+          <?php
+          function sum(int $a, int $b) {
+              return $a + $b;
+          }
+    args:
+      - find
+      - iconv()
+      - src/
+    expect:
+      exit: 0
+      stdout: |
+        src/Encoder.php:4: iconv('UTF-8', 'ASCII', $s)
+        src/Encoder.php:7: iconv('UTF-8', 'UTF-8', $s)
+
+  - id: cli-find-path-directory-no-slash
+    spec: 03 §6.5
+    workspace:
+      files:
+        src/Encoder.php: |
+          <?php
+          class Encoder {
+              public static function ascii($s) {
+                  return iconv('UTF-8', 'ASCII', $s);
+              }
+              public function plain($s) {
+                  return iconv('UTF-8', 'UTF-8', $s);
+              }
+          }
+        src/OrderFactory.php: |
+          <?php
+          final class OrderFactory {
+              public static function create(): self {
+                  return new self();
+              }
+          }
+        lib/sum.php: |
+          <?php
+          function sum(int $a, int $b) {
+              return $a + $b;
+          }
+    args:
+      - find
+      - 'function, method'
+      - lib
+    expect:
+      exit: 0
+      stdout: |
+        lib/sum.php:2: function sum(int $a, int $b) {
+
+  - id: cli-find-path-file
+    spec: 03 §6.5
+    workspace:
+      files:
+        src/Encoder.php: |
+          <?php
+          class Encoder {
+              public static function ascii($s) {
+                  return iconv('UTF-8', 'ASCII', $s);
+              }
+              public function plain($s) {
+                  return iconv('UTF-8', 'UTF-8', $s);
+              }
+          }
+        src/OrderFactory.php: |
+          <?php
+          final class OrderFactory {
+              public static function create(): self {
+                  return new self();
+              }
+          }
+        lib/sum.php: |
+          <?php
+          function sum(int $a, int $b) {
+              return $a + $b;
+          }
+    args:
+      - find
+      - method
+      - src/OrderFactory.php
+    expect:
+      exit: 0
+      stdout: |
+        src/OrderFactory.php:3: public static function create(): self {
+
+  - id: cli-find-two-paths
+    spec: 03 §6.5
+    workspace:
+      files:
+        src/Encoder.php: |
+          <?php
+          class Encoder {
+              public static function ascii($s) {
+                  return iconv('UTF-8', 'ASCII', $s);
+              }
+              public function plain($s) {
+                  return iconv('UTF-8', 'UTF-8', $s);
+              }
+          }
+        src/OrderFactory.php: |
+          <?php
+          final class OrderFactory {
+              public static function create(): self {
+                  return new self();
+              }
+          }
+        lib/sum.php: |
+          <?php
+          function sum(int $a, int $b) {
+              return $a + $b;
+          }
+    args:
+      - find
+      - 'function, method.static'
+      - lib
+      - src/OrderFactory.php
+    expect:
+      exit: 0
+      stdout: |
+        lib/sum.php:2: function sum(int $a, int $b) {
+        src/OrderFactory.php:3: public static function create(): self {
+
+  - id: cli-find-no-path-whole-directory
+    spec: 03 §6.5
+    note: 'Bez ścieżek obszarem roboczym jest katalog bieżący; kolejność wyniku to kolejność dokumentu (dokument 02, rozdział 3.8).'
+    workspace:
+      files:
+        src/Encoder.php: |
+          <?php
+          class Encoder {
+              public static function ascii($s) {
+                  return iconv('UTF-8', 'ASCII', $s);
+              }
+              public function plain($s) {
+                  return iconv('UTF-8', 'UTF-8', $s);
+              }
+          }
+        src/OrderFactory.php: |
+          <?php
+          final class OrderFactory {
+              public static function create(): self {
+                  return new self();
+              }
+          }
+        lib/sum.php: |
+          <?php
+          function sum(int $a, int $b) {
+              return $a + $b;
+          }
+    args:
+      - find
+      - 'function, method'
+    expect:
+      exit: 0
+      stdout: |
+        lib/sum.php:2: function sum(int $a, int $b) {
+        src/Encoder.php:3: public static function ascii($s) {
+        src/Encoder.php:6: public function plain($s) {
+        src/OrderFactory.php:3: public static function create(): self {
+
+  - id: cli-find-multiline-node-first-line
+    spec: 03 §6.5
+    note: Dla węzła wieloliniowego wypisywana jest tylko pierwsza linia tekstu.
+    workspace:
+      files:
+        src/Encoder.php: |
+          <?php
+          class Encoder {
+              public static function ascii($s) {
+                  return iconv('UTF-8', 'ASCII', $s);
+              }
+              public function plain($s) {
+                  return iconv('UTF-8', 'UTF-8', $s);
+              }
+          }
+        src/OrderFactory.php: |
+          <?php
+          final class OrderFactory {
+              public static function create(): self {
+                  return new self();
+              }
+          }
+        lib/sum.php: |
+          <?php
+          function sum(int $a, int $b) {
+              return $a + $b;
+          }
+    args:
+      - find
+      - class
+    expect:
+      exit: 0
+      stdout: |
+        src/Encoder.php:2: class Encoder {
+        src/OrderFactory.php:2: final class OrderFactory {
+
+  - id: cli-find-file-nodes
+    spec: 03 §6.5
+    note: 'Węzeł file albo dir daje samą ścieżkę, bez numeru linii i tekstu.'
+    workspace:
+      files:
+        src/Encoder.php: |
+          <?php
+          class Encoder {
+              public static function ascii($s) {
+                  return iconv('UTF-8', 'ASCII', $s);
+              }
+              public function plain($s) {
+                  return iconv('UTF-8', 'UTF-8', $s);
+              }
+          }
+        src/OrderFactory.php: |
+          <?php
+          final class OrderFactory {
+              public static function create(): self {
+                  return new self();
+              }
+          }
+        lib/sum.php: |
+          <?php
+          function sum(int $a, int $b) {
+              return $a + $b;
+          }
+    args:
+      - find
+      - 'file[lines>5]'
+    expect:
+      exit: 0
+      stdout: |
+        src/Encoder.php
+        src/OrderFactory.php
+
+  - id: cli-find-dir-nodes
+    spec: 03 §6.5
+    workspace:
+      files:
+        src/Encoder.php: |
+          <?php
+          class Encoder {
+              public static function ascii($s) {
+                  return iconv('UTF-8', 'ASCII', $s);
+              }
+              public function plain($s) {
+                  return iconv('UTF-8', 'UTF-8', $s);
+              }
+          }
+        src/OrderFactory.php: |
+          <?php
+          final class OrderFactory {
+              public static function create(): self {
+                  return new self();
+              }
+          }
+        lib/sum.php: |
+          <?php
+          function sum(int $a, int $b) {
+              return $a + $b;
+          }
+    args:
+      - find
+      - dir
+    expect:
+      exit: 0
+      stdout: |
+        lib
+        src
+
+  - id: cli-find-crlf-line-without-cr
+    spec: 03 §6.5
+    note: Pierwsza linia tekstu kończy się przed znakiem CR; wyjście używa LF.
+    workspace:
+      eol: crlf
+      files:
+        a.php: |
+          <?php
+          function sum(int $a, int $b) {
+              return $a + $b;
+          }
+    args:
+      - find
+      - return
+    expect:
+      exit: 0
+      stdout: |
+        a.php:3: return $a + $b;
+
+  - id: cli-find-no-hits-exit-1
+    spec: 03 §6.5
+    note: 'Brak dopasowań: puste wyjście i kod 1, jak w grep.'
+    workspace:
+      files:
+        src/Encoder.php: |
+          <?php
+          class Encoder {
+              public static function ascii($s) {
+                  return iconv('UTF-8', 'ASCII', $s);
+              }
+              public function plain($s) {
+                  return iconv('UTF-8', 'UTF-8', $s);
+              }
+          }
+        src/OrderFactory.php: |
+          <?php
+          final class OrderFactory {
+              public static function create(): self {
+                  return new self();
+              }
+          }
+        lib/sum.php: |
+          <?php
+          function sum(int $a, int $b) {
+              return $a + $b;
+          }
+    args:
+      - find
+      - interface
+    expect:
+      exit: 1
+      stdout: ''
+
+  # --- format json i ast -----------------------------------------------------------
+  - id: cli-find-json
+    spec: '03 §3.4, §6.5'
+    note: 'Wyjście to tablica JSON obiektów dopasowań w postaci z dokumentu 03, rozdział 3.4; runner porównuje podane pola, a długość tablicy dokładnie.'
+    workspace:
+      files:
+        src/Encoder.php: |
+          <?php
+          class Encoder {
+              public static function ascii($s) {
+                  return iconv('UTF-8', 'ASCII', $s);
+              }
+              public function plain($s) {
+                  return iconv('UTF-8', 'UTF-8', $s);
+              }
+          }
+        src/OrderFactory.php: |
+          <?php
+          final class OrderFactory {
+              public static function create(): self {
+                  return new self();
+              }
+          }
+        lib/sum.php: |
+          <?php
+          function sum(int $a, int $b) {
+              return $a + $b;
+          }
+    args:
+      - find
+      - class.final
+      - --format=json
+    expect:
+      exit: 0
+      stdout_json:
+        - file: src/OrderFactory.php
+          kind: class
+          name: OrderFactory
+          flags:
+            - final
+          range:
+            startLine: 2
+            endLine: 6
+
+  - id: cli-find-json-several
+    spec: '03 §3.4, §6.5'
+    workspace:
+      files:
+        src/Encoder.php: |
+          <?php
+          class Encoder {
+              public static function ascii($s) {
+                  return iconv('UTF-8', 'ASCII', $s);
+              }
+              public function plain($s) {
+                  return iconv('UTF-8', 'UTF-8', $s);
+              }
+          }
+        src/OrderFactory.php: |
+          <?php
+          final class OrderFactory {
+              public static function create(): self {
+                  return new self();
+              }
+          }
+        lib/sum.php: |
+          <?php
+          function sum(int $a, int $b) {
+              return $a + $b;
+          }
+    args:
+      - find
+      - method
+      - --format=json
+    expect:
+      exit: 0
+      stdout_json:
+        - file: src/Encoder.php
+          kind: method
+          name: ascii
+          range:
+            startLine: 3
+          text: "public static function ascii($s) {\n        return iconv('UTF-8', 'ASCII', $s);\n    }"
+        - file: src/Encoder.php
+          kind: method
+          name: plain
+          range:
+            startLine: 6
+          text: "public function plain($s) {\n        return iconv('UTF-8', 'UTF-8', $s);\n    }"
+        - file: src/OrderFactory.php
+          kind: method
+          name: create
+          range:
+            startLine: 3
+          text: "public static function create(): self {\n        return new self();\n    }"
+
+  - id: cli-find-json-no-hits
+    spec: 03 §6.5
+    note: 'Bez dopasowań wyjściem jest pusta tablica JSON, kod 1.'
+    workspace:
+      files:
+        src/Encoder.php: |
+          <?php
+          class Encoder {
+              public static function ascii($s) {
+                  return iconv('UTF-8', 'ASCII', $s);
+              }
+              public function plain($s) {
+                  return iconv('UTF-8', 'UTF-8', $s);
+              }
+          }
+        src/OrderFactory.php: |
+          <?php
+          final class OrderFactory {
+              public static function create(): self {
+                  return new self();
+              }
+          }
+        lib/sum.php: |
+          <?php
+          function sum(int $a, int $b) {
+              return $a + $b;
+          }
+    args:
+      - find
+      - interface
+      - --format=json
+    expect:
+      exit: 1
+      stdout_json: []
+
+  - id: cli-find-ast
+    spec: 03 §6.5
+    note: Specyfikacja nie podaje postaci zrzutu węzłów; sprawdzany jest kod wyjścia i obecność nazwy klasy.
+    workspace:
+      files:
+        src/Encoder.php: |
+          <?php
+          class Encoder {
+              public static function ascii($s) {
+                  return iconv('UTF-8', 'ASCII', $s);
+              }
+              public function plain($s) {
+                  return iconv('UTF-8', 'UTF-8', $s);
+              }
+          }
+        src/OrderFactory.php: |
+          <?php
+          final class OrderFactory {
+              public static function create(): self {
+                  return new self();
+              }
+          }
+        lib/sum.php: |
+          <?php
+          function sum(int $a, int $b) {
+              return $a + $b;
+          }
+    args:
+      - find
+      - class.final
+      - --format=ast
+    expect:
+      exit: 0
+      stdout_contains:
+        - OrderFactory
+
+  - id: cli-find-format-unknown
+    spec: 03 §6.5
+    note: 'Błąd wywołania: kod 2, puste standardowe wyjście, komunikat na wyjściu błędów.'
+    workspace:
+      files:
+        src/Encoder.php: |
+          <?php
+          class Encoder {
+              public static function ascii($s) {
+                  return iconv('UTF-8', 'ASCII', $s);
+              }
+              public function plain($s) {
+                  return iconv('UTF-8', 'UTF-8', $s);
+              }
+          }
+        src/OrderFactory.php: |
+          <?php
+          final class OrderFactory {
+              public static function create(): self {
+                  return new self();
+              }
+          }
+        lib/sum.php: |
+          <?php
+          function sum(int $a, int $b) {
+              return $a + $b;
+          }
+    args:
+      - find
+      - class
+      - --format=xml
+    expect:
+      exit: 2
+      stdout: ''
+      stderr_contains:
+        - xml
+
+  # --- count -----------------------------------------------------------------------
+  - id: cli-count
+    spec: 03 §6.5
+    note: 'Wyjście: liczba dopasowań i znak końca linii.'
+    workspace:
+      files:
+        src/Encoder.php: |
+          <?php
+          class Encoder {
+              public static function ascii($s) {
+                  return iconv('UTF-8', 'ASCII', $s);
+              }
+              public function plain($s) {
+                  return iconv('UTF-8', 'UTF-8', $s);
+              }
+          }
+        src/OrderFactory.php: |
+          <?php
+          final class OrderFactory {
+              public static function create(): self {
+                  return new self();
+              }
+          }
+        lib/sum.php: |
+          <?php
+          function sum(int $a, int $b) {
+              return $a + $b;
+          }
+    args:
+      - count
+      - method
+    expect:
+      exit: 0
+      stdout: |
+        3
+
+  - id: cli-count-files
+    spec: 03 §6.5
+    workspace:
+      files:
+        src/Encoder.php: |
+          <?php
+          class Encoder {
+              public static function ascii($s) {
+                  return iconv('UTF-8', 'ASCII', $s);
+              }
+              public function plain($s) {
+                  return iconv('UTF-8', 'UTF-8', $s);
+              }
+          }
+        src/OrderFactory.php: |
+          <?php
+          final class OrderFactory {
+              public static function create(): self {
+                  return new self();
+              }
+          }
+        lib/sum.php: |
+          <?php
+          function sum(int $a, int $b) {
+              return $a + $b;
+          }
+    args:
+      - count
+      - 'file[lines>5]'
+    expect:
+      exit: 0
+      stdout: |
+        2
+
+  - id: cli-count-path
+    spec: 03 §6.5
+    workspace:
+      files:
+        src/Encoder.php: |
+          <?php
+          class Encoder {
+              public static function ascii($s) {
+                  return iconv('UTF-8', 'ASCII', $s);
+              }
+              public function plain($s) {
+                  return iconv('UTF-8', 'UTF-8', $s);
+              }
+          }
+        src/OrderFactory.php: |
+          <?php
+          final class OrderFactory {
+              public static function create(): self {
+                  return new self();
+              }
+          }
+        lib/sum.php: |
+          <?php
+          function sum(int $a, int $b) {
+              return $a + $b;
+          }
+    args:
+      - count
+      - method
+      - src/Encoder.php
+    expect:
+      exit: 0
+      stdout: |
+        2
+
+  - id: cli-count-zero-exit-0
+    spec: 03 §6.5
+    note: count kończy się kodem 0 także dla wyniku 0.
+    workspace:
+      files:
+        src/Encoder.php: |
+          <?php
+          class Encoder {
+              public static function ascii($s) {
+                  return iconv('UTF-8', 'ASCII', $s);
+              }
+              public function plain($s) {
+                  return iconv('UTF-8', 'UTF-8', $s);
+              }
+          }
+        src/OrderFactory.php: |
+          <?php
+          final class OrderFactory {
+              public static function create(): self {
+                  return new self();
+              }
+          }
+        lib/sum.php: |
+          <?php
+          function sum(int $a, int $b) {
+              return $a + $b;
+          }
+    args:
+      - count
+      - interface
+    expect:
+      exit: 0
+      stdout: |
+        0
+
+  # --- błędy -----------------------------------------------------------------------
+  - id: cli-find-bad-selector
+    spec: '03 §6.5, 02 §8'
+    note: 'Błąd selektora: kod 2, wyjście błędów zawiera kod błędu kompilacji.'
+    workspace:
+      files:
+        src/Encoder.php: |
+          <?php
+          class Encoder {
+              public static function ascii($s) {
+                  return iconv('UTF-8', 'ASCII', $s);
+              }
+              public function plain($s) {
+                  return iconv('UTF-8', 'UTF-8', $s);
+              }
+          }
+        src/OrderFactory.php: |
+          <?php
+          final class OrderFactory {
+              public static function create(): self {
+                  return new self();
+              }
+          }
+        lib/sum.php: |
+          <?php
+          function sum(int $a, int $b) {
+              return $a + $b;
+          }
+    args:
+      - find
+      - metod
+    expect:
+      exit: 2
+      stdout: ''
+      stderr_contains:
+        - unknown-kind
+
+  - id: cli-find-bad-selector-syntax
+    spec: '03 §6.5, 02 §8'
+    workspace:
+      files:
+        src/Encoder.php: |
+          <?php
+          class Encoder {
+              public static function ascii($s) {
+                  return iconv('UTF-8', 'ASCII', $s);
+              }
+              public function plain($s) {
+                  return iconv('UTF-8', 'UTF-8', $s);
+              }
+          }
+        src/OrderFactory.php: |
+          <?php
+          final class OrderFactory {
+              public static function create(): self {
+                  return new self();
+              }
+          }
+        lib/sum.php: |
+          <?php
+          function sum(int $a, int $b) {
+              return $a + $b;
+          }
+    args:
+      - find
+      - 'class['
+    expect:
+      exit: 2
+      stdout: ''
+      stderr_contains:
+        - syntax
+
+  - id: cli-count-bad-selector
+    spec: '03 §6.5, 02 §8'
+    workspace:
+      files:
+        src/Encoder.php: |
+          <?php
+          class Encoder {
+              public static function ascii($s) {
+                  return iconv('UTF-8', 'ASCII', $s);
+              }
+              public function plain($s) {
+                  return iconv('UTF-8', 'UTF-8', $s);
+              }
+          }
+        src/OrderFactory.php: |
+          <?php
+          final class OrderFactory {
+              public static function create(): self {
+                  return new self();
+              }
+          }
+        lib/sum.php: |
+          <?php
+          function sum(int $a, int $b) {
+              return $a + $b;
+          }
+    args:
+      - count
+      - class method
+    expect:
+      exit: 2
+      stdout: ''
+      stderr_contains:
+        - missing-combinator
+
+  - id: cli-find-missing-path
+    spec: 03 §6.5
+    note: 'Ścieżka, która nie istnieje: kod 2, wyjście błędów zawiera tę ścieżkę.'
+    workspace:
+      files:
+        src/Encoder.php: |
+          <?php
+          class Encoder {
+              public static function ascii($s) {
+                  return iconv('UTF-8', 'ASCII', $s);
+              }
+              public function plain($s) {
+                  return iconv('UTF-8', 'UTF-8', $s);
+              }
+          }
+        src/OrderFactory.php: |
+          <?php
+          final class OrderFactory {
+              public static function create(): self {
+                  return new self();
+              }
+          }
+        lib/sum.php: |
+          <?php
+          function sum(int $a, int $b) {
+              return $a + $b;
+          }
+    args:
+      - find
+      - class
+      - missing/
+    expect:
+      exit: 2
+      stdout: ''
+      stderr_contains:
+        - missing/
+
+  - id: cli-find-missing-path-among-existing
+    spec: 03 §6.5
+    workspace:
+      files:
+        src/Encoder.php: |
+          <?php
+          class Encoder {
+              public static function ascii($s) {
+                  return iconv('UTF-8', 'ASCII', $s);
+              }
+              public function plain($s) {
+                  return iconv('UTF-8', 'UTF-8', $s);
+              }
+          }
+        src/OrderFactory.php: |
+          <?php
+          final class OrderFactory {
+              public static function create(): self {
+                  return new self();
+              }
+          }
+        lib/sum.php: |
+          <?php
+          function sum(int $a, int $b) {
+              return $a + $b;
+          }
+    args:
+      - find
+      - class
+      - src/
+      - nope.php
+    expect:
+      exit: 2
+      stdout: ''
+      stderr_contains:
+        - nope.php
+
+  - id: cli-find-no-selector
+    spec: 03 §6.5
+    workspace:
+      files:
+        src/Encoder.php: |
+          <?php
+          class Encoder {
+              public static function ascii($s) {
+                  return iconv('UTF-8', 'ASCII', $s);
+              }
+              public function plain($s) {
+                  return iconv('UTF-8', 'UTF-8', $s);
+              }
+          }
+        src/OrderFactory.php: |
+          <?php
+          final class OrderFactory {
+              public static function create(): self {
+                  return new self();
+              }
+          }
+        lib/sum.php: |
+          <?php
+          function sum(int $a, int $b) {
+              return $a + $b;
+          }
+    args:
+      - find
+    expect:
+      exit: 2
+      stdout: ''
+      stderr_contains:
+        - usage
+
+  - id: cli-find-unknown-option
+    spec: 03 §6.5
+    workspace:
+      files:
+        src/Encoder.php: |
+          <?php
+          class Encoder {
+              public static function ascii($s) {
+                  return iconv('UTF-8', 'ASCII', $s);
+              }
+              public function plain($s) {
+                  return iconv('UTF-8', 'UTF-8', $s);
+              }
+          }
+        src/OrderFactory.php: |
+          <?php
+          final class OrderFactory {
+              public static function create(): self {
+                  return new self();
+              }
+          }
+        lib/sum.php: |
+          <?php
+          function sum(int $a, int $b) {
+              return $a + $b;
+          }
+    args:
+      - find
+      - class
+      - --bogus
+    expect:
+      exit: 2
+      stdout: ''
+      stderr_contains:
+        - --bogus
+
+  - id: cli-unknown-command
+    spec: 03 §6.5
+    workspace:
+      files:
+        src/Encoder.php: |
+          <?php
+          class Encoder {
+              public static function ascii($s) {
+                  return iconv('UTF-8', 'ASCII', $s);
+              }
+              public function plain($s) {
+                  return iconv('UTF-8', 'UTF-8', $s);
+              }
+          }
+        src/OrderFactory.php: |
+          <?php
+          final class OrderFactory {
+              public static function create(): self {
+                  return new self();
+              }
+          }
+        lib/sum.php: |
+          <?php
+          function sum(int $a, int $b) {
+              return $a + $b;
+          }
+    args:
+      - frobnicate
+      - class
+    expect:
+      exit: 2
+      stdout: ''
+      stderr_contains:
+        - frobnicate
+
+  - id: cli-no-command
+    spec: 03 §6.5
+    workspace:
+      files:
+        src/Encoder.php: |
+          <?php
+          class Encoder {
+              public static function ascii($s) {
+                  return iconv('UTF-8', 'ASCII', $s);
+              }
+              public function plain($s) {
+                  return iconv('UTF-8', 'UTF-8', $s);
+              }
+          }
+        src/OrderFactory.php: |
+          <?php
+          final class OrderFactory {
+              public static function create(): self {
+                  return new self();
+              }
+          }
+        lib/sum.php: |
+          <?php
+          function sum(int $a, int $b) {
+              return $a + $b;
+          }
+    args: []
+    expect:
+      exit: 2
+      stdout: ''
+      stderr_contains:
+        - usage

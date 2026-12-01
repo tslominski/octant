@@ -1,0 +1,3524 @@
+suite: semantic
+# Dyrektywa renameSymbol() — dokument 03, rozdział 7.1; zatwierdzenie według rozdziału 5.3.
+# Błędy symbol-exists, ambiguous-reference i not-applicable zgłasza wywołanie dyrektywy; edit-conflict zgłasza zatwierdzenie.
+cases:
+  # --- class-like ----------------------------------------------------------------------
+  - id: ren-class-declaration-and-references
+    spec: '03 §7.1'
+    note: 'Deklaracja, typ zwracany w samej klasie, deklaracja use, typ, wywołanie statyczne i new w innym pliku.'
+    workspace:
+      files:
+        src/Http/UserController.php: |
+          <?php
+          namespace App\Http;
+
+          use App\Models\User;
+
+          class UserController
+          {
+              public function show(int $id): User
+              {
+                  $user = User::find($id) ?? new User();
+
+                  return $user;
+              }
+          }
+        src/Models/User.php: |
+          <?php
+          namespace App\Models;
+
+          class User
+          {
+              public static function find(int $id): ?User
+              {
+                  return null;
+              }
+          }
+    selector: 'class#User'
+    do: [{renameSymbol: Customer}]
+    expect:
+      files:
+        src/Http/UserController.php: |
+          <?php
+          namespace App\Http;
+
+          use App\Models\Customer;
+
+          class UserController
+          {
+              public function show(int $id): Customer
+              {
+                  $user = Customer::find($id) ?? new Customer();
+
+                  return $user;
+              }
+          }
+        src/Models/User.php: |
+          <?php
+          namespace App\Models;
+
+          class Customer
+          {
+              public static function find(int $id): ?Customer
+              {
+                  return null;
+              }
+          }
+
+  - id: ren-class-import-alias-is-kept
+    spec: '03 §7.1'
+    note: 'Zmienia się nazwa w deklaracji use; alias i odwołania zapisane aliasem zostają.'
+    workspace:
+      files:
+        src/Models/User.php: |
+          <?php
+          namespace App\Models;
+
+          class User
+          {
+              public static function find(int $id): ?User
+              {
+                  return null;
+              }
+          }
+        src/view.php: |
+          <?php
+          namespace App\View;
+
+          use App\Models\User as Entity;
+
+          $entity = new Entity();
+          echo Entity::class;
+    selector: 'class#User'
+    do: [{renameSymbol: Customer}]
+    expect:
+      files:
+        src/Models/User.php: |
+          <?php
+          namespace App\Models;
+
+          class Customer
+          {
+              public static function find(int $id): ?Customer
+              {
+                  return null;
+              }
+          }
+        src/view.php: |
+          <?php
+          namespace App\View;
+
+          use App\Models\Customer as Entity;
+
+          $entity = new Entity();
+          echo Entity::class;
+
+  - id: ren-class-group-use
+    spec: '03 §7.1'
+    workspace:
+      files:
+        src/Models/Admin.php: |
+          <?php
+          namespace App\Models;
+
+          final class Admin extends User
+          {
+          }
+        src/Models/User.php: |
+          <?php
+          namespace App\Models;
+
+          class User
+          {
+              public static function find(int $id): ?User
+              {
+                  return null;
+              }
+          }
+        src/promote.php: |
+          <?php
+          namespace App\Actions;
+
+          use App\Models\{User, Admin as Root};
+
+          function promote(User $user): Root
+          {
+              return new Root();
+          }
+    selector: 'class#User'
+    do: [{renameSymbol: Customer}]
+    expect:
+      files:
+        src/Models/Admin.php: |
+          <?php
+          namespace App\Models;
+
+          final class Admin extends Customer
+          {
+          }
+        src/Models/User.php: |
+          <?php
+          namespace App\Models;
+
+          class Customer
+          {
+              public static function find(int $id): ?Customer
+              {
+                  return null;
+              }
+          }
+        src/promote.php: |
+          <?php
+          namespace App\Actions;
+
+          use App\Models\{Customer, Admin as Root};
+
+          function promote(Customer $user): Root
+          {
+              return new Root();
+          }
+
+  - id: ren-class-qualified-names
+    spec: '03 §7.1'
+    note: 'W nazwie kwalifikowanej zmienia się ostatni segment.'
+    workspace:
+      files:
+        src/Models/User.php: |
+          <?php
+          namespace App\Models;
+
+          class User
+          {
+              public static function find(int $id): ?User
+              {
+                  return null;
+              }
+          }
+        src/check.php: |
+          <?php
+          namespace App;
+
+          function same(\App\Models\User $first, Models\User $second): bool
+          {
+              return $first instanceof \App\Models\User && $first == $second;
+          }
+    selector: 'class#User'
+    do: [{renameSymbol: Customer}]
+    expect:
+      files:
+        src/Models/User.php: |
+          <?php
+          namespace App\Models;
+
+          class Customer
+          {
+              public static function find(int $id): ?Customer
+              {
+                  return null;
+              }
+          }
+        src/check.php: |
+          <?php
+          namespace App;
+
+          function same(\App\Models\Customer $first, Models\Customer $second): bool
+          {
+              return $first instanceof \App\Models\Customer && $first == $second;
+          }
+
+  - id: ren-class-extends-in-same-namespace
+    spec: '03 §7.1'
+    workspace:
+      files:
+        src/Models/Admin.php: |
+          <?php
+          namespace App\Models;
+
+          final class Admin extends User
+          {
+          }
+        src/Models/User.php: |
+          <?php
+          namespace App\Models;
+
+          class User
+          {
+              public static function find(int $id): ?User
+              {
+                  return null;
+              }
+          }
+    selector: 'class#User'
+    do: [{renameSymbol: Customer}]
+    expect:
+      files:
+        src/Models/Admin.php: |
+          <?php
+          namespace App\Models;
+
+          final class Admin extends Customer
+          {
+          }
+        src/Models/User.php: |
+          <?php
+          namespace App\Models;
+
+          class Customer
+          {
+              public static function find(int $id): ?Customer
+              {
+                  return null;
+              }
+          }
+
+  - id: ren-class-full-name-selects-one-of-two
+    spec: '03 §7.1'
+    note: 'Klasa App\Dto\User i odwołania do niej zostają bez zmian.'
+    workspace:
+      files:
+        src/Dto/User.php: |
+          <?php
+          namespace App\Dto;
+
+          class User
+          {
+              public static function blank(): User
+              {
+                  return new User();
+              }
+          }
+        src/Http/UserController.php: |
+          <?php
+          namespace App\Http;
+
+          use App\Models\User;
+
+          class UserController
+          {
+              public function show(int $id): User
+              {
+                  $user = User::find($id) ?? new User();
+
+                  return $user;
+              }
+          }
+        src/Models/User.php: |
+          <?php
+          namespace App\Models;
+
+          class User
+          {
+              public static function find(int $id): ?User
+              {
+                  return null;
+              }
+          }
+    selector: 'class#App\Models\User'
+    do: [{renameSymbol: Customer}]
+    expect:
+      files:
+        src/Http/UserController.php: |
+          <?php
+          namespace App\Http;
+
+          use App\Models\Customer;
+
+          class UserController
+          {
+              public function show(int $id): Customer
+              {
+                  $user = Customer::find($id) ?? new Customer();
+
+                  return $user;
+              }
+          }
+        src/Models/User.php: |
+          <?php
+          namespace App\Models;
+
+          class Customer
+          {
+              public static function find(int $id): ?Customer
+              {
+                  return null;
+              }
+          }
+      unchanged: [src/Dto/User.php]
+
+  - id: ren-class-selection-with-two-symbols
+    spec: '03 §7.1'
+    note: 'Selekcja zawiera dwie deklaracje w różnych przestrzeniach nazw; dyrektywa zmienia każdy symbol z jego odwołaniami.'
+    workspace:
+      files:
+        src/Dto/User.php: |
+          <?php
+          namespace App\Dto;
+
+          class User
+          {
+              public static function blank(): User
+              {
+                  return new User();
+              }
+          }
+        src/Http/UserController.php: |
+          <?php
+          namespace App\Http;
+
+          use App\Models\User;
+
+          class UserController
+          {
+              public function show(int $id): User
+              {
+                  $user = User::find($id) ?? new User();
+
+                  return $user;
+              }
+          }
+        src/Models/User.php: |
+          <?php
+          namespace App\Models;
+
+          class User
+          {
+              public static function find(int $id): ?User
+              {
+                  return null;
+              }
+          }
+    selector: 'class#User'
+    do: [{renameSymbol: Customer}]
+    expect:
+      files:
+        src/Dto/User.php: |
+          <?php
+          namespace App\Dto;
+
+          class Customer
+          {
+              public static function blank(): Customer
+              {
+                  return new Customer();
+              }
+          }
+        src/Http/UserController.php: |
+          <?php
+          namespace App\Http;
+
+          use App\Models\Customer;
+
+          class UserController
+          {
+              public function show(int $id): Customer
+              {
+                  $user = Customer::find($id) ?? new Customer();
+
+                  return $user;
+              }
+          }
+        src/Models/User.php: |
+          <?php
+          namespace App\Models;
+
+          class Customer
+          {
+              public static function find(int $id): ?Customer
+              {
+                  return null;
+              }
+          }
+
+  - id: ren-class-comment-and-string-are-not-changed
+    spec: '03 §7.1'
+    workspace:
+      files:
+        src/Models/User.php: |
+          <?php
+          namespace App\Models;
+
+          class User
+          {
+              public static function find(int $id): ?User
+              {
+                  return null;
+              }
+          }
+        src/describe.php: |
+          <?php
+          namespace App\Models;
+
+          /** @param User $user opis klasy User */
+          function describe(User $user): string
+          {
+              // User w komentarzu
+              return 'User: ' . User::class . ' App\Models\User';
+          }
+    selector: 'class#User'
+    do: [{renameSymbol: Customer}]
+    expect:
+      files:
+        src/Models/User.php: |
+          <?php
+          namespace App\Models;
+
+          class Customer
+          {
+              public static function find(int $id): ?Customer
+              {
+                  return null;
+              }
+          }
+        src/describe.php: |
+          <?php
+          namespace App\Models;
+
+          /** @param User $user opis klasy User */
+          function describe(Customer $user): string
+          {
+              // User w komentarzu
+              return 'User: ' . Customer::class . ' App\Models\User';
+          }
+
+  - id: ren-class-keeps-formatting
+    spec: '03 §7.1'
+    note: 'Edycje obejmują wyłącznie tokeny nazwy; odstępy i komentarze zostają.'
+    workspace:
+      files:
+        src/report.php: |
+          <?php
+          final   class   Report   /* dane */   implements \Countable
+          {
+              public function count(): int { return 0; }
+          }
+
+          $report=new   Report  ;
+          $again = new /* drugi */ Report();
+    selector: 'class#Report'
+    do: [{renameSymbol: Summary}]
+    expect:
+      files:
+        src/report.php: |
+          <?php
+          final   class   Summary   /* dane */   implements \Countable
+          {
+              public function count(): int { return 0; }
+          }
+
+          $report=new   Summary  ;
+          $again = new /* drugi */ Summary();
+
+  - id: ren-interface
+    spec: '03 §7.1'
+    workspace:
+      files:
+        src/repository.php: |
+          <?php
+          interface Repository
+          {
+          }
+
+          interface CachedRepository extends Repository
+          {
+          }
+
+          class MemoryRepository implements Repository
+          {
+          }
+
+          function open(Repository $repository): Repository
+          {
+              return $repository;
+          }
+    selector: 'interface#Repository'
+    do: [{renameSymbol: Store}]
+    expect:
+      files:
+        src/repository.php: |
+          <?php
+          interface Store
+          {
+          }
+
+          interface CachedRepository extends Store
+          {
+          }
+
+          class MemoryRepository implements Store
+          {
+          }
+
+          function open(Store $repository): Store
+          {
+              return $repository;
+          }
+
+  - id: ren-trait
+    spec: '03 §7.1'
+    workspace:
+      files:
+        src/Concerns/Timestamps.php: |
+          <?php
+          namespace App\Concerns;
+
+          trait Timestamps
+          {
+          }
+        src/Post.php: |
+          <?php
+          namespace App;
+
+          use App\Concerns\Timestamps;
+
+          class Post
+          {
+              use Timestamps;
+          }
+    selector: 'trait#Timestamps'
+    do: [{renameSymbol: TracksTime}]
+    expect:
+      files:
+        src/Concerns/Timestamps.php: |
+          <?php
+          namespace App\Concerns;
+
+          trait TracksTime
+          {
+          }
+        src/Post.php: |
+          <?php
+          namespace App;
+
+          use App\Concerns\TracksTime;
+
+          class Post
+          {
+              use TracksTime;
+          }
+
+  - id: ren-enum
+    spec: '03 §7.1'
+    workspace:
+      files:
+        src/Status.php: |
+          <?php
+          enum Status: string
+          {
+              case Active = 'active';
+              case Draft = 'draft';
+
+              public function editable(): bool
+              {
+                  return $this === self::Draft;
+              }
+          }
+
+          function visible(Status $status): bool
+          {
+              return match ($status) {
+                  Status::Active => true,
+                  Status::Draft => false,
+              };
+          }
+    selector: 'enum#Status'
+    do: [{renameSymbol: State}]
+    expect:
+      files:
+        src/Status.php: |
+          <?php
+          enum State: string
+          {
+              case Active = 'active';
+              case Draft = 'draft';
+
+              public function editable(): bool
+              {
+                  return $this === self::Draft;
+              }
+          }
+
+          function visible(State $status): bool
+          {
+              return match ($status) {
+                  State::Active => true,
+                  State::Draft => false,
+              };
+          }
+
+  # --- function ------------------------------------------------------------------------
+  - id: ren-function
+    spec: '03 §7.1'
+    workspace:
+      files:
+        src/lib.php: |
+          <?php
+          namespace Lib;
+
+          function slug(string $text): string
+          {
+              return $text;
+          }
+
+          function title(string $text): string
+          {
+              return ucfirst(slug($text));
+          }
+        src/main.php: |
+          <?php
+          namespace App;
+
+          use function Lib\slug;
+
+          echo slug('a b') . \Lib\slug('c d');
+    selector: 'function#slug'
+    do: [{renameSymbol: slugify}]
+    expect:
+      files:
+        src/lib.php: |
+          <?php
+          namespace Lib;
+
+          function slugify(string $text): string
+          {
+              return $text;
+          }
+
+          function title(string $text): string
+          {
+              return ucfirst(slugify($text));
+          }
+        src/main.php: |
+          <?php
+          namespace App;
+
+          use function Lib\slugify;
+
+          echo slugify('a b') . \Lib\slugify('c d');
+
+  - id: ren-function-global-called-from-namespace
+    spec: '03 §7.1'
+    note: 'Wywołanie bez kwalifikacji w przestrzeni App wskazuje funkcję globalną, bo tablica nie ma App\helper.'
+    workspace:
+      files:
+        src/helpers.php: |
+          <?php
+          function helper(): int
+          {
+              return 1;
+          }
+        src/main.php: |
+          <?php
+          namespace App;
+
+          echo helper() + \helper() + HELPER();
+    selector: 'function#helper'
+    do: [{renameSymbol: assist}]
+    expect:
+      files:
+        src/helpers.php: |
+          <?php
+          function assist(): int
+          {
+              return 1;
+          }
+        src/main.php: |
+          <?php
+          namespace App;
+
+          echo assist() + \assist() + assist();
+
+  - id: ren-function-name-in-string-default-fails
+    spec: '03 §7.1'
+    note: 'Napis z nazwą funkcji jest odwołaniem możliwym; domyślnie dyrektywa kończy się błędem i nie tworzy edycji.'
+    workspace:
+      files:
+        src/helpers.php: |
+          <?php
+          function helper(): int
+          {
+              return 1;
+          }
+        src/main.php: |
+          <?php
+          $values = array_map('helper', [helper()]);
+    selector: 'function#helper'
+    do: [{renameSymbol: assist}]
+    expect:
+      error: {code: ambiguous-reference, step: 1}
+      unchanged: [src/helpers.php, src/main.php]
+
+  - id: ren-function-name-in-string-skip
+    spec: '03 §7.1'
+    note: 'Napis zostaje; po zmianie wskazuje funkcję, której nie ma — to wybór wywołującego.'
+    workspace:
+      files:
+        src/helpers.php: |
+          <?php
+          function helper(): int
+          {
+              return 1;
+          }
+        src/main.php: |
+          <?php
+          $values = array_map('helper', [helper()]);
+    selector: 'function#helper'
+    do: [{renameSymbol: {name: assist, unresolved: skip}}]
+    expect:
+      files:
+        src/helpers.php: |
+          <?php
+          function assist(): int
+          {
+              return 1;
+          }
+        src/main.php: |
+          <?php
+          $values = array_map('helper', [assist()]);
+
+  - id: ren-function-name-in-string-rename
+    spec: '03 §7.1'
+    note: 'Treść napisu jest zmieniana razem z odwołaniami rozstrzygniętymi.'
+    workspace:
+      files:
+        src/helpers.php: |
+          <?php
+          function helper(): int
+          {
+              return 1;
+          }
+        src/main.php: |
+          <?php
+          $values = array_map('helper', [helper()]);
+    selector: 'function#helper'
+    do: [{renameSymbol: {name: assist, unresolved: rename}}]
+    expect:
+      files:
+        src/helpers.php: |
+          <?php
+          function assist(): int
+          {
+              return 1;
+          }
+        src/main.php: |
+          <?php
+          $values = array_map('assist', [assist()]);
+
+  - id: ren-function-without-references
+    spec: '03 §7.1'
+    workspace:
+      files:
+        src/helpers.php: |
+          <?php
+          function helper(): int
+          {
+              return 1;
+          }
+    selector: 'function#helper'
+    do: [{renameSymbol: assist}]
+    expect:
+      files:
+        src/helpers.php: |
+          <?php
+          function assist(): int
+          {
+              return 1;
+          }
+
+  # --- method --------------------------------------------------------------------------
+  - id: ren-method-private
+    spec: '03 §7.1'
+    workspace:
+      files:
+        src/Service.php: |
+          <?php
+          namespace App;
+
+          class Base
+          {
+              public function shared(): int
+              {
+                  return 1;
+              }
+          }
+
+          class Service extends Base
+          {
+              public function run(): int
+              {
+                  return $this->step() + self::twice() + static::twice() + $this->shared();
+              }
+
+              private function step(): int
+              {
+                  return 1;
+              }
+
+              public static function twice(): int
+              {
+                  return 2;
+              }
+          }
+    selector: 'method#step'
+    do: [{renameSymbol: advance}]
+    expect:
+      files:
+        src/Service.php: |
+          <?php
+          namespace App;
+
+          class Base
+          {
+              public function shared(): int
+              {
+                  return 1;
+              }
+          }
+
+          class Service extends Base
+          {
+              public function run(): int
+              {
+                  return $this->advance() + self::twice() + static::twice() + $this->shared();
+              }
+
+              private function advance(): int
+              {
+                  return 1;
+              }
+
+              public static function twice(): int
+              {
+                  return 2;
+              }
+          }
+
+  - id: ren-method-static
+    spec: '03 §7.1'
+    workspace:
+      files:
+        src/Service.php: |
+          <?php
+          namespace App;
+
+          class Base
+          {
+              public function shared(): int
+              {
+                  return 1;
+              }
+          }
+
+          class Service extends Base
+          {
+              public function run(): int
+              {
+                  return $this->step() + self::twice() + static::twice() + $this->shared();
+              }
+
+              private function step(): int
+              {
+                  return 1;
+              }
+
+              public static function twice(): int
+              {
+                  return 2;
+              }
+          }
+        src/main.php: |
+          <?php
+          echo \App\Service::twice();
+    selector: 'method#twice'
+    do: [{renameSymbol: double}]
+    expect:
+      files:
+        src/Service.php: |
+          <?php
+          namespace App;
+
+          class Base
+          {
+              public function shared(): int
+              {
+                  return 1;
+              }
+          }
+
+          class Service extends Base
+          {
+              public function run(): int
+              {
+                  return $this->step() + self::double() + static::double() + $this->shared();
+              }
+
+              private function step(): int
+              {
+                  return 1;
+              }
+
+              public static function double(): int
+              {
+                  return 2;
+              }
+          }
+        src/main.php: |
+          <?php
+          echo \App\Service::double();
+
+  - id: ren-method-declared-in-ancestor
+    spec: '03 §7.1'
+    note: 'Wywołanie $this->shared() w klasie Service wskazuje metodę klasy Base.'
+    workspace:
+      files:
+        src/Service.php: |
+          <?php
+          namespace App;
+
+          class Base
+          {
+              public function shared(): int
+              {
+                  return 1;
+              }
+          }
+
+          class Service extends Base
+          {
+              public function run(): int
+              {
+                  return $this->step() + self::twice() + static::twice() + $this->shared();
+              }
+
+              private function step(): int
+              {
+                  return 1;
+              }
+
+              public static function twice(): int
+              {
+                  return 2;
+              }
+          }
+    selector: 'method#shared'
+    do: [{renameSymbol: common}]
+    expect:
+      files:
+        src/Service.php: |
+          <?php
+          namespace App;
+
+          class Base
+          {
+              public function common(): int
+              {
+                  return 1;
+              }
+          }
+
+          class Service extends Base
+          {
+              public function run(): int
+              {
+                  return $this->step() + self::twice() + static::twice() + $this->common();
+              }
+
+              private function step(): int
+              {
+                  return 1;
+              }
+
+              public static function twice(): int
+              {
+                  return 2;
+              }
+          }
+
+  - id: ren-method-family-from-interface
+    spec: '03 §7.1'
+    note: 'Zmienia się deklaracja w interfejsie, implementacja, nadpisanie w podklasie i odwołania do nich ($this->, parent::). Metoda handle klasy Unrelated zostaje.'
+    workspace:
+      files:
+        src/handlers.php: |
+          <?php
+          interface Handler
+          {
+              public function handle(string $message): void;
+          }
+
+          class MailHandler implements Handler
+          {
+              public function handle(string $message): void
+              {
+              }
+
+              public function retry(string $message): void
+              {
+                  $this->handle($message);
+              }
+          }
+
+          class SmsHandler extends MailHandler
+          {
+              public function handle(string $message): void
+              {
+                  parent::handle($message);
+              }
+          }
+
+          class Unrelated
+          {
+              public function handle(): void
+              {
+              }
+          }
+    selector: 'interface#Handler/method#handle'
+    do: [{renameSymbol: process}]
+    expect:
+      files:
+        src/handlers.php: |
+          <?php
+          interface Handler
+          {
+              public function process(string $message): void;
+          }
+
+          class MailHandler implements Handler
+          {
+              public function process(string $message): void
+              {
+              }
+
+              public function retry(string $message): void
+              {
+                  $this->process($message);
+              }
+          }
+
+          class SmsHandler extends MailHandler
+          {
+              public function process(string $message): void
+              {
+                  parent::process($message);
+              }
+          }
+
+          class Unrelated
+          {
+              public function handle(): void
+              {
+              }
+          }
+
+  - id: ren-method-family-from-override
+    spec: '03 §7.1'
+    note: 'Wynik jest ten sam bez względu na to, którą deklarację rodziny wybrał selektor.'
+    workspace:
+      files:
+        src/handlers.php: |
+          <?php
+          interface Handler
+          {
+              public function handle(string $message): void;
+          }
+
+          class MailHandler implements Handler
+          {
+              public function handle(string $message): void
+              {
+              }
+
+              public function retry(string $message): void
+              {
+                  $this->handle($message);
+              }
+          }
+
+          class SmsHandler extends MailHandler
+          {
+              public function handle(string $message): void
+              {
+                  parent::handle($message);
+              }
+          }
+
+          class Unrelated
+          {
+              public function handle(): void
+              {
+              }
+          }
+    selector: 'class#SmsHandler/method#handle'
+    do: [{renameSymbol: process}]
+    expect:
+      files:
+        src/handlers.php: |
+          <?php
+          interface Handler
+          {
+              public function process(string $message): void;
+          }
+
+          class MailHandler implements Handler
+          {
+              public function process(string $message): void
+              {
+              }
+
+              public function retry(string $message): void
+              {
+                  $this->process($message);
+              }
+          }
+
+          class SmsHandler extends MailHandler
+          {
+              public function process(string $message): void
+              {
+                  parent::process($message);
+              }
+          }
+
+          class Unrelated
+          {
+              public function handle(): void
+              {
+              }
+          }
+
+  - id: ren-method-call-written-in-other-case
+    spec: '03 §7.1'
+    workspace:
+      files:
+        src/job.php: |
+          <?php
+          class Job
+          {
+              public function run(): void
+              {
+                  $this->STEP();
+              }
+
+              private function step(): void
+              {
+              }
+          }
+    selector: 'method#step'
+    do: [{renameSymbol: advance}]
+    expect:
+      files:
+        src/job.php: |
+          <?php
+          class Job
+          {
+              public function run(): void
+              {
+                  $this->advance();
+              }
+
+              private function advance(): void
+              {
+              }
+          }
+
+  - id: ren-method-private-in-class-with-outside-ancestor
+    spec: '03 §7.1'
+    note: 'Metoda prywatna nie należy do rodziny metody i niczego nie nadpisuje, więc dyrektywa jest przyjmowana. Tablica nie zna metod przodka spoza obszaru roboczego: kolizji nowej nazwy z jego metodą dyrektywa nie wykrywa.'
+    workspace:
+      files:
+        src/ImportCommand.php: |
+          <?php
+          namespace App\Console;
+
+          use Symfony\Component\Console\Command\Command;
+
+          class ImportCommand extends Command
+          {
+              protected function configure(): void
+              {
+                  $this->parse();
+              }
+
+              private function parse(): array
+              {
+                  return [];
+              }
+          }
+    selector: 'method#parse'
+    do: [{renameSymbol: parseRows}]
+    expect:
+      files:
+        src/ImportCommand.php: |
+          <?php
+          namespace App\Console;
+
+          use Symfony\Component\Console\Command\Command;
+
+          class ImportCommand extends Command
+          {
+              protected function configure(): void
+              {
+                  $this->parseRows();
+              }
+
+              private function parseRows(): array
+              {
+                  return [];
+              }
+          }
+
+  # --- method: odwołania możliwe i parametr unresolved -------------------------------
+  - id: ren-method-unresolved-default-fails
+    spec: '03 §7.1'
+    note: 'Wywołanie $repo->save() jest odwołaniem możliwym; domyślnie dyrektywa kończy się błędem i nie tworzy edycji.'
+    workspace:
+      files:
+        src/main.php: |
+          <?php
+          function store($repo, object $value): void
+          {
+              $repo->save($value);
+          }
+        src/repos.php: |
+          <?php
+          class UserRepo
+          {
+              public function save($user): void
+              {
+              }
+          }
+
+          class PostRepo
+          {
+              public function save($post): void
+              {
+              }
+          }
+    selector: 'class#UserRepo/method#save'
+    do: [{renameSymbol: persist}]
+    expect:
+      error: {code: ambiguous-reference, step: 1}
+      unchanged: [src/main.php, src/repos.php]
+
+  - id: ren-method-unresolved-fail
+    spec: '03 §7.1'
+    workspace:
+      files:
+        src/main.php: |
+          <?php
+          function store($repo, object $value): void
+          {
+              $repo->save($value);
+          }
+        src/repos.php: |
+          <?php
+          class UserRepo
+          {
+              public function save($user): void
+              {
+              }
+          }
+
+          class PostRepo
+          {
+              public function save($post): void
+              {
+              }
+          }
+    selector: 'class#UserRepo/method#save'
+    do: [{renameSymbol: {name: persist, unresolved: fail}}]
+    expect:
+      error: {code: ambiguous-reference, step: 1}
+      unchanged: [src/main.php, src/repos.php]
+
+  - id: ren-method-unresolved-skip
+    spec: '03 §7.1'
+    note: 'Odwołanie możliwe zostaje bez zmian.'
+    workspace:
+      files:
+        src/main.php: |
+          <?php
+          function store($repo, object $value): void
+          {
+              $repo->save($value);
+          }
+        src/repos.php: |
+          <?php
+          class UserRepo
+          {
+              public function save($user): void
+              {
+              }
+          }
+
+          class PostRepo
+          {
+              public function save($post): void
+              {
+              }
+          }
+    selector: 'class#UserRepo/method#save'
+    do: [{renameSymbol: {name: persist, unresolved: skip}}]
+    expect:
+      files:
+        src/repos.php: |
+          <?php
+          class UserRepo
+          {
+              public function persist($user): void
+              {
+              }
+          }
+
+          class PostRepo
+          {
+              public function save($post): void
+              {
+              }
+          }
+      unchanged: [src/main.php]
+
+  - id: ren-method-unresolved-rename
+    spec: '03 §7.1'
+    note: 'Odwołanie możliwe jest zmieniane; deklaracja PostRepo::save nie należy do rodziny metody i zostaje.'
+    workspace:
+      files:
+        src/main.php: |
+          <?php
+          function store($repo, object $value): void
+          {
+              $repo->save($value);
+          }
+        src/repos.php: |
+          <?php
+          class UserRepo
+          {
+              public function save($user): void
+              {
+              }
+          }
+
+          class PostRepo
+          {
+              public function save($post): void
+              {
+              }
+          }
+    selector: 'class#UserRepo/method#save'
+    do: [{renameSymbol: {name: persist, unresolved: rename}}]
+    expect:
+      files:
+        src/main.php: |
+          <?php
+          function store($repo, object $value): void
+          {
+              $repo->persist($value);
+          }
+        src/repos.php: |
+          <?php
+          class UserRepo
+          {
+              public function persist($user): void
+              {
+              }
+          }
+
+          class PostRepo
+          {
+              public function save($post): void
+              {
+              }
+          }
+
+  - id: ren-method-unresolved-skip-without-possible-references
+    spec: '03 §7.1'
+    note: 'Bez odwołań możliwych parametr unresolved nie zmienia wyniku.'
+    workspace:
+      files:
+        src/Service.php: |
+          <?php
+          namespace App;
+
+          class Base
+          {
+              public function shared(): int
+              {
+                  return 1;
+              }
+          }
+
+          class Service extends Base
+          {
+              public function run(): int
+              {
+                  return $this->step() + self::twice() + static::twice() + $this->shared();
+              }
+
+              private function step(): int
+              {
+                  return 1;
+              }
+
+              public static function twice(): int
+              {
+                  return 2;
+              }
+          }
+    selector: 'method#step'
+    do: [{renameSymbol: {name: advance, unresolved: skip}}]
+    expect:
+      files:
+        src/Service.php: |
+          <?php
+          namespace App;
+
+          class Base
+          {
+              public function shared(): int
+              {
+                  return 1;
+              }
+          }
+
+          class Service extends Base
+          {
+              public function run(): int
+              {
+                  return $this->advance() + self::twice() + static::twice() + $this->shared();
+              }
+
+              private function advance(): int
+              {
+                  return 1;
+              }
+
+              public static function twice(): int
+              {
+                  return 2;
+              }
+          }
+
+  # --- property ------------------------------------------------------------------------
+  - id: ren-property
+    spec: '03 §7.1'
+    note: 'Nowa nazwa jest podawana bez znaku $. Metoda total() ma tę samą nazwę krótką i zostaje.'
+    workspace:
+      files:
+        src/Cart.php: |
+          <?php
+          class Cart
+          {
+              private array $items = [];
+              private int $total = 0;
+              public static int $created = 0;
+
+              public function add(int $price): void
+              {
+                  $this->items[] = $price;
+                  $this->total += $price;
+                  self::$created++;
+              }
+
+              public function total(): int
+              {
+                  return $this->total;
+              }
+          }
+    selector: 'property#total'
+    do: [{renameSymbol: sum}]
+    expect:
+      files:
+        src/Cart.php: |
+          <?php
+          class Cart
+          {
+              private array $items = [];
+              private int $sum = 0;
+              public static int $created = 0;
+
+              public function add(int $price): void
+              {
+                  $this->items[] = $price;
+                  $this->sum += $price;
+                  self::$created++;
+              }
+
+              public function total(): int
+              {
+                  return $this->sum;
+              }
+          }
+
+  - id: ren-property-static
+    spec: '03 §7.1'
+    workspace:
+      files:
+        src/Cart.php: |
+          <?php
+          class Cart
+          {
+              private array $items = [];
+              private int $total = 0;
+              public static int $created = 0;
+
+              public function add(int $price): void
+              {
+                  $this->items[] = $price;
+                  $this->total += $price;
+                  self::$created++;
+              }
+
+              public function total(): int
+              {
+                  return $this->total;
+              }
+          }
+        src/main.php: |
+          <?php
+          echo Cart::$created;
+    selector: 'property#created'
+    do: [{renameSymbol: instances}]
+    expect:
+      files:
+        src/Cart.php: |
+          <?php
+          class Cart
+          {
+              private array $items = [];
+              private int $total = 0;
+              public static int $instances = 0;
+
+              public function add(int $price): void
+              {
+                  $this->items[] = $price;
+                  $this->total += $price;
+                  self::$instances++;
+              }
+
+              public function total(): int
+              {
+                  return $this->total;
+              }
+          }
+        src/main.php: |
+          <?php
+          echo Cart::$instances;
+
+  - id: ren-property-in-group-declaration
+    spec: '03 §7.1'
+    workspace:
+      files:
+        src/box.php: |
+          <?php
+          class Box
+          {
+              private int $width = 0, $height = 0;
+
+              public function area(): int
+              {
+                  return $this->width * $this->height;
+              }
+          }
+    selector: 'property#height'
+    do: [{renameSymbol: depth}]
+    expect:
+      files:
+        src/box.php: |
+          <?php
+          class Box
+          {
+              private int $width = 0, $depth = 0;
+
+              public function area(): int
+              {
+                  return $this->width * $this->depth;
+              }
+          }
+
+  - id: ren-property-unresolved-default-fails
+    spec: '03 §7.1'
+    workspace:
+      files:
+        src/rows.php: |
+          <?php
+          class Person
+          {
+              public string $name = '';
+          }
+
+          class Company
+          {
+              public string $name = '';
+          }
+
+          function label($row): string
+          {
+              return $row->name;
+          }
+    selector: 'class#Person/property#name'
+    do: [{renameSymbol: fullName}]
+    expect:
+      error: {code: ambiguous-reference, step: 1}
+      unchanged: [src/rows.php]
+
+  - id: ren-property-unresolved-rename
+    spec: '03 §7.1'
+    workspace:
+      files:
+        src/rows.php: |
+          <?php
+          class Person
+          {
+              public string $name = '';
+          }
+
+          class Company
+          {
+              public string $name = '';
+          }
+
+          function label($row): string
+          {
+              return $row->name;
+          }
+    selector: 'class#Person/property#name'
+    do: [{renameSymbol: {name: fullName, unresolved: rename}}]
+    expect:
+      files:
+        src/rows.php: |
+          <?php
+          class Person
+          {
+              public string $fullName = '';
+          }
+
+          class Company
+          {
+              public string $name = '';
+          }
+
+          function label($row): string
+          {
+              return $row->fullName;
+          }
+
+  # --- const i enum-case ---------------------------------------------------------------
+  - id: ren-const-class
+    spec: '03 §7.1'
+    note: 'Odwołania przez self, static, nazwę klasy i nazwę podklasy (LocalConfig::LIMIT wskazuje stałą przodka).'
+    workspace:
+      files:
+        src/Config.php: |
+          <?php
+          class Config
+          {
+              public const LIMIT = 10;
+              public const SPARE = 0;
+
+              public function capped(int $value): int
+              {
+                  return min(self::LIMIT, static::LIMIT, $value);
+              }
+          }
+
+          class LocalConfig extends Config
+          {
+          }
+
+          echo Config::LIMIT + LocalConfig::LIMIT;
+    selector: 'const#LIMIT'
+    do: [{renameSymbol: MAX}]
+    expect:
+      files:
+        src/Config.php: |
+          <?php
+          class Config
+          {
+              public const MAX = 10;
+              public const SPARE = 0;
+
+              public function capped(int $value): int
+              {
+                  return min(self::MAX, static::MAX, $value);
+              }
+          }
+
+          class LocalConfig extends Config
+          {
+          }
+
+          echo Config::MAX + LocalConfig::MAX;
+
+  - id: ren-enum-case
+    spec: '03 §7.1'
+    workspace:
+      files:
+        src/Status.php: |
+          <?php
+          enum Status: string
+          {
+              case Active = 'active';
+              case Draft = 'draft';
+
+              public function editable(): bool
+              {
+                  return $this === self::Draft;
+              }
+          }
+
+          function visible(Status $status): bool
+          {
+              return match ($status) {
+                  Status::Active => true,
+                  Status::Draft => false,
+              };
+          }
+    selector: 'enum-case#Draft'
+    do: [{renameSymbol: Pending}]
+    expect:
+      files:
+        src/Status.php: |
+          <?php
+          enum Status: string
+          {
+              case Active = 'active';
+              case Pending = 'draft';
+
+              public function editable(): bool
+              {
+                  return $this === self::Pending;
+              }
+          }
+
+          function visible(Status $status): bool
+          {
+              return match ($status) {
+                  Status::Active => true,
+                  Status::Pending => false,
+              };
+          }
+
+  - id: ren-const-outside-class
+    spec: '03 §7.1'
+    note: 'Reguła odwołań do stałej poza klasą jak w zestawie references: 7.1 nie ma dla niej wiersza w tabeli.'
+    workspace:
+      files:
+        src/consts.php: |
+          <?php
+          const VERSION = '1.0';
+        src/main.php: |
+          <?php
+          namespace App;
+
+          echo VERSION . \VERSION;
+    selector: 'const#VERSION'
+    do: [{renameSymbol: RELEASE}]
+    expect:
+      files:
+        src/consts.php: |
+          <?php
+          const RELEASE = '1.0';
+        src/main.php: |
+          <?php
+          namespace App;
+
+          echo RELEASE . \RELEASE;
+
+  # --- symbol-exists -------------------------------------------------------------------
+  - id: ren-err-class-exists-in-namespace
+    spec: '03 §7.1'
+    workspace:
+      files:
+        src/Models/Admin.php: |
+          <?php
+          namespace App\Models;
+
+          final class Admin extends User
+          {
+          }
+        src/Models/User.php: |
+          <?php
+          namespace App\Models;
+
+          class User
+          {
+              public static function find(int $id): ?User
+              {
+                  return null;
+              }
+          }
+    selector: 'class#User'
+    do: [{renameSymbol: Admin}]
+    expect:
+      error: {code: symbol-exists, step: 1}
+      unchanged: [src/Models/Admin.php, src/Models/User.php]
+
+  - id: ren-err-class-exists-other-case
+    spec: '03 §7.1'
+    note: 'Nazwy klas porównuje się bez rozróżniania wielkości liter.'
+    workspace:
+      files:
+        src/Models/Admin.php: |
+          <?php
+          namespace App\Models;
+
+          final class Admin extends User
+          {
+          }
+        src/Models/User.php: |
+          <?php
+          namespace App\Models;
+
+          class User
+          {
+              public static function find(int $id): ?User
+              {
+                  return null;
+              }
+          }
+    selector: 'class#User'
+    do: [{renameSymbol: ADMIN}]
+    expect:
+      error: {code: symbol-exists, step: 1}
+      unchanged: [src/Models/Admin.php, src/Models/User.php]
+
+  - id: ren-class-same-name-in-other-namespace-is-allowed
+    spec: '03 §7.1'
+    note: 'Zakresem klasy jest jej przestrzeń nazw: App\Dto\Admin nie koliduje z App\Models\Admin.'
+    workspace:
+      files:
+        src/Dto/Admin.php: |
+          <?php
+          namespace App\Dto;
+
+          class Admin
+          {
+          }
+        src/Models/User.php: |
+          <?php
+          namespace App\Models;
+
+          class User
+          {
+              public static function find(int $id): ?User
+              {
+                  return null;
+              }
+          }
+    selector: 'class#App\Models\User'
+    do: [{renameSymbol: Admin}]
+    expect:
+      files:
+        src/Models/User.php: |
+          <?php
+          namespace App\Models;
+
+          class Admin
+          {
+              public static function find(int $id): ?Admin
+              {
+                  return null;
+              }
+          }
+      unchanged: [src/Dto/Admin.php]
+
+  - id: ren-err-function-exists
+    spec: '03 §7.1'
+    workspace:
+      files:
+        src/lib.php: |
+          <?php
+          namespace Lib;
+
+          function slug(string $text): string
+          {
+              return $text;
+          }
+
+          function title(string $text): string
+          {
+              return ucfirst(slug($text));
+          }
+    selector: 'function#slug'
+    do: [{renameSymbol: title}]
+    expect:
+      error: {code: symbol-exists, step: 1}
+      unchanged: [src/lib.php]
+
+  - id: ren-err-method-exists-in-class
+    spec: '03 §7.1'
+    workspace:
+      files:
+        src/Service.php: |
+          <?php
+          namespace App;
+
+          class Base
+          {
+              public function shared(): int
+              {
+                  return 1;
+              }
+          }
+
+          class Service extends Base
+          {
+              public function run(): int
+              {
+                  return $this->step() + self::twice() + static::twice() + $this->shared();
+              }
+
+              private function step(): int
+              {
+                  return 1;
+              }
+
+              public static function twice(): int
+              {
+                  return 2;
+              }
+          }
+    selector: 'method#step'
+    do: [{renameSymbol: twice}]
+    expect:
+      error: {code: symbol-exists, step: 1}
+      unchanged: [src/Service.php]
+
+  - id: ren-err-method-exists-in-ancestor
+    spec: '03 §7.1'
+    note: 'Zakres metody obejmuje klasę i jej przodków z tablicy.'
+    workspace:
+      files:
+        src/Service.php: |
+          <?php
+          namespace App;
+
+          class Base
+          {
+              public function shared(): int
+              {
+                  return 1;
+              }
+          }
+
+          class Service extends Base
+          {
+              public function run(): int
+              {
+                  return $this->step() + self::twice() + static::twice() + $this->shared();
+              }
+
+              private function step(): int
+              {
+                  return 1;
+              }
+
+              public static function twice(): int
+              {
+                  return 2;
+              }
+          }
+    selector: 'method#step'
+    do: [{renameSymbol: shared}]
+    expect:
+      error: {code: symbol-exists, step: 1}
+      unchanged: [src/Service.php]
+
+  - id: ren-err-property-exists
+    spec: '03 §7.1'
+    workspace:
+      files:
+        src/Cart.php: |
+          <?php
+          class Cart
+          {
+              private array $items = [];
+              private int $total = 0;
+              public static int $created = 0;
+
+              public function add(int $price): void
+              {
+                  $this->items[] = $price;
+                  $this->total += $price;
+                  self::$created++;
+              }
+
+              public function total(): int
+              {
+                  return $this->total;
+              }
+          }
+    selector: 'property#total'
+    do: [{renameSymbol: items}]
+    expect:
+      error: {code: symbol-exists, step: 1}
+      unchanged: [src/Cart.php]
+
+  - id: ren-err-const-exists
+    spec: '03 §7.1'
+    workspace:
+      files:
+        src/Config.php: |
+          <?php
+          class Config
+          {
+              public const LIMIT = 10;
+              public const SPARE = 0;
+
+              public function capped(int $value): int
+              {
+                  return min(self::LIMIT, static::LIMIT, $value);
+              }
+          }
+
+          class LocalConfig extends Config
+          {
+          }
+
+          echo Config::LIMIT + LocalConfig::LIMIT;
+    selector: 'const#LIMIT'
+    do: [{renameSymbol: SPARE}]
+    expect:
+      error: {code: symbol-exists, step: 1}
+      unchanged: [src/Config.php]
+
+  - id: ren-err-enum-case-exists
+    spec: '03 §7.1'
+    workspace:
+      files:
+        src/Status.php: |
+          <?php
+          enum Status: string
+          {
+              case Active = 'active';
+              case Draft = 'draft';
+
+              public function editable(): bool
+              {
+                  return $this === self::Draft;
+              }
+          }
+
+          function visible(Status $status): bool
+          {
+              return match ($status) {
+                  Status::Active => true,
+                  Status::Draft => false,
+              };
+          }
+    selector: 'enum-case#Draft'
+    do: [{renameSymbol: Active}]
+    expect:
+      error: {code: symbol-exists, step: 1}
+      unchanged: [src/Status.php]
+
+  # --- not-applicable ------------------------------------------------------------------
+  - id: ren-err-method-of-class-with-outside-ancestor
+    spec: '03 §7.1'
+    note: 'Tablica nie zna metod klasy Command; metoda o widoczności innej niż private może nadpisywać metodę przodka spoza obszaru roboczego.'
+    workspace:
+      files:
+        src/ImportCommand.php: |
+          <?php
+          namespace App\Console;
+
+          use Symfony\Component\Console\Command\Command;
+
+          class ImportCommand extends Command
+          {
+              protected function configure(): void
+              {
+                  $this->parse();
+              }
+
+              private function parse(): array
+              {
+                  return [];
+              }
+          }
+    selector: 'method#configure'
+    do: [{renameSymbol: setup}]
+    expect:
+      error: {code: not-applicable, step: 1}
+      unchanged: [src/ImportCommand.php]
+
+  - id: ren-err-magic-method
+    spec: '03 §7.1'
+    note: 'Metodę magiczną woła język po nazwie; zmiana nazwy zmieniłaby zachowanie.'
+    workspace:
+      files:
+        src/Money.php: |
+          <?php
+          class Money
+          {
+              public function __toString(): string
+              {
+                  return '';
+              }
+          }
+    selector: 'method#__toString'
+    do: [{renameSymbol: toText}]
+    expect:
+      error: {code: not-applicable, step: 1}
+      unchanged: [src/Money.php]
+
+  - id: ren-err-node-is-not-a-declaration
+    spec: '03 §7.1'
+    workspace:
+      files:
+        src/helpers.php: |
+          <?php
+          function helper(): int
+          {
+              return 1;
+          }
+        src/main.php: |
+          <?php
+          echo helper();
+    selector: 'call#helper'
+    do: [{renameSymbol: assist}]
+    expect:
+      error: {code: not-applicable, step: 1}
+      unchanged: [src/helpers.php, src/main.php]
+
+  - id: ren-err-mixed-selection
+    spec: '03 §7.1'
+    note: 'Jeden węzeł selekcji bez symbolu odrzuca dyrektywę dla całej selekcji.'
+    workspace:
+      files:
+        src/helpers.php: |
+          <?php
+          function helper(): int
+          {
+              return 1;
+          }
+        src/main.php: |
+          <?php
+          echo helper();
+    selector: 'function#helper, call#helper'
+    do: [{renameSymbol: assist}]
+    expect:
+      error: {code: not-applicable, step: 1}
+      unchanged: [src/helpers.php, src/main.php]
+
+  - id: ren-err-method-of-anonymous-class
+    spec: '03 §7.1'
+    workspace:
+      files:
+        src/anon.php: |
+          <?php
+          $listener = new class {
+              public function handle(): void
+              {
+              }
+          };
+    selector: 'method#handle'
+    do: [{renameSymbol: process}]
+    expect:
+      error: {code: not-applicable, step: 1}
+      unchanged: [src/anon.php]
+
+  - id: ren-err-promoted-parameter
+    spec: '03 §7.1'
+    note: 'Parametr promowany nie jest w wersji 0.1 deklaracją symbolu.'
+    workspace:
+      files:
+        src/point.php: |
+          <?php
+          class Point
+          {
+              public function __construct(private int $x)
+              {
+              }
+
+              public function x(): int
+              {
+                  return $this->x;
+              }
+          }
+    selector: 'param.promoted'
+    do: [{renameSymbol: left}]
+    expect:
+      error: {code: not-applicable, step: 1}
+      unchanged: [src/point.php]
+
+  # --- zbiór zmian i zatwierdzenie ----------------------------------------------------
+  - id: ren-two-symbols-in-one-commit
+    spec: '03 §5.3, §7.1'
+    note: 'Oba kroki trafiają do jednego zatwierdzenia; edycje nie nachodzą na siebie.'
+    workspace:
+      files:
+        src/Http/UserController.php: |
+          <?php
+          namespace App\Http;
+
+          use App\Models\User;
+
+          class UserController
+          {
+              public function show(int $id): User
+              {
+                  $user = User::find($id) ?? new User();
+
+                  return $user;
+              }
+          }
+        src/Models/User.php: |
+          <?php
+          namespace App\Models;
+
+          class User
+          {
+              public static function find(int $id): ?User
+              {
+                  return null;
+              }
+          }
+    steps:
+      - selector: 'class#User'
+        do: [{renameSymbol: Customer}]
+        commit: false
+      - selector: 'method#find'
+        do: [{renameSymbol: lookup}]
+    expect:
+      files:
+        src/Http/UserController.php: |
+          <?php
+          namespace App\Http;
+
+          use App\Models\Customer;
+
+          class UserController
+          {
+              public function show(int $id): Customer
+              {
+                  $user = Customer::lookup($id) ?? new Customer();
+
+                  return $user;
+              }
+          }
+        src/Models/User.php: |
+          <?php
+          namespace App\Models;
+
+          class Customer
+          {
+              public static function lookup(int $id): ?Customer
+              {
+                  return null;
+              }
+          }
+
+  - id: ren-same-name-twice-collapses
+    spec: '03 §5.3 pkt 2, §7.1'
+    workspace:
+      files:
+        src/Http/UserController.php: |
+          <?php
+          namespace App\Http;
+
+          use App\Models\User;
+
+          class UserController
+          {
+              public function show(int $id): User
+              {
+                  $user = User::find($id) ?? new User();
+
+                  return $user;
+              }
+          }
+        src/Models/User.php: |
+          <?php
+          namespace App\Models;
+
+          class User
+          {
+              public static function find(int $id): ?User
+              {
+                  return null;
+              }
+          }
+    selector: 'class#User'
+    do: [{renameSymbol: Customer}, {renameSymbol: Customer}]
+    expect:
+      files:
+        src/Http/UserController.php: |
+          <?php
+          namespace App\Http;
+
+          use App\Models\Customer;
+
+          class UserController
+          {
+              public function show(int $id): Customer
+              {
+                  $user = Customer::find($id) ?? new Customer();
+
+                  return $user;
+              }
+          }
+        src/Models/User.php: |
+          <?php
+          namespace App\Models;
+
+          class Customer
+          {
+              public static function find(int $id): ?Customer
+              {
+                  return null;
+              }
+          }
+
+  - id: ren-two-names-for-one-symbol-conflict
+    spec: '03 §5.3 pkt 2, §7.1'
+    workspace:
+      files:
+        src/Http/UserController.php: |
+          <?php
+          namespace App\Http;
+
+          use App\Models\User;
+
+          class UserController
+          {
+              public function show(int $id): User
+              {
+                  $user = User::find($id) ?? new User();
+
+                  return $user;
+              }
+          }
+        src/Models/User.php: |
+          <?php
+          namespace App\Models;
+
+          class User
+          {
+              public static function find(int $id): ?User
+              {
+                  return null;
+              }
+          }
+    selector: 'class#User'
+    do: [{renameSymbol: Customer}, {renameSymbol: Client}]
+    expect:
+      error: {code: edit-conflict, step: 1}
+      unchanged: [src/Http/UserController.php, src/Models/User.php]
+
+  - id: ren-table-follows-commit
+    spec: '03 §4.3, §7.1'
+    note: 'Po commit() tablica symboli dotyczy nowej migawki: drugi krok wybiera klasę po nowej nazwie i zmienia jej odwołania.'
+    workspace:
+      files:
+        src/Http/UserController.php: |
+          <?php
+          namespace App\Http;
+
+          use App\Models\User;
+
+          class UserController
+          {
+              public function show(int $id): User
+              {
+                  $user = User::find($id) ?? new User();
+
+                  return $user;
+              }
+          }
+        src/Models/User.php: |
+          <?php
+          namespace App\Models;
+
+          class User
+          {
+              public static function find(int $id): ?User
+              {
+                  return null;
+              }
+          }
+    steps:
+      - selector: 'class#User'
+        do: [{renameSymbol: Customer}]
+      - selector: 'class#Customer'
+        do: [{renameSymbol: Client}]
+    expect:
+      files:
+        src/Http/UserController.php: |
+          <?php
+          namespace App\Http;
+
+          use App\Models\Client;
+
+          class UserController
+          {
+              public function show(int $id): Client
+              {
+                  $user = Client::find($id) ?? new Client();
+
+                  return $user;
+              }
+          }
+        src/Models/User.php: |
+          <?php
+          namespace App\Models;
+
+          class Client
+          {
+              public static function find(int $id): ?Client
+              {
+                  return null;
+              }
+          }
+
+  - id: ren-unused-after-commit
+    spec: '03 §4.3, §7.1'
+    note: 'Pierwszy krok usuwa jedyne wywołanie; w nowej migawce funkcja jest :unused i drugi krok ją usuwa.'
+    workspace:
+      files:
+        src/helpers.php: |
+          <?php
+          function helper(): int
+          {
+              return 1;
+          }
+
+          function other(): int
+          {
+              return 2;
+          }
+        src/main.php: |
+          <?php
+          helper();
+          echo other();
+    steps:
+      - selector: 'expression-statement:has(>helper())'
+        do: [{remove: true}]
+      - selector: 'function:unused'
+        do: [{remove: true}]
+    expect:
+      files:
+        src/helpers.php: |
+          <?php
+
+          function other(): int
+          {
+              return 2;
+          }
+        src/main.php: |
+          <?php
+          echo other();
+
+  - id: ren-remove-unused-private-methods
+    spec: '03 §7.1'
+    note: 'Pseudoklasa poziomu S2 z dyrektywą z rozdziału 4.1.'
+    workspace:
+      files:
+        src/Report.php: |
+          <?php
+          class Report
+          {
+              public function render(): string
+              {
+                  return $this->header();
+              }
+
+              private function header(): string
+              {
+                  return '';
+              }
+
+              private function legacyFooter(): string
+              {
+                  return '';
+              }
+          }
+    selector: 'method.private:unused'
+    do: [{remove: true}]
+    expect:
+      files:
+        src/Report.php: |
+          <?php
+          class Report
+          {
+              public function render(): string
+              {
+                  return $this->header();
+              }
+
+              private function header(): string
+              {
+                  return '';
+              }
+          }
+
+  - id: ren-crlf-file
+    spec: '03 §4.4, §7.1'
+    note: 'Pliki mają znaki końca linii CRLF (opcja eol dotyczy plików wejściowych i oczekiwanych).'
+    workspace:
+      eol: crlf
+      files:
+        src/Http/UserController.php: |
+          <?php
+          namespace App\Http;
+
+          use App\Models\User;
+
+          class UserController
+          {
+              public function show(int $id): User
+              {
+                  $user = User::find($id) ?? new User();
+
+                  return $user;
+              }
+          }
+        src/Models/User.php: |
+          <?php
+          namespace App\Models;
+
+          class User
+          {
+              public static function find(int $id): ?User
+              {
+                  return null;
+              }
+          }
+    selector: 'class#User'
+    do: [{renameSymbol: Customer}]
+    expect:
+      files:
+        src/Http/UserController.php: |
+          <?php
+          namespace App\Http;
+
+          use App\Models\Customer;
+
+          class UserController
+          {
+              public function show(int $id): Customer
+              {
+                  $user = Customer::find($id) ?? new Customer();
+
+                  return $user;
+              }
+          }
+        src/Models/User.php: |
+          <?php
+          namespace App\Models;
+
+          class Customer
+          {
+              public static function find(int $id): ?Customer
+              {
+                  return null;
+              }
+          }
+
+  # --- rodzina metody: traity i interfejs potomka --------------------------------------
+  - id: ren-method-family-through-trait
+    spec: '03 §7.1'
+    note: 'Person::name zastępuje metodę traitu, więc należy do jej rodziny: zmienia się deklaracja w traicie, deklaracja w klasie i wywołanie przez $this.'
+    workspace:
+      files:
+        src/person.php: |
+          <?php
+          trait Greets
+          {
+              public function hello(): string
+              {
+                  return 'Hi ' . $this->name();
+              }
+
+              public function name(): string
+              {
+                  return 'trait';
+              }
+          }
+
+          class Person
+          {
+              use Greets;
+
+              public function name(): string
+              {
+                  return 'person';
+              }
+          }
+    selector: 'trait#Greets/method#name'
+    do: [{renameSymbol: label}]
+    expect:
+      files:
+        src/person.php: |
+          <?php
+          trait Greets
+          {
+              public function hello(): string
+              {
+                  return 'Hi ' . $this->label();
+              }
+
+              public function label(): string
+              {
+                  return 'trait';
+              }
+          }
+
+          class Person
+          {
+              use Greets;
+
+              public function label(): string
+              {
+                  return 'person';
+              }
+          }
+
+  - id: ren-method-family-inherited-implementation
+    spec: '03 §7.1'
+    note: 'Base::area realizuje Shape::area dla klasy Square, więc należy do rodziny: bez tej zmiany Square przestałaby implementować interfejs.'
+    workspace:
+      files:
+        src/shapes.php: |
+          <?php
+          interface Shape
+          {
+              public function area(): int;
+          }
+
+          class Base
+          {
+              public function area(): int
+              {
+                  return 1;
+              }
+
+              public function twice(): int
+              {
+                  return $this->area() * 2;
+              }
+          }
+
+          final class Square extends Base implements Shape
+          {
+          }
+    selector: 'interface#Shape/method#area'
+    do: [{renameSymbol: surface}]
+    expect:
+      files:
+        src/shapes.php: |
+          <?php
+          interface Shape
+          {
+              public function surface(): int;
+          }
+
+          class Base
+          {
+              public function surface(): int
+              {
+                  return 1;
+              }
+
+              public function twice(): int
+              {
+                  return $this->surface() * 2;
+              }
+          }
+
+          final class Square extends Base implements Shape
+          {
+          }
+
+  - id: ren-err-method-family-member-with-outside-ancestor
+    spec: '03 §7.1'
+    note: 'Rodzina metody obejmuje QueueHandler::handle w klasie z przodkiem spoza obszaru roboczego; tablica nie zna metod tego przodka, więc dyrektywa jest odrzucana w całości.'
+    workspace:
+      files:
+        src/handlers.php: |
+          <?php
+          interface Handler
+          {
+              public function handle(string $message): void;
+          }
+
+          class MailHandler implements Handler
+          {
+              public function handle(string $message): void
+              {
+              }
+          }
+
+          class QueueHandler extends \Vendor\Worker implements Handler
+          {
+              public function handle(string $message): void
+              {
+              }
+          }
+    selector: 'interface#Handler/method#handle'
+    do: [{renameSymbol: process}]
+    expect:
+      error: {code: not-applicable, step: 1}
+      unchanged: [src/handlers.php]
+
+  - id: ren-err-method-of-class-with-indirect-outside-ancestor
+    spec: '03 §7.1'
+    note: 'Przodek spoza obszaru roboczego (Countable) jest pośredni, przez interfejs HasSize z tablicy.'
+    workspace:
+      files:
+        src/bag.php: |
+          <?php
+          interface HasSize extends \Countable
+          {
+          }
+
+          final class Bag implements HasSize
+          {
+              public function count(): int
+              {
+                  return 0;
+              }
+          }
+    selector: 'method#count'
+    do: [{renameSymbol: size}]
+    expect:
+      error: {code: not-applicable, step: 1}
+      unchanged: [src/bag.php]
+
+  # --- odwołania możliwe: napisy, tablice i nazwy niejednoznaczne --------------------
+  - id: ren-method-array-callable-default-fails
+    spec: '03 §7.1'
+    workspace:
+      files:
+        src/dispatcher.php: |
+          <?php
+          class Dispatcher
+          {
+              public function boot(): void
+              {
+                  call_user_func([$this, 'onStart']);
+              }
+
+              private function onStart(): void
+              {
+              }
+          }
+    selector: 'method#onStart'
+    do: [{renameSymbol: onBoot}]
+    expect:
+      error: {code: ambiguous-reference, step: 1}
+      unchanged: [src/dispatcher.php]
+
+  - id: ren-method-array-callable-rename
+    spec: '03 §7.1'
+    note: 'Zmienia się treść napisu w tablicy [wyrażenie, nazwa].'
+    workspace:
+      files:
+        src/dispatcher.php: |
+          <?php
+          class Dispatcher
+          {
+              public function boot(): void
+              {
+                  call_user_func([$this, 'onStart']);
+              }
+
+              private function onStart(): void
+              {
+              }
+          }
+    selector: 'method#onStart'
+    do: [{renameSymbol: {name: onBoot, unresolved: rename}}]
+    expect:
+      files:
+        src/dispatcher.php: |
+          <?php
+          class Dispatcher
+          {
+              public function boot(): void
+              {
+                  call_user_func([$this, 'onBoot']);
+              }
+
+              private function onBoot(): void
+              {
+              }
+          }
+
+  - id: ren-function-ambiguous-call-default-fails
+    spec: '03 §7.1'
+    note: 'Wywołanie helper() w przestrzeni App jest odwołaniem rozstrzygniętym do App\helper i możliwym do funkcji globalnej.'
+    workspace:
+      files:
+        src/app.php: |
+          <?php
+          namespace App;
+
+          function helper(): int
+          {
+              return 2;
+          }
+        src/helpers.php: |
+          <?php
+          function helper(): int
+          {
+              return 1;
+          }
+        src/main.php: |
+          <?php
+          namespace App;
+
+          echo helper();
+    selector: 'file#"helpers.php"/function#helper'
+    do: [{renameSymbol: assist}]
+    expect:
+      error: {code: ambiguous-reference, step: 1}
+      unchanged: [src/app.php, src/helpers.php, src/main.php]
+
+  - id: ren-function-ambiguous-call-skip
+    spec: '03 §7.1'
+    note: 'Zmienia się tylko deklaracja funkcji globalnej; wywołanie w przestrzeni App nadal wskazuje App\helper.'
+    workspace:
+      files:
+        src/app.php: |
+          <?php
+          namespace App;
+
+          function helper(): int
+          {
+              return 2;
+          }
+        src/helpers.php: |
+          <?php
+          function helper(): int
+          {
+              return 1;
+          }
+        src/main.php: |
+          <?php
+          namespace App;
+
+          echo helper();
+    selector: 'file#"helpers.php"/function#helper'
+    do: [{renameSymbol: {name: assist, unresolved: skip}}]
+    expect:
+      files:
+        src/helpers.php: |
+          <?php
+          function assist(): int
+          {
+              return 1;
+          }
+      unchanged: [src/app.php, src/main.php]
+
+  - id: ren-err-unresolved-rename-redirects-namespace-call
+    spec: '03 §7.1'
+    note: 'Z unresolved: rename wywołanie w przestrzeni App zostałoby zmienione na assist() i przestałoby wskazywać App\helper: odwołanie rozstrzygnięte zmieniłoby symbol.'
+    workspace:
+      files:
+        src/app.php: |
+          <?php
+          namespace App;
+
+          function helper(): int
+          {
+              return 2;
+          }
+        src/helpers.php: |
+          <?php
+          function helper(): int
+          {
+              return 1;
+          }
+        src/main.php: |
+          <?php
+          namespace App;
+
+          echo helper();
+    selector: 'file#"helpers.php"/function#helper'
+    do: [{renameSymbol: {name: assist, unresolved: rename}}]
+    expect:
+      error: {code: symbol-exists, step: 1}
+      unchanged: [src/app.php, src/helpers.php, src/main.php]
+
+  # --- symbol-exists: przekierowanie odwołań -----------------------------------------
+  - id: ren-err-function-redirects-call-in-namespace
+    spec: '03 §7.1'
+    note: 'Wywołanie helper() w przestrzeni App wskazuje funkcję globalną (tablica nie ma App\helper). Po zmianie assist() wskazywałoby App\assist.'
+    workspace:
+      files:
+        src/app.php: |
+          <?php
+          namespace App;
+
+          function assist(): int
+          {
+              return 2;
+          }
+
+          echo helper();
+        src/helpers.php: |
+          <?php
+          function helper(): int
+          {
+              return 1;
+          }
+    selector: 'function#helper'
+    do: [{renameSymbol: assist}]
+    expect:
+      error: {code: symbol-exists, step: 1}
+      unchanged: [src/app.php, src/helpers.php]
+
+  - id: ren-err-function-captures-global-call
+    spec: '03 §7.1'
+    note: 'Wywołanie title() w przestrzeni Lib wskazuje funkcję globalną. Po zmianie Lib\slug na Lib\title to samo wywołanie, w pliku bez żadnej edycji, wskazywałoby nową funkcję.'
+    workspace:
+      files:
+        src/global.php: |
+          <?php
+          function title(string $text): string
+          {
+              return $text;
+          }
+        src/lib.php: |
+          <?php
+          namespace Lib;
+
+          function slug(string $text): string
+          {
+              return $text;
+          }
+        src/page.php: |
+          <?php
+          namespace Lib;
+
+          echo title('a');
+    selector: 'function#slug'
+    do: [{renameSymbol: title}]
+    expect:
+      error: {code: symbol-exists, step: 1}
+      unchanged: [src/global.php, src/lib.php, src/page.php]
+
+  - id: ren-err-class-collides-with-import-in-referencing-file
+    spec: '03 §7.1'
+    note: 'Plik odwołania importuje Other\Customer: po zmianie new Customer() wskazywałoby klasę z importu, nie App\Models\Customer.'
+    workspace:
+      files:
+        src/Models/User.php: |
+          <?php
+          namespace App\Models;
+
+          class User
+          {
+          }
+        src/Models/factory.php: |
+          <?php
+          namespace App\Models;
+
+          use Other\Customer;
+
+          $user = new User();
+          $customer = new Customer();
+    selector: 'class#User'
+    do: [{renameSymbol: Customer}]
+    expect:
+      error: {code: symbol-exists, step: 1}
+      unchanged: [src/Models/User.php, src/Models/factory.php]
+
+  - id: ren-err-class-import-collides-with-other-import
+    spec: '03 §7.1'
+    note: 'Po zmianie plik miałby dwa importy o nazwie Customer; PHP odrzuca taki plik, a odwołanie nie miałoby jednego znaczenia.'
+    workspace:
+      files:
+        src/Models/User.php: |
+          <?php
+          namespace App\Models;
+
+          class User
+          {
+          }
+        src/report.php: |
+          <?php
+          namespace App\Reports;
+
+          use App\Dto\Customer;
+          use App\Models\User;
+
+          $rows = [new User(), new Customer()];
+    selector: 'class#User'
+    do: [{renameSymbol: Customer}]
+    expect:
+      error: {code: symbol-exists, step: 1}
+      unchanged: [src/Models/User.php, src/report.php]
+
+  - id: ren-err-method-exists-in-descendant
+    spec: '03 §7.1'
+    note: 'Potomek z tablicy deklaruje run(): po zmianie $this->run() w Service wskazywałoby Service::run.'
+    workspace:
+      files:
+        src/service.php: |
+          <?php
+          class Base
+          {
+              public function shared(): int
+              {
+                  return 1;
+              }
+          }
+
+          class Service extends Base
+          {
+              public function run(): int
+              {
+                  return $this->shared();
+              }
+          }
+    selector: 'method#shared'
+    do: [{renameSymbol: run}]
+    expect:
+      error: {code: symbol-exists, step: 1}
+      unchanged: [src/service.php]
+
+  - id: ren-err-second-rename-collides-with-pending
+    spec: '03 §7.1'
+    note: 'Kontrola obejmuje zmiany nazw czekające w zbiorze zmian: druga dyrektywa dałaby dwie klasy App\Models\Customer. Błąd zgłasza wywołanie drugiej dyrektywy; nic nie jest zatwierdzone.'
+    workspace:
+      files:
+        src/Models/Admin.php: |
+          <?php
+          namespace App\Models;
+
+          class Admin
+          {
+          }
+        src/Models/User.php: |
+          <?php
+          namespace App\Models;
+
+          class User
+          {
+          }
+    steps:
+      - selector: 'class#User'
+        do: [{renameSymbol: Customer}]
+        commit: false
+      - selector: 'class#Admin'
+        do: [{renameSymbol: Customer}]
+    expect:
+      error: {code: symbol-exists, step: 2}
+      unchanged: [src/Models/Admin.php, src/Models/User.php]
+
+  - id: ren-err-selection-gives-two-symbols-one-name
+    spec: '03 §7.1'
+    note: 'Selekcja z dwiema deklaracjami jednej przestrzeni nazw: po zmianie obie miałyby tę samą nazwę pełną.'
+    workspace:
+      files:
+        src/Models/Admin.php: |
+          <?php
+          namespace App\Models;
+
+          class Admin
+          {
+          }
+        src/Models/User.php: |
+          <?php
+          namespace App\Models;
+
+          class User
+          {
+          }
+    selector: 'class#User, class#Admin'
+    do: [{renameSymbol: Customer}]
+    expect:
+      error: {code: symbol-exists, step: 1}
+      unchanged: [src/Models/Admin.php, src/Models/User.php]
+
+  - id: ren-err-const-outside-class-exists
+    spec: '03 §7.1'
+    workspace:
+      files:
+        src/consts.php: |
+          <?php
+          const VERSION = '1.0';
+          const RELEASE = 'stable';
+    selector: 'const#VERSION'
+    do: [{renameSymbol: RELEASE}]
+    expect:
+      error: {code: symbol-exists, step: 1}
+      unchanged: [src/consts.php]
+
+  - id: ren-err-class-collides-with-interface
+    spec: '03 §7.1'
+    note: 'Klasy, interfejsy, traity i wyliczenia jednej przestrzeni nazw mają wspólny zakres nazw.'
+    workspace:
+      files:
+        src/Models/Customer.php: |
+          <?php
+          namespace App\Models;
+
+          interface Customer
+          {
+          }
+        src/Models/User.php: |
+          <?php
+          namespace App\Models;
+
+          class User
+          {
+          }
+    selector: 'class#User'
+    do: [{renameSymbol: Customer}]
+    expect:
+      error: {code: symbol-exists, step: 1}
+      unchanged: [src/Models/Customer.php, src/Models/User.php]
+
+  - id: ren-err-const-collides-with-enum-case
+    spec: '03 §7.1'
+    note: 'Stała klasy i przypadek wyliczenia mają wspólny zakres nazw (Status::Draft).'
+    workspace:
+      files:
+        src/Status.php: |
+          <?php
+          enum Status
+          {
+              case Draft;
+              case Sent;
+
+              public const DEFAULT = self::Sent;
+          }
+    selector: 'const#DEFAULT'
+    do: [{renameSymbol: Draft}]
+    expect:
+      error: {code: symbol-exists, step: 1}
+      unchanged: [src/Status.php]
+
+  - id: ren-class-change-of-letter-case
+    spec: '03 §7.1'
+    note: 'Zmiana samej wielkości liter nie koliduje z własną nazwą.'
+    workspace:
+      files:
+        src/Models/User.php: |
+          <?php
+          namespace App\Models;
+
+          class User
+          {
+          }
+        src/main.php: |
+          <?php
+          use App\Models\User;
+
+          $user = new User();
+    selector: 'class#User'
+    do: [{renameSymbol: USER}]
+    expect:
+      files:
+        src/Models/User.php: |
+          <?php
+          namespace App\Models;
+
+          class USER
+          {
+          }
+        src/main.php: |
+          <?php
+          use App\Models\USER;
+
+          $user = new USER();
+
+  # --- odwołania w pozostałych miejscach składni ------------------------------------
+  - id: ren-class-references-in-catch-attribute-and-types
+    spec: '03 §7.1'
+    note: 'catch, atrybut, typ właściwości, typ złożony parametru, typ domknięcia i właściwość statyczna.'
+    workspace:
+      files:
+        src/Failure.php: |
+          <?php
+          namespace App;
+
+          class Failure extends \RuntimeException
+          {
+              public static int $count = 0;
+          }
+        src/job.php: |
+          <?php
+          namespace App;
+
+          #[Failure]
+          class Job
+          {
+              private ?Failure $last = null;
+
+              public function run(Failure|string $input): void
+              {
+                  try {
+                      Failure::$count++;
+                  } catch (Failure | \LogicException $e) {
+                      $this->last = $e instanceof Failure ? $e : null;
+                  }
+                  $map = static fn (Failure $f): Failure => $f;
+              }
+          }
+    selector: 'class#Failure'
+    do: [{renameSymbol: Problem}]
+    expect:
+      files:
+        src/Failure.php: |
+          <?php
+          namespace App;
+
+          class Problem extends \RuntimeException
+          {
+              public static int $count = 0;
+          }
+        src/job.php: |
+          <?php
+          namespace App;
+
+          #[Problem]
+          class Job
+          {
+              private ?Problem $last = null;
+
+              public function run(Problem|string $input): void
+              {
+                  try {
+                      Problem::$count++;
+                  } catch (Problem | \LogicException $e) {
+                      $this->last = $e instanceof Problem ? $e : null;
+                  }
+                  $map = static fn (Problem $f): Problem => $f;
+              }
+          }
+
+  - id: ren-class-group-use-with-alias
+    spec: '03 §7.1'
+    note: 'W imporcie grupowym zmienia się nazwa elementu; alias i odwołania zapisane aliasem zostają.'
+    workspace:
+      files:
+        src/Models/Admin.php: |
+          <?php
+          namespace App\Models;
+
+          class Admin
+          {
+          }
+        src/Models/User.php: |
+          <?php
+          namespace App\Models;
+
+          class User
+          {
+          }
+        src/main.php: |
+          <?php
+          use App\Models\{Admin, User as U};
+
+          $pair = [new U(), new Admin()];
+    selector: 'class#User'
+    do: [{renameSymbol: Customer}]
+    expect:
+      files:
+        src/Models/User.php: |
+          <?php
+          namespace App\Models;
+
+          class Customer
+          {
+          }
+        src/main.php: |
+          <?php
+          use App\Models\{Admin, Customer as U};
+
+          $pair = [new U(), new Admin()];
+      unchanged: [src/Models/Admin.php]
+
+  - id: ren-function-import-with-alias
+    spec: '03 §7.1'
+    workspace:
+      files:
+        src/lib.php: |
+          <?php
+          namespace Lib;
+
+          function slug(string $text): string
+          {
+              return $text;
+          }
+        src/main.php: |
+          <?php
+          use function Lib\slug as s;
+
+          echo s('a b');
+    selector: 'function#slug'
+    do: [{renameSymbol: slugify}]
+    expect:
+      files:
+        src/lib.php: |
+          <?php
+          namespace Lib;
+
+          function slugify(string $text): string
+          {
+              return $text;
+          }
+        src/main.php: |
+          <?php
+          use function Lib\slugify as s;
+
+          echo s('a b');
+
+  - id: ren-class-name-relative-to-imported-namespace
+    spec: '03 §7.1'
+    note: 'Nazwa kwalifikowana względem zaimportowanej przestrzeni nazw: zmienia się ostatni segment.'
+    workspace:
+      files:
+        src/Models/User.php: |
+          <?php
+          namespace App\Models;
+
+          class User
+          {
+          }
+        src/main.php: |
+          <?php
+          use App\Models;
+
+          $user = new Models\User();
+    selector: 'class#User'
+    do: [{renameSymbol: Customer}]
+    expect:
+      files:
+        src/Models/User.php: |
+          <?php
+          namespace App\Models;
+
+          class Customer
+          {
+          }
+        src/main.php: |
+          <?php
+          use App\Models;
+
+          $user = new Models\Customer();
+
+  - id: ren-enum-case-with-from-is-not-blocked
+    spec: '03 §7.1'
+    note: 'Level::from() jest odwołaniem możliwym do każdego przypadku, ale nie zawiera nazwy przypadku: nie ma czego zmieniać, więc nie daje błędu ambiguous-reference.'
+    workspace:
+      files:
+        src/level.php: |
+          <?php
+          enum Level: int
+          {
+              case Low = 1;
+              case High = 2;
+          }
+
+          $level = Level::from(1);
+          echo Level::Low->value;
+    selector: 'enum-case#Low'
+    do: [{renameSymbol: Minimal}]
+    expect:
+      files:
+        src/level.php: |
+          <?php
+          enum Level: int
+          {
+              case Minimal = 1;
+              case High = 2;
+          }
+
+          $level = Level::from(1);
+          echo Level::Minimal->value;
+
+  # --- kroki, zbiór zmian i inne dyrektywy --------------------------------------------
+  - id: ren-err-in-second-step-keeps-first-commit
+    spec: '03 §7.1'
+    note: 'Pierwszy krok jest zatwierdzony; błąd drugiej dyrektywy (symbol-exists) nie cofa zatwierdzonej zmiany.'
+    workspace:
+      files:
+        src/Models/Admin.php: |
+          <?php
+          namespace App\Models;
+
+          class Admin
+          {
+          }
+        src/Models/User.php: |
+          <?php
+          namespace App\Models;
+
+          class User
+          {
+          }
+    steps:
+      - selector: 'class#User'
+        do: [{renameSymbol: Customer}]
+      - selector: 'class#Customer'
+        do: [{renameSymbol: Admin}]
+    expect:
+      error: {code: symbol-exists, step: 2}
+      files:
+        src/Models/User.php: |
+          <?php
+          namespace App\Models;
+
+          class Customer
+          {
+          }
+      unchanged: [src/Models/Admin.php]
+
+  - id: ren-conflict-with-rename-directive
+    spec: '03 §4.1, §5.3 pkt 2, §7.1'
+    note: 'rename() i renameSymbol() zmieniają tę samą nazwę w deklaracji na dwa różne teksty; konflikt zgłasza zatwierdzenie.'
+    workspace:
+      files:
+        src/Models/User.php: |
+          <?php
+          namespace App\Models;
+
+          class User
+          {
+          }
+    steps:
+      - selector: 'class#User'
+        do: [{rename: Client}]
+        commit: false
+      - selector: 'class#User'
+        do: [{renameSymbol: Customer}]
+    expect:
+      error: {code: edit-conflict, step: 2}
+      unchanged: [src/Models/User.php]
+
+  - id: ren-with-remove-of-statement-containing-reference
+    spec: '03 §5.3, §7.1'
+    note: 'Edycja odwołania leży w zakresie usuwanej instrukcji i jest pomijana; pozostałe odwołania są zmieniane.'
+    workspace:
+      files:
+        src/helpers.php: |
+          <?php
+          function helper(): int
+          {
+              return 1;
+          }
+        src/main.php: |
+          <?php
+          helper();
+          echo helper();
+    steps:
+      - selector: 'expression-statement:has(>helper())'
+        do: [{remove: true}]
+        commit: false
+      - selector: 'function#helper'
+        do: [{renameSymbol: assist}]
+    expect:
+      files:
+        src/helpers.php: |
+          <?php
+          function assist(): int
+          {
+              return 1;
+          }
+        src/main.php: |
+          <?php
+          echo assist();

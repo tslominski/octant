@@ -1,0 +1,545 @@
+suite: semantic
+# Pseudoklasa :subtype-of(X) — dokument 03, rozdział 7.1. Tablica symboli obejmuje cały obszar roboczy.
+# Obszar roboczy bez composer.json: wersja PHP = najnowsza obsługiwana przez wtyczkę.
+workspace:
+  files:
+    src/Contracts/Auditable.php: |
+      <?php
+      namespace App\Contracts;
+
+      interface Auditable
+      {
+      }
+    src/Contracts/HasName.php: |
+      <?php
+      namespace App\Contracts;
+
+      interface HasName extends Named, \Countable
+      {
+          public function name(): string;
+      }
+    src/Contracts/Named.php: |
+      <?php
+      namespace App\Contracts;
+
+      interface Named
+      {
+      }
+    src/Dto/Summary.php: |
+      <?php
+      namespace App\Dto;
+
+      class Summary extends User
+      {
+      }
+    src/Dto/User.php: |
+      <?php
+      namespace App\Dto;
+
+      class User
+      {
+      }
+    src/Dto/UserView.php: |
+      <?php
+      namespace App\Dto;
+
+      use App\Models\User as Entity;
+
+      class UserView extends Entity
+      {
+      }
+    src/Enums/Status.php: |
+      <?php
+      namespace App\Enums;
+
+      use App\Contracts\HasName;
+
+      enum Status: string implements HasName
+      {
+          case Active = 'active';
+
+          public function name(): string
+          {
+              return $this->value;
+          }
+
+          public function count(): int
+          {
+              return 1;
+          }
+      }
+    src/Errors/errors.php: |
+      <?php
+      namespace App\Errors;
+
+      class NotFound extends \RuntimeException
+      {
+      }
+
+      class Missing extends NotFound
+      {
+      }
+    src/Models/Admin.php: |
+      <?php
+      namespace App\Models;
+
+      final class Admin extends User
+      {
+          public function grant(): void
+          {
+          }
+      }
+    src/Models/Model.php: |
+      <?php
+      namespace App\Models;
+
+      use App\Contracts\HasName;
+
+      abstract class Model implements HasName, \JsonSerializable
+      {
+          public function name(): string
+          {
+              return static::class;
+          }
+
+          public function count(): int
+          {
+              return 0;
+          }
+
+          public function jsonSerialize(): mixed
+          {
+              return [];
+          }
+      }
+    src/Models/Timestamps.php: |
+      <?php
+      namespace App\Models;
+
+      trait Timestamps
+      {
+          public function touch(): void
+          {
+          }
+      }
+    src/Models/User.php: |
+      <?php
+      namespace App\Models;
+
+      use App\Contracts\Auditable;
+
+      class User extends Model implements Auditable
+      {
+          use Timestamps;
+
+          public function email(): string
+          {
+              return '';
+          }
+      }
+    src/factory.php: |
+      <?php
+      function make(): object
+      {
+          return new class extends \App\Models\Model {
+              public function label(): string
+              {
+                  return 'x';
+              }
+          };
+      }
+cases:
+  # --- dziedziczenie klas --------------------------------------------------------------
+  - id: sub-class-direct-and-indirect
+    spec: '03 §7.1'
+    note: 'User dziedziczy bezpośrednio, Admin i UserView pośrednio (UserView przez alias importu), klasa anonimowa bezpośrednio.'
+    selector: 'class:subtype-of(Model)'
+    hits:
+      - {file: 'src/Dto/UserView.php', line: 6, kind: class, name: 'UserView', head: 'class UserView extends Entity'}
+      - {file: 'src/Models/Admin.php', line: 4, kind: class, name: 'Admin', head: 'final class Admin extends User'}
+      - {file: 'src/Models/User.php', line: 6, kind: class, name: 'User', head: 'class User extends Model implements Auditable'}
+      - {file: 'src/factory.php', line: 4, kind: class, head: 'class extends \App\Models\Model {'}
+
+  - id: sub-class-indirect-only
+    spec: '03 §7.1'
+    selector: 'class#Admin:subtype-of(Model)'
+    hits:
+      - {file: 'src/Models/Admin.php', line: 4, kind: class, name: 'Admin', head: 'final class Admin extends User'}
+
+  - id: sub-self-does-not-match
+    spec: '03 §7.1'
+    note: 'Sam X nie jest swoim podtypem.'
+    selector: 'class#Model:subtype-of(Model)'
+    hits: []
+
+  - id: sub-with-flag
+    spec: '03 §7.1'
+    selector: 'class.final:subtype-of(User)'
+    hits:
+      - {file: 'src/Models/Admin.php', line: 4, kind: class, name: 'Admin', head: 'final class Admin extends User'}
+
+  - id: sub-case-insensitive
+    spec: '02 §3.3; 03 §7.1'
+    note: 'Nazwy class-like porównuje się w PHP bez rozróżniania wielkości liter ASCII.'
+    selector: 'class:subtype-of(model)'
+    hits:
+      - {file: 'src/Dto/UserView.php', line: 6, kind: class, name: 'UserView', head: 'class UserView extends Entity'}
+      - {file: 'src/Models/Admin.php', line: 4, kind: class, name: 'Admin', head: 'final class Admin extends User'}
+      - {file: 'src/Models/User.php', line: 6, kind: class, name: 'User', head: 'class User extends Model implements Auditable'}
+      - {file: 'src/factory.php', line: 4, kind: class, head: 'class extends \App\Models\Model {'}
+
+  # --- interfejsy ----------------------------------------------------------------------
+  - id: sub-interface-implemented-directly
+    spec: '03 §7.1'
+    note: 'User implementuje interfejs; Admin i UserView dziedziczą implementację po przodku.'
+    selector: 'class-like:subtype-of(Auditable)'
+    hits:
+      - {file: 'src/Dto/UserView.php', line: 6, kind: class, name: 'UserView', head: 'class UserView extends Entity'}
+      - {file: 'src/Models/Admin.php', line: 4, kind: class, name: 'Admin', head: 'final class Admin extends User'}
+      - {file: 'src/Models/User.php', line: 6, kind: class, name: 'User', head: 'class User extends Model implements Auditable'}
+
+  - id: sub-interface-inherited-from-ancestor
+    spec: '03 §7.1'
+    note: 'Interfejs implementuje Model; pasują Model i wszystkie jego podklasy, także klasa anonimowa.'
+    selector: 'class:subtype-of(HasName)'
+    hits:
+      - {file: 'src/Dto/UserView.php', line: 6, kind: class, name: 'UserView', head: 'class UserView extends Entity'}
+      - {file: 'src/Models/Admin.php', line: 4, kind: class, name: 'Admin', head: 'final class Admin extends User'}
+      - {file: 'src/Models/Model.php', line: 6, kind: class, name: 'Model', head: 'abstract class Model implements HasName, \JsonSerializable'}
+      - {file: 'src/Models/User.php', line: 6, kind: class, name: 'User', head: 'class User extends Model implements Auditable'}
+      - {file: 'src/factory.php', line: 4, kind: class, head: 'class extends \App\Models\Model {'}
+
+  - id: sub-interface-extends-interface
+    spec: '03 §7.1'
+    selector: 'interface:subtype-of(Named)'
+    hits:
+      - {file: 'src/Contracts/HasName.php', line: 4, kind: interface, name: 'HasName', head: 'interface HasName extends Named, \Countable'}
+
+  - id: sub-interface-chain-through-interface
+    spec: '03 §7.1'
+    note: 'Łańcuch przechodzi przez interfejs HasName, który rozszerza Named.'
+    selector: 'class-like:subtype-of(Named)'
+    hits:
+      - {file: 'src/Contracts/HasName.php', line: 4, kind: interface, name: 'HasName', head: 'interface HasName extends Named, \Countable'}
+      - {file: 'src/Dto/UserView.php', line: 6, kind: class, name: 'UserView', head: 'class UserView extends Entity'}
+      - {file: 'src/Enums/Status.php', line: 6, kind: enum, name: 'Status', head: 'enum Status: string implements HasName'}
+      - {file: 'src/Models/Admin.php', line: 4, kind: class, name: 'Admin', head: 'final class Admin extends User'}
+      - {file: 'src/Models/Model.php', line: 6, kind: class, name: 'Model', head: 'abstract class Model implements HasName, \JsonSerializable'}
+      - {file: 'src/Models/User.php', line: 6, kind: class, name: 'User', head: 'class User extends Model implements Auditable'}
+      - {file: 'src/factory.php', line: 4, kind: class, head: 'class extends \App\Models\Model {'}
+
+  - id: sub-enum-implements-interface
+    spec: '03 §7.1'
+    selector: 'enum:subtype-of(HasName)'
+    hits:
+      - {file: 'src/Enums/Status.php', line: 6, kind: enum, name: 'Status', head: 'enum Status: string implements HasName'}
+
+  - id: sub-trait-is-not-a-supertype
+    spec: '03 §7.1'
+    note: 'Użycie traitu nie tworzy podtypu.'
+    selector: 'class-like:subtype-of(Timestamps)'
+    hits: []
+
+  # --- wzorzec nazwy -------------------------------------------------------------------
+  - id: sub-short-name-matches-two-classes
+    spec: '02 §3.3; 03 §7.1'
+    note: 'Wzorzec bez separatora porównuje się z nazwą krótką: pasują podklasy App\Models\User (Admin, UserView) i App\Dto\User (Summary).'
+    selector: 'class:subtype-of(User)'
+    hits:
+      - {file: 'src/Dto/Summary.php', line: 4, kind: class, name: 'Summary', head: 'class Summary extends User'}
+      - {file: 'src/Dto/UserView.php', line: 6, kind: class, name: 'UserView', head: 'class UserView extends Entity'}
+      - {file: 'src/Models/Admin.php', line: 4, kind: class, name: 'Admin', head: 'final class Admin extends User'}
+
+  - id: sub-full-name
+    spec: '02 §3.3; 03 §7.1'
+    selector: 'class:subtype-of(App\Models\User)'
+    equivalent: ['class:subtype-of("App\Models\User")']
+    hits:
+      - {file: 'src/Dto/UserView.php', line: 6, kind: class, name: 'UserView', head: 'class UserView extends Entity'}
+      - {file: 'src/Models/Admin.php', line: 4, kind: class, name: 'Admin', head: 'final class Admin extends User'}
+
+  - id: sub-full-name-other-namespace
+    spec: '02 §3.3; 03 §7.1'
+    selector: 'class:subtype-of(App\Dto\User)'
+    hits:
+      - {file: 'src/Dto/Summary.php', line: 4, kind: class, name: 'Summary', head: 'class Summary extends User'}
+
+  - id: sub-full-name-is-not-a-suffix
+    spec: '02 §3.3; 03 §7.1'
+    note: 'Wzorzec z separatorem porównuje się z całą nazwą pełną, nie z jej końcówką.'
+    selector: 'class:subtype-of(Models\User)'
+    hits: []
+
+  - id: sub-import-alias-is-not-a-name
+    spec: '03 §7.1'
+    note: 'UserView zapisuje przodka aliasem Entity; w tablicy przodek ma nazwę App\Models\User.'
+    selector: 'class:subtype-of(Entity)'
+    hits: []
+
+  - id: sub-glob-short-name
+    spec: '02 §3.3; 03 §7.1'
+    selector: 'class-like:subtype-of(Has*)'
+    hits:
+      - {file: 'src/Dto/UserView.php', line: 6, kind: class, name: 'UserView', head: 'class UserView extends Entity'}
+      - {file: 'src/Enums/Status.php', line: 6, kind: enum, name: 'Status', head: 'enum Status: string implements HasName'}
+      - {file: 'src/Models/Admin.php', line: 4, kind: class, name: 'Admin', head: 'final class Admin extends User'}
+      - {file: 'src/Models/Model.php', line: 6, kind: class, name: 'Model', head: 'abstract class Model implements HasName, \JsonSerializable'}
+      - {file: 'src/Models/User.php', line: 6, kind: class, name: 'User', head: 'class User extends Model implements Auditable'}
+      - {file: 'src/factory.php', line: 4, kind: class, head: 'class extends \App\Models\Model {'}
+
+  - id: sub-glob-one-segment
+    spec: '02 §3.3; 03 §7.1'
+    selector: 'class-like:subtype-of(App\Contracts\*)'
+    hits:
+      - {file: 'src/Contracts/HasName.php', line: 4, kind: interface, name: 'HasName', head: 'interface HasName extends Named, \Countable'}
+      - {file: 'src/Dto/UserView.php', line: 6, kind: class, name: 'UserView', head: 'class UserView extends Entity'}
+      - {file: 'src/Enums/Status.php', line: 6, kind: enum, name: 'Status', head: 'enum Status: string implements HasName'}
+      - {file: 'src/Models/Admin.php', line: 4, kind: class, name: 'Admin', head: 'final class Admin extends User'}
+      - {file: 'src/Models/Model.php', line: 6, kind: class, name: 'Model', head: 'abstract class Model implements HasName, \JsonSerializable'}
+      - {file: 'src/Models/User.php', line: 6, kind: class, name: 'User', head: 'class User extends Model implements Auditable'}
+      - {file: 'src/factory.php', line: 4, kind: class, head: 'class extends \App\Models\Model {'}
+
+  - id: sub-glob-one-segment-does-not-cross-separator
+    spec: '02 §3.3; 03 §7.1'
+    note: 'Znak * nie przechodzi przez separator; żaden przodek nie leży bezpośrednio w przestrzeni App.'
+    selector: 'class-like:subtype-of(App\*)'
+    hits: []
+
+  - id: sub-glob-double-star
+    spec: '02 §3.3; 03 §7.1'
+    selector: 'class:subtype-of(App\**)'
+    hits:
+      - {file: 'src/Dto/Summary.php', line: 4, kind: class, name: 'Summary', head: 'class Summary extends User'}
+      - {file: 'src/Dto/UserView.php', line: 6, kind: class, name: 'UserView', head: 'class UserView extends Entity'}
+      - {file: 'src/Errors/errors.php', line: 8, kind: class, name: 'Missing', head: 'class Missing extends NotFound'}
+      - {file: 'src/Models/Admin.php', line: 4, kind: class, name: 'Admin', head: 'final class Admin extends User'}
+      - {file: 'src/Models/Model.php', line: 6, kind: class, name: 'Model', head: 'abstract class Model implements HasName, \JsonSerializable'}
+      - {file: 'src/Models/User.php', line: 6, kind: class, name: 'User', head: 'class User extends Model implements Auditable'}
+      - {file: 'src/factory.php', line: 4, kind: class, head: 'class extends \App\Models\Model {'}
+
+  # --- przodek spoza obszaru roboczego -------------------------------------------------
+  - id: sub-outside-ancestor-by-name
+    spec: '03 §7.1'
+    note: 'NotFound rozszerza \RuntimeException bezpośrednio, Missing przez NotFound; nazwa przodka spoza obszaru roboczego jest w łańcuchu.'
+    selector: 'class:subtype-of(RuntimeException)'
+    hits:
+      - {file: 'src/Errors/errors.php', line: 4, kind: class, name: 'NotFound', head: 'class NotFound extends \RuntimeException'}
+      - {file: 'src/Errors/errors.php', line: 8, kind: class, name: 'Missing', head: 'class Missing extends NotFound'}
+
+  - id: sub-outside-ancestor-ends-chain
+    spec: '03 §7.1'
+    note: 'Przodków klasy \RuntimeException tablica nie zna.'
+    selector: 'class:subtype-of(Exception)'
+    equivalent: ['class:subtype-of(Throwable)']
+    hits: []
+
+  - id: sub-outside-interface
+    spec: '03 §7.1'
+    selector: 'class:subtype-of(JsonSerializable)'
+    hits:
+      - {file: 'src/Dto/UserView.php', line: 6, kind: class, name: 'UserView', head: 'class UserView extends Entity'}
+      - {file: 'src/Models/Admin.php', line: 4, kind: class, name: 'Admin', head: 'final class Admin extends User'}
+      - {file: 'src/Models/Model.php', line: 6, kind: class, name: 'Model', head: 'abstract class Model implements HasName, \JsonSerializable'}
+      - {file: 'src/Models/User.php', line: 6, kind: class, name: 'User', head: 'class User extends Model implements Auditable'}
+      - {file: 'src/factory.php', line: 4, kind: class, head: 'class extends \App\Models\Model {'}
+
+  - id: sub-outside-interface-through-interface
+    spec: '03 §7.1'
+    selector: 'interface:subtype-of(Countable)'
+    hits:
+      - {file: 'src/Contracts/HasName.php', line: 4, kind: interface, name: 'HasName', head: 'interface HasName extends Named, \Countable'}
+
+  - id: sub-excluded-file-ends-chain
+    spec: '03 §7.1'
+    note: 'Plik z klasą User jest wyłączony przez exclude(); Admin i UserView kończą łańcuch na nazwie App\Models\User, zostaje klasa anonimowa.'
+    workspace: {exclude: [src/Models/User.php]}
+    selector: 'class:subtype-of(Model)'
+    hits:
+      - {file: 'src/factory.php', line: 4, kind: class, head: 'class extends \App\Models\Model {'}
+
+  - id: sub-excluded-file-name-still-matches
+    spec: '03 §7.1'
+    note: 'Nazwa przodka spoza tablicy nadal należy do łańcucha.'
+    workspace: {exclude: [src/Models/User.php]}
+    selector: 'class:subtype-of(App\Models\User)'
+    hits:
+      - {file: 'src/Dto/UserView.php', line: 6, kind: class, name: 'UserView', head: 'class UserView extends Entity'}
+      - {file: 'src/Models/Admin.php', line: 4, kind: class, name: 'Admin', head: 'final class Admin extends User'}
+
+  # --- klasa anonimowa, cykl -----------------------------------------------------------
+  - id: sub-anonymous-class
+    spec: '03 §7.1'
+    selector: 'class.anonymous:subtype-of(HasName)'
+    hits:
+      - {file: 'src/factory.php', line: 4, kind: class, head: 'class extends \App\Models\Model {'}
+
+  - id: sub-cycle-terminates
+    spec: '03 §7.1'
+    note: 'Kod z cyklem dziedziczenia parsuje się, choć PHP go nie wykona. Wyszukiwanie kończy się; klasa z cyklu nie jest własnym podtypem, więc pasują B i C.'
+    workspace:
+      files:
+        cycle.php: |
+          <?php
+          class A extends B
+          {
+          }
+
+          class B extends C
+          {
+          }
+
+          class C extends A
+          {
+          }
+    selector: 'class:subtype-of(A)'
+    hits:
+      - {file: 'cycle.php', line: 6, kind: class, name: 'B', head: 'class B extends C'}
+      - {file: 'cycle.php', line: 10, kind: class, name: 'C', head: 'class C extends A'}
+
+  - id: sub-cycle-every-other-class
+    spec: '03 §7.1'
+    workspace:
+      files:
+        cycle.php: |
+          <?php
+          class A extends B
+          {
+          }
+
+          class B extends C
+          {
+          }
+
+          class C extends A
+          {
+          }
+    selector: 'class#A:subtype-of(*)'
+    hits:
+      - {file: 'cycle.php', line: 2, kind: class, name: 'A', head: 'class A extends B'}
+
+  # --- łączenie z resztą selektora --------------------------------------------------
+  - id: sub-not
+    spec: '03 §7.1'
+    selector: 'class:not(:subtype-of(Model))'
+    hits:
+      - {file: 'src/Dto/Summary.php', line: 4, kind: class, name: 'Summary', head: 'class Summary extends User'}
+      - {file: 'src/Dto/User.php', line: 4, kind: class, name: 'User', head: 'class User'}
+      - {file: 'src/Errors/errors.php', line: 4, kind: class, name: 'NotFound', head: 'class NotFound extends \RuntimeException'}
+      - {file: 'src/Errors/errors.php', line: 8, kind: class, name: 'Missing', head: 'class Missing extends NotFound'}
+      - {file: 'src/Models/Model.php', line: 6, kind: class, name: 'Model', head: 'abstract class Model implements HasName, \JsonSerializable'}
+
+  - id: sub-not-final
+    spec: '03 §7.1'
+    selector: 'class:subtype-of(Model):not(.final)'
+    hits:
+      - {file: 'src/Dto/UserView.php', line: 6, kind: class, name: 'UserView', head: 'class UserView extends Entity'}
+      - {file: 'src/Models/User.php', line: 6, kind: class, name: 'User', head: 'class User extends Model implements Auditable'}
+      - {file: 'src/factory.php', line: 4, kind: class, head: 'class extends \App\Models\Model {'}
+
+  - id: sub-two-supertypes
+    spec: '03 §7.1'
+    selector: 'class:subtype-of(Model):subtype-of(Auditable)'
+    hits:
+      - {file: 'src/Dto/UserView.php', line: 6, kind: class, name: 'UserView', head: 'class UserView extends Entity'}
+      - {file: 'src/Models/Admin.php', line: 4, kind: class, name: 'Admin', head: 'final class Admin extends User'}
+      - {file: 'src/Models/User.php', line: 6, kind: class, name: 'User', head: 'class User extends Model implements Auditable'}
+
+  - id: sub-is-list
+    spec: '03 §7.1'
+    selector: 'class:is(:subtype-of(NotFound), :subtype-of(App\Dto\User))'
+    hits:
+      - {file: 'src/Dto/Summary.php', line: 4, kind: class, name: 'Summary', head: 'class Summary extends User'}
+      - {file: 'src/Errors/errors.php', line: 8, kind: class, name: 'Missing', head: 'class Missing extends NotFound'}
+
+  - id: sub-members-of-subtypes
+    spec: '03 §7.1'
+    note: 'Metody zadeklarowane w podklasach; metody odziedziczone nie są węzłami podklasy.'
+    selector: 'class:subtype-of(Model)/method'
+    hits:
+      - {file: 'src/Models/Admin.php', line: 6, kind: method, name: 'grant', head: 'public function grant(): void'}
+      - {file: 'src/Models/User.php', line: 10, kind: method, name: 'email', head: 'public function email(): string'}
+      - {file: 'src/factory.php', line: 5, kind: method, name: 'label', head: 'public function label(): string'}
+
+  - id: sub-has
+    spec: '03 §7.1'
+    selector: 'file:has(class:subtype-of(User))'
+    hits:
+      - {file: 'src/Dto/Summary.php', kind: file}
+      - {file: 'src/Dto/UserView.php', kind: file}
+      - {file: 'src/Models/Admin.php', kind: file}
+
+  - id: sub-context-does-not-limit-table
+    spec: '03 §7.1'
+    note: 'Kontekst zawęża węzły wyniku, nie tablicę symboli: przodek UserView leży poza kontekstem.'
+    context: '"src/Dto/**"'
+    selector: 'class:subtype-of(Model)'
+    hits:
+      - {file: 'src/Dto/UserView.php', line: 6, kind: class, name: 'UserView', head: 'class UserView extends Entity'}
+
+  - id: sub-regex
+    spec: '02 §3.3; 03 §7.1'
+    note: 'Wyrażenie regularne bez sekwencji \\ porównuje się z nazwą krótką przodka.'
+    selector: 'class:subtype-of(r"^(Not|Has)")'
+    hits:
+      - {file: 'src/Dto/UserView.php', line: 6, kind: class, name: 'UserView', head: 'class UserView extends Entity'}
+      - {file: 'src/Errors/errors.php', line: 8, kind: class, name: 'Missing', head: 'class Missing extends NotFound'}
+      - {file: 'src/Models/Admin.php', line: 4, kind: class, name: 'Admin', head: 'final class Admin extends User'}
+      - {file: 'src/Models/Model.php', line: 6, kind: class, name: 'Model', head: 'abstract class Model implements HasName, \JsonSerializable'}
+      - {file: 'src/Models/User.php', line: 6, kind: class, name: 'User', head: 'class User extends Model implements Auditable'}
+      - {file: 'src/factory.php', line: 4, kind: class, head: 'class extends \App\Models\Model {'}
+
+  - id: sub-on-node-that-is-not-class-like
+    spec: '03 §7.1'
+    note: 'Na węźle innym niż class-like pseudoklasa nie dopasowuje niczego i nie jest błędem.'
+    selector: 'method:subtype-of(Model)'
+    hits: []
+
+  # --- błędy argumentu ---------------------------------------------------------------
+  - id: sub-err-no-argument
+    spec: '02 §3.6; 03 §7.1'
+    note: 'Pseudoklasa wymaga jednego argumentu typu wzorzec.'
+    selector: 'class:subtype-of'
+    error: {code: bad-argument, column: 6}
+
+  - id: sub-err-empty-argument
+    spec: '02 §3.6; 03 §7.1'
+    note: 'Pusta lista argumentów jest błędem składni, jak dla innych pseudoklas z argumentem typu wzorzec.'
+    selector: 'class:subtype-of()'
+    error: {code: syntax, column: 18}
+
+  - id: sub-err-two-arguments
+    spec: '02 §3.6; 03 §7.1'
+    note: 'Pseudoklasa przyjmuje jeden wzorzec; alternatywę zapisuje się przez :is().'
+    selector: 'class:subtype-of(Model, User)'
+    error: {code: bad-argument, column: 6}
+
+  # --- uzupełnienia po przeglądzie ---------------------------------------------------
+  - id: sub-glob-question-mark
+    spec: '02 §3.3; 03 §7.1'
+    note: 'Znak ? zastępuje jeden znak nazwy krótkiej: wzorzec pasuje do Named, nie do HasName.'
+    selector: 'class-like:subtype-of(Name?)'
+    hits:
+      - {file: 'src/Contracts/HasName.php', line: 4, kind: interface, name: 'HasName', head: 'interface HasName extends Named, \Countable'}
+      - {file: 'src/Dto/UserView.php', line: 6, kind: class, name: 'UserView', head: 'class UserView extends Entity'}
+      - {file: 'src/Enums/Status.php', line: 6, kind: enum, name: 'Status', head: 'enum Status: string implements HasName'}
+      - {file: 'src/Models/Admin.php', line: 4, kind: class, name: 'Admin', head: 'final class Admin extends User'}
+      - {file: 'src/Models/Model.php', line: 6, kind: class, name: 'Model', head: 'abstract class Model implements HasName, \JsonSerializable'}
+      - {file: 'src/Models/User.php', line: 6, kind: class, name: 'User', head: 'class User extends Model implements Auditable'}
+      - {file: 'src/factory.php', line: 4, kind: class, head: 'class extends \App\Models\Model {'}
+
+  - id: sub-enum-implicit-interfaces-are-not-in-chain
+    spec: '03 §7.1'
+    note: 'Łańcuch tworzą typy zapisane w extends i implements; interfejsy UnitEnum i BackedEnum, które PHP nadaje wyliczeniu niejawnie, do niego nie należą.'
+    selector: 'enum:subtype-of(*Enum)'
+    hits: []
+
+  - id: sub-indirect-outside-ancestor-through-two-levels
+    spec: '03 §7.1'
+    note: 'Countable leży poza obszarem roboczym i jest przodkiem pośrednim przez interfejs HasName z tablicy; nazwa zapisana w łańcuchu pasuje.'
+    selector: 'class:subtype-of(Countable)'
+    hits:
+      - {file: 'src/Dto/UserView.php', line: 6, kind: class, name: 'UserView', head: 'class UserView extends Entity'}
+      - {file: 'src/Models/Admin.php', line: 4, kind: class, name: 'Admin', head: 'final class Admin extends User'}
+      - {file: 'src/Models/Model.php', line: 6, kind: class, name: 'Model', head: 'abstract class Model implements HasName, \JsonSerializable'}
+      - {file: 'src/Models/User.php', line: 6, kind: class, name: 'User', head: 'class User extends Model implements Auditable'}
+      - {file: 'src/factory.php', line: 4, kind: class, head: 'class extends \App\Models\Model {'}

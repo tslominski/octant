@@ -1,0 +1,6 @@
+{
+    "name": "fixture/old",
+    "require": {
+        "php": "7.4.*"
+    }
+}

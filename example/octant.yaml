@@ -1,0 +1,30 @@
+# Plik reguł dla projektu example/sample. Uruchomienie:
+#   php example/04-analiza-statyczna.php
+#   (cd example/sample && php ../../bin/octant run ../octant.yaml --diff)
+rules:
+  - id: no-iconv-in-static
+    select: 'method.static:as(m)//iconv()'
+    message: 'iconv() w metodzie statycznej {{m.name}}(): {{self}}'
+    severity: error
+
+  - id: no-var-dump
+    select: 'expression-statement:has(>var_dump())'
+    message: 'var_dump() w kodzie: {{self}}'
+    severity: error
+    do:
+      - remove: true
+
+  - id: public-method-return-type
+    select: 'class:as(c)/method.public:not([returns]):not(#__construct)'
+    message: 'Metoda publiczna {{c.name}}::{{name}}() nie ma typu zwracanego.'
+    severity: warning
+
+  - id: too-many-params
+    select: 'function-like[params>4]'
+    message: '{{name}}() ma {{params}} parametrów; limit to 4.'
+    severity: warning
+
+  - id: class-not-final
+    select: 'file:path("src/**")//class:not(.final):not(.abstract)'
+    message: 'Klasa {{name}} nie jest ani final, ani abstract.'
+    severity: info

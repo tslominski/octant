@@ -1,0 +1,10 @@
+{
+    "name": "example/shop",
+    "description": "Projekt przykładowy dla skryptów w katalogu example/.",
+    "require": {
+        "php": "^8.2"
+    },
+    "autoload": {
+        "psr-4": {"App\\": "src/"}
+    }
+}

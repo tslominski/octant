@@ -1,0 +1,436 @@
+suite: edit
+# Położenie wstawień i usunięć, wcięcia tekstu wieloliniowego, listy wieloliniowe
+# (dokument 03, rozdział 5.1: tabela edycji, jednostka wcięcia, reguły tekstu wieloliniowego).
+cases:
+  # --- before, after na instrukcji: linia własna i linia dzielona ---------------------
+  - id: place-after-statement-with-trailing-comment
+    spec: '03 §5.1'
+    workspace: {files: {a.php: "<?php\nfunction f() {\n    a(); // note\n    b();\n}\n"}}
+    selector: 'expression-statement:has(>a())'
+    do: [{after: 'x();'}]
+    expect: {files: {a.php: "<?php\nfunction f() {\n    a(); // note\n    x();\n    b();\n}\n"}}
+
+  - id: place-before-statement-sharing-line
+    spec: '03 §5.1'
+    workspace: {files: {a.php: "<?php\nfunction f() {\n    a(); b();\n}\n"}}
+    selector: 'expression-statement:has(>b())'
+    do: [{before: 'x();'}]
+    expect: {files: {a.php: "<?php\nfunction f() {\n    a(); x(); b();\n}\n"}}
+
+  - id: place-after-statement-sharing-line
+    spec: '03 §5.1'
+    workspace: {files: {a.php: "<?php\nfunction f() {\n    a(); b();\n}\n"}}
+    selector: 'expression-statement:has(>a())'
+    do: [{after: 'x();'}]
+    expect: {files: {a.php: "<?php\nfunction f() {\n    a(); x(); b();\n}\n"}}
+
+  - id: place-before-first-statement-of-shared-line
+    spec: '03 §5.1'
+    workspace: {files: {a.php: "<?php\nfunction f() {\n    a(); b();\n}\n"}}
+    selector: 'expression-statement:has(>a())'
+    do: [{before: 'x();'}]
+    expect: {files: {a.php: "<?php\nfunction f() {\n    x();\n    a(); b();\n}\n"}}
+
+  - id: place-after-last-statement-of-shared-line
+    spec: '03 §5.1'
+    workspace: {files: {a.php: "<?php\nfunction f() {\n    a(); b();\n}\n"}}
+    selector: 'expression-statement:has(>b())'
+    do: [{after: 'x();'}]
+    expect: {files: {a.php: "<?php\nfunction f() {\n    a(); b();\n    x();\n}\n"}}
+
+  - id: place-remove-last-statement-sharing-line
+    spec: '03 §5.1'
+    workspace: {files: {a.php: "<?php\nfunction f() {\n    a(); b();\n    c();\n}\n"}}
+    selector: 'expression-statement:has(>b())'
+    do: [{remove: true}]
+    expect: {files: {a.php: "<?php\nfunction f() {\n    a();\n    c();\n}\n"}}
+
+  # --- prepend, append: role i puste ciało -----------------------------------------------
+  - id: place-append-params-empty-list
+    spec: '03 §4.1, §5.1'
+    workspace: {files: {a.php: "<?php\nfunction f() {}\n"}}
+    selector: 'function#f'
+    do: [{append: {text: 'int $a', role: params}}]
+    expect: {files: {a.php: "<?php\nfunction f(int $a) {}\n"}}
+
+  - id: place-prepend-params
+    spec: '03 §4.1, §5.1'
+    workspace: {files: {a.php: "<?php\nfunction f(int $b) {}\n"}}
+    selector: 'function#f'
+    do: [{prepend: {text: 'int $a', role: params}}]
+    expect: {files: {a.php: "<?php\nfunction f(int $a, int $b) {}\n"}}
+
+  - id: place-append-params-nonempty
+    spec: '03 §4.1, §5.1'
+    workspace: {files: {a.php: "<?php\nfunction f(int $a) { return $a; }\n"}}
+    selector: 'function#f'
+    do: [{append: {text: 'int $b = 0', role: params}}]
+    expect: {files: {a.php: "<?php\nfunction f(int $a, int $b = 0) { return $a; }\n"}}
+
+  - id: place-append-empty-body-default-unit
+    spec: '03 §5.1'
+    workspace: {files: {a.php: "<?php\nfunction f() {}\n"}}
+    selector: 'function#f'
+    do: [{append: 'run();'}]
+    expect: {files: {a.php: "<?php\nfunction f() {\n    run();\n}\n"}}
+
+  - id: place-prepend-empty-body-tab-unit
+    spec: '03 §5.1'
+    workspace: {files: {a.php: "<?php\nclass A {\n\tpublic $x;\n\tfunction a() {}\n}\n"}}
+    selector: 'method#a'
+    do: [{prepend: 'run();'}]
+    expect: {files: {a.php: "<?php\nclass A {\n\tpublic $x;\n\tfunction a() {\n\t\trun();\n\t}\n}\n"}}
+
+  - id: place-append-empty-body-two-space-unit
+    spec: '03 §5.1'
+    workspace: {files: {a.php: "<?php\nclass A {\n  function a() {}\n}\n"}}
+    selector: 'method#a'
+    do: [{append: 'run();'}]
+    expect: {files: {a.php: "<?php\nclass A {\n  function a() {\n    run();\n  }\n}\n"}}
+
+  - id: place-append-empty-class-body
+    spec: '03 §5.1'
+    workspace: {files: {a.php: "<?php\nclass A {}\n"}}
+    selector: 'class#A'
+    do: [{append: 'public $x;'}]
+    expect: {files: {a.php: "<?php\nclass A {\n    public $x;\n}\n"}}
+
+  - id: place-prepend-foreach-body
+    spec: '03 §4.1, §5.1'
+    workspace: {files: {a.php: "<?php\nforeach ($xs as $x) {\n    use_it($x);\n}\n"}}
+    selector: 'foreach'
+    do: [{prepend: 'check($x);'}]
+    expect: {files: {a.php: "<?php\nforeach ($xs as $x) {\n    check($x);\n    use_it($x);\n}\n"}}
+
+  - id: place-append-while-body
+    spec: '03 §4.1, §5.1'
+    workspace: {files: {a.php: "<?php\nwhile (more()) {\n    step();\n}\n"}}
+    selector: 'while'
+    do: [{append: 'tick();'}]
+    expect: {files: {a.php: "<?php\nwhile (more()) {\n    step();\n    tick();\n}\n"}}
+
+  - id: place-append-if-then-role
+    spec: '03 §4.1, 02 §2.8'
+    workspace: {files: {a.php: "<?php\nif ($a) {\n    x();\n} else {\n    y();\n}\n"}}
+    selector: 'if'
+    do: [{append: {text: 'z();', role: then}}]
+    expect: {files: {a.php: "<?php\nif ($a) {\n    x();\n    z();\n} else {\n    y();\n}\n"}}
+
+  - id: place-append-if-default-role
+    spec: '03 §4.1'
+    workspace: {files: {a.php: "<?php\nif ($a) {\n    x();\n} else {\n    y();\n}\n"}}
+    selector: 'if'
+    do: [{append: 'z();'}]
+    expect: {files: {a.php: "<?php\nif ($a) {\n    x();\n    z();\n} else {\n    y();\n}\n"}}
+
+  - id: place-append-empty-body-braces-on-own-lines
+    spec: '03 §5.1'
+    workspace: {files: {a.php: "<?php\nfunction f()\n{\n}\n"}}
+    selector: 'function#f'
+    do: [{append: 'a();'}]
+    expect: {files: {a.php: "<?php\nfunction f()\n{\n    a();\n}\n"}}
+
+  - id: place-after-last-statement-without-final-eol
+    spec: '03 §5.1'
+    workspace: {files: {a.php: "<?php\na();"}}
+    selector: 'expression-statement:has(>a())'
+    do: [{after: 'b();'}]
+    expect: {files: {a.php: "<?php\na();\nb();"}}
+
+  - id: place-after-param-multiline-list
+    spec: '03 §5.1'
+    workspace: {files: {a.php: "<?php\nfunction f(\n    $a,\n    $b\n) {}\n"}}
+    selector: 'function#f/param#a'
+    do: [{after: '$x'}]
+    expect: {files: {a.php: "<?php\nfunction f(\n    $a,\n    $x,\n    $b\n) {}\n"}}
+
+  - id: place-before-param-multiline-list
+    spec: '03 §5.1'
+    workspace: {files: {a.php: "<?php\nfunction f(\n    $a,\n    $b\n) {}\n"}}
+    selector: 'function#f/param#b'
+    do: [{before: '$x'}]
+    expect: {files: {a.php: "<?php\nfunction f(\n    $a,\n    $x,\n    $b\n) {}\n"}}
+
+  # --- tekst wieloliniowy i wcięcia -------------------------------------------------------
+  - id: place-replacewith-multiline-indented
+    spec: '03 §5.1'
+    workspace: {files: {a.php: "<?php\nfunction f($x) {\n    return 1;\n}\n"}}
+    selector: 'function#f/return'
+    do:
+      - replaceWith: "if ($x) {\n    return 1;\n}"
+    expect: {files: {a.php: "<?php\nfunction f($x) {\n    if ($x) {\n        return 1;\n    }\n}\n"}}
+
+  - id: place-before-multiline-text
+    spec: '03 §5.1'
+    workspace: {files: {a.php: "<?php\nfunction f() {\n    z();\n}\n"}}
+    selector: 'expression-statement:has(>z())'
+    do:
+      - before: "a();\nb();"
+    expect: {files: {a.php: "<?php\nfunction f() {\n    a();\n    b();\n    z();\n}\n"}}
+
+  - id: place-wrap-multiline-template
+    spec: '03 §5.1'
+    workspace: {files: {a.php: "<?php\nfunction f() {\n    run();\n}\n"}}
+    selector: 'expression-statement:has(>run())'
+    do:
+      - wrap: "try {\n    {{self}}\n} finally {\n    done();\n}"
+    expect: {files: {a.php: "<?php\nfunction f() {\n    try {\n        run();\n    } finally {\n        done();\n    }\n}\n"}}
+
+  - id: place-wrap-multiline-self
+    spec: '03 §5.1'
+    workspace: {files: {a.php: "<?php\nfunction f($x) {\n    if ($x) {\n        a();\n    }\n}\n"}}
+    selector: 'function#f/if'
+    do:
+      - wrap: "if (DEBUG) {\n    {{self}}\n}"
+    expect: {files: {a.php: "<?php\nfunction f($x) {\n    if (DEBUG) {\n        if ($x) {\n            a();\n        }\n    }\n}\n"}}
+
+  - id: place-after-multiline-self
+    spec: '03 §5.1'
+    workspace: {files: {a.php: "<?php\nfunction f($x) {\n    if ($x) {\n        a();\n    }\n}\n"}}
+    selector: 'function#f/if'
+    do: [{after: '{{self}}'}]
+    expect: {files: {a.php: "<?php\nfunction f($x) {\n    if ($x) {\n        a();\n    }\n    if ($x) {\n        a();\n    }\n}\n"}}
+
+  - id: place-after-empty-line-not-indented
+    spec: '03 §5.1'
+    workspace: {files: {a.php: "<?php\nfunction f() {\n    a();\n}\n"}}
+    selector: 'expression-statement:has(>a())'
+    do:
+      - after: "b();\n\nc();"
+    expect: {files: {a.php: "<?php\nfunction f() {\n    a();\n    b();\n\n    c();\n}\n"}}
+
+  - id: place-after-statement-tab-indent
+    spec: '03 §5.1'
+    workspace: {files: {a.php: "<?php\nfunction f() {\n\ta();\n}\n"}}
+    selector: 'expression-statement:has(>a())'
+    do: [{after: 'b();'}]
+    expect: {files: {a.php: "<?php\nfunction f() {\n\ta();\n\tb();\n}\n"}}
+
+  # --- listy z przecinkiem końcowym i listy wieloliniowe ----------------------------------
+  - id: place-remove-last-param-trailing-comma
+    spec: '03 §5.1'
+    note: 'usunięcie obejmuje separator przed elementem; przecinek końcowy listy zostaje'
+    workspace: {languages: {php: '8.0'}, files: {a.php: "<?php\nfunction f($a, $b,) {}\n"}}
+    selector: 'function#f/param:last'
+    do: [{remove: true}]
+    expect: {files: {a.php: "<?php\nfunction f($a,) {}\n"}}
+
+  - id: place-remove-middle-arg-multiline
+    spec: '03 §5.1'
+    workspace: {files: {a.php: "<?php\nrun(\n    $a,\n    $b,\n    $c,\n);\n"}}
+    selector: 'run()>arg:nth(2)'
+    do: [{remove: true}]
+    expect: {files: {a.php: "<?php\nrun(\n    $a,\n    $c,\n);\n"}}
+
+  - id: place-remove-last-arg-multiline
+    spec: '03 §5.1'
+    note: 'usunięcie obejmuje separator przed elementem; przecinek końcowy listy zostaje'
+    workspace: {files: {a.php: "<?php\nrun(\n    $a,\n    $b,\n    $c,\n);\n"}}
+    selector: 'run()>arg:last'
+    do: [{remove: true}]
+    expect: {files: {a.php: "<?php\nrun(\n    $a,\n    $b,\n);\n"}}
+
+  - id: place-append-arg-multiline-trailing-comma
+    spec: '03 §5.1'
+    workspace: {files: {a.php: "<?php\nrun(\n    $a,\n    $b,\n);\n"}}
+    selector: 'run()'
+    do: [{append: '$c'}]
+    expect: {files: {a.php: "<?php\nrun(\n    $a,\n    $b,\n    $c,\n);\n"}}
+
+  - id: place-append-arg-multiline-no-trailing-comma
+    spec: '03 §5.1'
+    workspace: {files: {a.php: "<?php\nrun(\n    $a,\n    $b\n);\n"}}
+    selector: 'run()'
+    do: [{append: '$c'}]
+    expect: {files: {a.php: "<?php\nrun(\n    $a,\n    $b,\n    $c\n);\n"}}
+
+  - id: place-prepend-arg-multiline
+    spec: '03 §5.1'
+    workspace: {files: {a.php: "<?php\nrun(\n    $a,\n    $b,\n);\n"}}
+    selector: 'run()'
+    do: [{prepend: '$z'}]
+    expect: {files: {a.php: "<?php\nrun(\n    $z,\n    $a,\n    $b,\n);\n"}}
+
+  - id: place-append-arg-single-line-trailing-comma
+    spec: '03 §5.1'
+    workspace: {files: {a.php: "<?php\nrun($a, $b,);\n"}}
+    selector: 'run()'
+    do: [{append: '$c'}]
+    expect: {files: {a.php: "<?php\nrun($a, $b, $c,);\n"}}
+
+  - id: place-append-array-item-multiline
+    spec: '03 §5.1'
+    workspace: {files: {a.php: "<?php\n$a = [\n    1,\n    2,\n];\n"}}
+    selector: 'array'
+    do: [{append: '3'}]
+    expect: {files: {a.php: "<?php\n$a = [\n    1,\n    2,\n    3,\n];\n"}}
+
+  # --- remove na pozostałych rodzajach -----------------------------------------------------
+  - id: place-remove-else
+    spec: '03 §5.1'
+    workspace: {files: {a.php: "<?php\nif ($a) {\n    x();\n} else {\n    y();\n}\nz();\n"}}
+    selector: 'else'
+    do: [{remove: true}]
+    expect: {files: {a.php: "<?php\nif ($a) {\n    x();\n}\nz();\n"}}
+
+  - id: place-remove-elseif
+    spec: '03 §5.1'
+    workspace: {files: {a.php: "<?php\nif ($a) {\n    x();\n} elseif ($b) {\n    y();\n} else {\n    w();\n}\n"}}
+    selector: 'elseif'
+    do: [{remove: true}]
+    expect: {files: {a.php: "<?php\nif ($a) {\n    x();\n} else {\n    w();\n}\n"}}
+
+  - id: place-remove-case
+    spec: '03 §5.1'
+    workspace: {files: {a.php: "<?php\nswitch ($x) {\n    case 1:\n        a();\n        break;\n    case 2:\n        b();\n        break;\n    default:\n        c();\n}\n"}}
+    selector: 'switch>case:nth(2)'
+    do: [{remove: true}]
+    expect: {files: {a.php: "<?php\nswitch ($x) {\n    case 1:\n        a();\n        break;\n    default:\n        c();\n}\n"}}
+
+  - id: place-remove-catch
+    spec: '03 §5.1'
+    workspace: {files: {a.php: "<?php\ntry {\n    a();\n} catch (A $e) {\n    b();\n} catch (B $e) {\n    c();\n}\n"}}
+    selector: 'try>catch:nth(1)'
+    do: [{remove: true}]
+    expect: {files: {a.php: "<?php\ntry {\n    a();\n} catch (B $e) {\n    c();\n}\n"}}
+
+  - id: place-remove-finally
+    spec: '03 §5.1'
+    workspace: {files: {a.php: "<?php\ntry {\n    a();\n} catch (A $e) {\n    b();\n} finally {\n    c();\n}\n"}}
+    selector: 'finally'
+    do: [{remove: true}]
+    expect: {files: {a.php: "<?php\ntry {\n    a();\n} catch (A $e) {\n    b();\n}\n"}}
+
+  - id: place-remove-comment-own-line
+    spec: '03 §5.1'
+    workspace: {files: {a.php: "<?php\nfunction f() {\n    // old note\n    a();\n}\n"}}
+    selector: 'comment'
+    do: [{remove: true}]
+    expect: {files: {a.php: "<?php\nfunction f() {\n    a();\n}\n"}}
+
+  - id: place-remove-comment-trailing
+    spec: '03 §5.1'
+    workspace: {files: {a.php: "<?php\nfunction f() {\n    a(); // old note\n    b();\n}\n"}}
+    selector: 'comment'
+    do: [{remove: true}]
+    expect: {files: {a.php: "<?php\nfunction f() {\n    a();\n    b();\n}\n"}}
+
+  - id: place-remove-doc
+    spec: '03 §5.1'
+    workspace: {files: {a.php: "<?php\n/**\n * Old.\n */\nfunction f() {}\n"}}
+    selector: 'doc'
+    do: [{remove: true}]
+    expect: {files: {a.php: "<?php\nfunction f() {}\n"}}
+
+  - id: place-remove-annotation-from-group
+    spec: '03 §5.1'
+    workspace: {files: {a.php: "<?php\n#[A, B]\nfunction f() {}\n"}}
+    selector: 'annotation#A'
+    do: [{remove: true}]
+    expect: {files: {a.php: "<?php\n#[B]\nfunction f() {}\n"}}
+
+  - id: place-remove-sole-annotation
+    spec: '03 §5.1'
+    workspace: {files: {a.php: "<?php\n#[Deprecated]\nfunction f() {}\n"}}
+    selector: 'annotation'
+    do: [{remove: true}]
+    expect: {files: {a.php: "<?php\nfunction f() {}\n"}}
+
+  # --- prepend/append a komentarz i atrybuty, przecinek końcowy, jednostka wcięcia ---
+  - id: place-prepend-before-attribute-of-first-member
+    spec: '03 §5.1'
+    workspace: {files: {a.php: "<?php\nclass A {\n    #[Route('/')]\n    public function a() {}\n}\n"}}
+    selector: 'class#A'
+    do: [{prepend: 'public function b() {}'}]
+    expect: {files: {a.php: "<?php\nclass A {\n    public function b() {}\n    #[Route('/')]\n    public function a() {}\n}\n"}}
+
+  - id: place-prepend-before-doc-comment-of-first-member
+    spec: '03 §5.1'
+    workspace: {files: {a.php: "<?php\nclass A {\n    /** First. */\n    public function a() {}\n}\n"}}
+    selector: 'class#A'
+    do: [{prepend: 'public $x;'}]
+    expect: {files: {a.php: "<?php\nclass A {\n    public $x;\n    /** First. */\n    public function a() {}\n}\n"}}
+
+  - id: place-append-after-last-statement-with-trailing-comment
+    spec: '03 §5.1'
+    workspace: {files: {a.php: "<?php\nfunction f() {\n    a(); // note\n}\n"}}
+    selector: 'function#f'
+    do: [{append: 'b();'}]
+    expect: {files: {a.php: "<?php\nfunction f() {\n    a(); // note\n    b();\n}\n"}}
+
+  - id: place-remove-only-param-with-trailing-comma
+    spec: '03 §5.1'
+    note: 'usunięcie wszystkich elementów usuwa cały tekst między ogranicznikami listy, także przecinek końcowy'
+    workspace: {languages: {php: '8.0'}, files: {a.php: "<?php\nfunction f($a,) {}\n"}}
+    selector: 'function#f/param'
+    do: [{remove: true}]
+    expect: {files: {a.php: "<?php\nfunction f() {}\n"}}
+
+  - id: place-remove-all-args-multiline-trailing-comma
+    spec: '03 §5.1'
+    workspace: {files: {a.php: "<?php\nrun(\n    $a,\n    $b,\n);\n"}}
+    selector: 'run()>arg'
+    do: [{remove: true}]
+    expect: {files: {a.php: "<?php\nrun();\n"}}
+
+  - id: place-indent-unit-ignores-comment-lines
+    spec: '03 §5.1'
+    note: 'linia " * Helpers." leży wewnątrz komentarza i nie wyznacza jednostki wcięcia; plik nie ma innej wciętej linii, więc jednostka to 4 spacje'
+    workspace: {files: {a.php: "<?php\n/**\n * Helpers.\n */\nfunction f() {}\n"}}
+    selector: 'function#f'
+    do: [{append: 'run();'}]
+    expect: {files: {a.php: "<?php\n/**\n * Helpers.\n */\nfunction f() {\n    run();\n}\n"}}
+
+  - id: place-append-to-unbraced-namespace
+    spec: '03 §4.1'
+    note: "Ciałem namespace bez klamr są instrukcje do końca pliku."
+    workspace: {files: {a.php: "<?php\nnamespace App;\n\nuse X\\Y;\n\nclass A {}\n"}}
+    selector: "namespace"
+    do: [{"append":"function f() {}"}]
+    expect: {files: {a.php: "<?php\nnamespace App;\n\nuse X\\Y;\n\nclass A {}\nfunction f() {}\n"}}
+
+  - id: place-prepend-to-unbraced-namespace
+    spec: '03 §4.1'
+    note: "prepend wstawia po deklaracji namespace, przed pierwszą instrukcją."
+    workspace: {files: {a.php: "<?php\nnamespace App;\n\nclass A {}\n"}}
+    selector: "namespace"
+    do: [{"prepend":"const X = 1;"}]
+    expect: {files: {a.php: "<?php\nnamespace App;\n\nconst X = 1;\nclass A {}\n"}}
+
+  - id: place-append-to-first-of-two-unbraced-namespaces
+    spec: '03 §4.1'
+    note: "Ciało kończy się przed następną deklaracją namespace."
+    workspace: {files: {a.php: "<?php\nnamespace A;\nclass P {}\nnamespace B;\nclass Q {}\n"}}
+    selector: "namespace#A"
+    do: [{"append":"function f() {}"}]
+    expect: {files: {a.php: "<?php\nnamespace A;\nclass P {}\nfunction f() {}\nnamespace B;\nclass Q {}\n"}}
+
+  - id: place-append-to-empty-unbraced-namespace
+    spec: '03 §4.1'
+    note: "Pusta przestrzeń nazw: tekst trafia po deklaracji, po pustej linii."
+    workspace: {files: {a.php: "<?php\nnamespace App;\n"}}
+    selector: "namespace"
+    do: [{"append":"function f() {}"}]
+    expect: {files: {a.php: "<?php\nnamespace App;\n\nfunction f() {}\n"}}
+
+  - id: place-prepend-to-empty-unbraced-namespace
+    spec: '03 §4.1'
+    workspace: {files: {a.php: "<?php\nnamespace App;\n"}}
+    selector: "namespace"
+    do: [{"prepend":"function f() {}"}]
+    expect: {files: {a.php: "<?php\nnamespace App;\n\nfunction f() {}\n"}}
+
+  - id: place-append-to-empty-unbraced-namespace-without-final-eol
+    spec: '03 §4.1'
+    workspace: {files: {a.php: "<?php\nnamespace App;"}}
+    selector: "namespace"
+    do: [{"append":"function f() {}"}]
+    expect: {files: {a.php: "<?php\nnamespace App;\n\nfunction f() {}\n"}}
+
+  - id: place-append-to-empty-first-of-two-unbraced-namespaces
+    spec: '03 §4.1'
+    note: "Pusta pierwsza przestrzeń nazw: tekst trafia przed następną deklaracją namespace."
+    workspace: {files: {a.php: "<?php\nnamespace A;\nnamespace B;\nclass Q {}\n"}}
+    selector: "namespace#A"
+    do: [{"append":"function f() {}"}]
+    expect: {files: {a.php: "<?php\nnamespace A;\n\nfunction f() {}\n\nnamespace B;\nclass Q {}\n"}}

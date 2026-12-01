@@ -1,0 +1,826 @@
+suite: cli
+# Wiersz poleceń: run z plikiem reguł (dokument 03, rozdziały 4.2 i 6.5).
+cases:
+  # --- przykłady ze specyfikacji ---------------------------------------------------
+  - id: cli-run-diff
+    spec: '03 §4.2, §6.5'
+    note: 'Wyjście: najpierw wpisy raportu w postaci ścieżka:linia: severity [id] komunikat, potem diff. Korzeniem obszaru roboczego jest katalog bieżący. --diff niczego nie zapisuje.'
+    workspace:
+      files:
+        octant.yaml: |
+          rules:
+            - id: sum-float
+              select: 'function#sum/param[type=int]'
+              do:
+                - attr: { type: float }
+
+            - id: no-iconv-in-static
+              select: 'method.static//iconv()'
+              message: 'iconv() w metodzie statycznej: {{self}}'
+              severity: warning
+        lib/sum.php: |
+          <?php
+          function sum(int $a, int $b) {
+              return $a + $b;
+          }
+        src/Encoder.php: |
+          <?php
+          class Encoder {
+              public static function ascii($s) {
+                  return iconv('UTF-8', 'ASCII', $s);
+              }
+              public function plain($s) {
+                  return iconv('UTF-8', 'UTF-8', $s);
+              }
+          }
+    args:
+      - run
+      - octant.yaml
+      - --diff
+    expect:
+      exit: 0
+      stdout: |
+        src/Encoder.php:4: warning [no-iconv-in-static] iconv() w metodzie statycznej: iconv('UTF-8', 'ASCII', $s)
+        --- a/lib/sum.php
+        +++ b/lib/sum.php
+        @@ -1,4 +1,4 @@
+         <?php
+        -function sum(int $a, int $b) {
+        +function sum(float $a, float $b) {
+             return $a + $b;
+         }
+      unchanged:
+        - octant.yaml
+        - lib/sum.php
+        - src/Encoder.php
+
+  - id: cli-run-write
+    spec: '03 §4.2, §6.5'
+    note: --write zapisuje w miejscu i po wpisach raportu wypisuje ścieżki zapisanych plików.
+    workspace:
+      files:
+        octant.yaml: |
+          rules:
+            - id: sum-float
+              select: 'function#sum/param[type=int]'
+              do:
+                - attr: { type: float }
+
+            - id: no-iconv-in-static
+              select: 'method.static//iconv()'
+              message: 'iconv() w metodzie statycznej: {{self}}'
+              severity: warning
+        lib/sum.php: |
+          <?php
+          function sum(int $a, int $b) {
+              return $a + $b;
+          }
+        src/Encoder.php: |
+          <?php
+          class Encoder {
+              public static function ascii($s) {
+                  return iconv('UTF-8', 'ASCII', $s);
+              }
+              public function plain($s) {
+                  return iconv('UTF-8', 'UTF-8', $s);
+              }
+          }
+    args:
+      - run
+      - octant.yaml
+      - --write
+    expect:
+      exit: 0
+      stdout: |
+        src/Encoder.php:4: warning [no-iconv-in-static] iconv() w metodzie statycznej: iconv('UTF-8', 'ASCII', $s)
+        lib/sum.php
+      files:
+        lib/sum.php: |
+          <?php
+          function sum(float $a, float $b) {
+              return $a + $b;
+          }
+      unchanged:
+        - octant.yaml
+        - src/Encoder.php
+
+  - id: cli-run-write-root
+    spec: '03 §4.4, §6.5'
+    note: '--root zapisuje zmienione pliki pod innym korzeniem z zachowaniem ścieżek względnych; pliki źródłowe i pliki niezmienione zostają na miejscu. Wypisane ścieżki są względne wobec korzenia obszaru roboczego, nie wobec katalogu docelowego (dokument 03, rozdział 6.5, reguła 5).'
+    workspace:
+      files:
+        octant.yaml: |
+          rules:
+            - id: sum-float
+              select: 'function#sum/param[type=int]'
+              do:
+                - attr: { type: float }
+
+            - id: no-iconv-in-static
+              select: 'method.static//iconv()'
+              message: 'iconv() w metodzie statycznej: {{self}}'
+              severity: warning
+        lib/sum.php: |
+          <?php
+          function sum(int $a, int $b) {
+              return $a + $b;
+          }
+        src/Encoder.php: |
+          <?php
+          class Encoder {
+              public static function ascii($s) {
+                  return iconv('UTF-8', 'ASCII', $s);
+              }
+              public function plain($s) {
+                  return iconv('UTF-8', 'UTF-8', $s);
+              }
+          }
+    args:
+      - run
+      - octant.yaml
+      - --write
+      - --root=out
+    expect:
+      exit: 0
+      stdout: |
+        src/Encoder.php:4: warning [no-iconv-in-static] iconv() w metodzie statycznej: iconv('UTF-8', 'ASCII', $s)
+        lib/sum.php
+      files:
+        out/lib/sum.php: |
+          <?php
+          function sum(float $a, float $b) {
+              return $a + $b;
+          }
+      unchanged:
+        - octant.yaml
+        - lib/sum.php
+        - src/Encoder.php
+      absent:
+        - out/src/Encoder.php
+        - out/octant.yaml
+
+  # --- opcje i wyjście -------------------------------------------------------------
+  - id: cli-run-default-is-diff
+    spec: 03 §6.5
+    workspace:
+      files:
+        octant.yaml: |
+          rules:
+            - id: sum-float
+              select: 'function#sum/param[type=int]'
+              do:
+                - attr: { type: float }
+
+            - id: no-iconv-in-static
+              select: 'method.static//iconv()'
+              message: 'iconv() w metodzie statycznej: {{self}}'
+              severity: warning
+        lib/sum.php: |
+          <?php
+          function sum(int $a, int $b) {
+              return $a + $b;
+          }
+        src/Encoder.php: |
+          <?php
+          class Encoder {
+              public static function ascii($s) {
+                  return iconv('UTF-8', 'ASCII', $s);
+              }
+              public function plain($s) {
+                  return iconv('UTF-8', 'UTF-8', $s);
+              }
+          }
+    args:
+      - run
+      - octant.yaml
+    expect:
+      exit: 0
+      stdout: |
+        src/Encoder.php:4: warning [no-iconv-in-static] iconv() w metodzie statycznej: iconv('UTF-8', 'ASCII', $s)
+        --- a/lib/sum.php
+        +++ b/lib/sum.php
+        @@ -1,4 +1,4 @@
+         <?php
+        -function sum(int $a, int $b) {
+        +function sum(float $a, float $b) {
+             return $a + $b;
+         }
+      unchanged:
+        - octant.yaml
+        - lib/sum.php
+        - src/Encoder.php
+
+  - id: cli-run-rules-file-in-subdirectory
+    spec: 03 §6.5
+    note: Położenie pliku reguł nie zmienia korzenia obszaru roboczego.
+    workspace:
+      files:
+        rules/php.yaml: |
+          rules:
+            - id: sum-float
+              select: 'function#sum/param[type=int]'
+              do:
+                - attr: { type: float }
+
+            - id: no-iconv-in-static
+              select: 'method.static//iconv()'
+              message: 'iconv() w metodzie statycznej: {{self}}'
+              severity: warning
+        lib/sum.php: |
+          <?php
+          function sum(int $a, int $b) {
+              return $a + $b;
+          }
+    args:
+      - run
+      - rules/php.yaml
+      - --write
+    expect:
+      exit: 0
+      stdout: |
+        lib/sum.php
+      files:
+        lib/sum.php: |
+          <?php
+          function sum(float $a, float $b) {
+              return $a + $b;
+          }
+      unchanged:
+        - rules/php.yaml
+
+  - id: cli-run-report-only
+    spec: '03 §4.2, §6.5'
+    note: 'Same reguły raportujące: wyjście zawiera tylko wpisy raportu, nic nie jest zapisywane.'
+    workspace:
+      files:
+        octant.yaml: |
+          rules:
+            - id: static-iconv
+              select: 'method.static//iconv()'
+              message: 'iconv() w metodzie statycznej'
+        src/Encoder.php: |
+          <?php
+          class Encoder {
+              public static function ascii($s) {
+                  return iconv('UTF-8', 'ASCII', $s);
+              }
+              public function plain($s) {
+                  return iconv('UTF-8', 'UTF-8', $s);
+              }
+          }
+    args:
+      - run
+      - octant.yaml
+      - --write
+    expect:
+      exit: 0
+      stdout: |
+        src/Encoder.php:4: warning [static-iconv] iconv() w metodzie statycznej
+      unchanged:
+        - octant.yaml
+        - src/Encoder.php
+
+  - id: cli-run-report-file-node
+    spec: '03 §4.2, §6.5'
+    note: 'Wpis dla węzła file: ścieżka bez numeru linii.'
+    workspace:
+      files:
+        octant.yaml: |
+          rules:
+            - id: long
+              select: 'file[lines>7]'
+              message: 'długi plik'
+              severity: info
+        src/Encoder.php: |
+          <?php
+          class Encoder {
+              public static function ascii($s) {
+                  return iconv('UTF-8', 'ASCII', $s);
+              }
+              public function plain($s) {
+                  return iconv('UTF-8', 'UTF-8', $s);
+              }
+          }
+        a.php: |
+          <?php
+    args:
+      - run
+      - octant.yaml
+    expect:
+      exit: 0
+      stdout: |
+        src/Encoder.php: info [long] długi plik
+      unchanged:
+        - octant.yaml
+        - src/Encoder.php
+        - a.php
+
+  - id: cli-run-severity-error-exit-1
+    spec: '03 §4.2, §6.5'
+    note: Co najmniej jeden wpis raportu z severity error daje kod wyjścia 1; warning i info dają 0.
+    workspace:
+      files:
+        octant.yaml: |
+          rules:
+            - id: static-iconv
+              select: 'method.static//iconv()'
+              message: 'iconv() w metodzie statycznej'
+              severity: error
+        src/Encoder.php: |
+          <?php
+          class Encoder {
+              public static function ascii($s) {
+                  return iconv('UTF-8', 'ASCII', $s);
+              }
+              public function plain($s) {
+                  return iconv('UTF-8', 'UTF-8', $s);
+              }
+          }
+    args:
+      - run
+      - octant.yaml
+      - --diff
+    expect:
+      exit: 1
+      stdout: |
+        src/Encoder.php:4: error [static-iconv] iconv() w metodzie statycznej
+      unchanged:
+        - octant.yaml
+        - src/Encoder.php
+
+  - id: cli-run-severity-error-no-hits-exit-0
+    spec: '03 §4.2, §6.5'
+    workspace:
+      files:
+        octant.yaml: |
+          rules:
+            - id: no-interface
+              select: 'interface'
+              message: 'interfejs'
+              severity: error
+        src/Encoder.php: |
+          <?php
+          class Encoder {
+              public static function ascii($s) {
+                  return iconv('UTF-8', 'ASCII', $s);
+              }
+              public function plain($s) {
+                  return iconv('UTF-8', 'UTF-8', $s);
+              }
+          }
+    args:
+      - run
+      - octant.yaml
+      - --diff
+    expect:
+      exit: 0
+      stdout: ''
+      unchanged:
+        - octant.yaml
+        - src/Encoder.php
+
+  - id: cli-run-no-changes-no-reports
+    spec: 03 §6.5
+    note: 'Bez wpisów i bez zmian wyjście jest puste, kod 0.'
+    workspace:
+      files:
+        octant.yaml: |
+          rules:
+            - id: none
+              select: 'interface'
+              do:
+                - addFlag: final
+        src/Encoder.php: |
+          <?php
+          class Encoder {
+              public static function ascii($s) {
+                  return iconv('UTF-8', 'ASCII', $s);
+              }
+              public function plain($s) {
+                  return iconv('UTF-8', 'UTF-8', $s);
+              }
+          }
+    args:
+      - run
+      - octant.yaml
+      - --write
+    expect:
+      exit: 0
+      stdout: ''
+      unchanged:
+        - octant.yaml
+        - src/Encoder.php
+
+  - id: cli-run-dependent-rules
+    spec: '03 §4.3, §6.5'
+    workspace:
+      files:
+        octant.yaml: |
+          rules:
+            - id: rename
+              select: 'function#sum'
+              do:
+                - rename: total
+            - id: list
+              select: 'function'
+              message: 'funkcja {{name}}'
+        a.php: |
+          <?php
+          function sum(int $a, int $b) {
+              return $a + $b;
+          }
+    args:
+      - run
+      - octant.yaml
+      - --write
+    expect:
+      exit: 0
+      stdout: |
+        a.php:2: warning [list] funkcja total
+        a.php
+      files:
+        a.php: |
+          <?php
+          function total(int $a, int $b) {
+              return $a + $b;
+          }
+      unchanged:
+        - octant.yaml
+
+  # --- błędy -----------------------------------------------------------------------
+  - id: cli-run-missing-rules-file
+    spec: 03 §6.5
+    workspace:
+      files:
+        a.php: |
+          <?php
+          function sum(int $a, int $b) {
+              return $a + $b;
+          }
+    args:
+      - run
+      - octant.yaml
+      - --write
+    expect:
+      exit: 2
+      stdout: ''
+      stderr_contains:
+        - octant.yaml
+      unchanged:
+        - a.php
+
+  - id: cli-run-no-rules-file-argument
+    spec: 03 §6.5
+    workspace:
+      files:
+        a.php: |
+          <?php
+          function sum(int $a, int $b) {
+              return $a + $b;
+          }
+    args:
+      - run
+      - --write
+    expect:
+      exit: 2
+      stdout: ''
+      stderr_contains:
+        - usage
+
+  - id: cli-run-invalid-yaml
+    spec: '03 §4.2, §6.5'
+    note: 'Plik, który nie jest poprawnym YAML, to błąd bad-rules.'
+    workspace:
+      files:
+        octant.yaml: |
+          rules:
+            - id: [unclosed
+        a.php: |
+          <?php
+          function sum(int $a, int $b) {
+              return $a + $b;
+          }
+    args:
+      - run
+      - octant.yaml
+      - --write
+    expect:
+      exit: 2
+      stdout: ''
+      stderr_contains:
+        - bad-rules
+      unchanged:
+        - a.php
+
+  - id: cli-run-bad-rules
+    spec: '03 §4.2, §6.5'
+    workspace:
+      files:
+        octant.yaml: |
+          rules:
+            - id: r
+              select: 'param#a'
+              do:
+                - retype: float
+        a.php: |
+          <?php
+          function sum(int $a, int $b) {
+              return $a + $b;
+          }
+    args:
+      - run
+      - octant.yaml
+      - --write
+    expect:
+      exit: 2
+      stdout: ''
+      stderr_contains:
+        - bad-rules
+      unchanged:
+        - octant.yaml
+        - a.php
+
+  - id: cli-run-bad-selector
+    spec: '03 §4.2, §6.5, 02 §8'
+    workspace:
+      files:
+        octant.yaml: |
+          rules:
+            - id: r
+              select: 'parm'
+              message: 'x'
+        a.php: |
+          <?php
+          function sum(int $a, int $b) {
+              return $a + $b;
+          }
+    args:
+      - run
+      - octant.yaml
+      - --write
+    expect:
+      exit: 2
+      stdout: ''
+      stderr_contains:
+        - unknown-kind
+      unchanged:
+        - octant.yaml
+        - a.php
+
+  - id: cli-run-error-in-second-rule-writes-nothing
+    spec: '03 §5.4, §6.5'
+    note: 'Błąd wykonania reguły: kod 2, puste standardowe wyjście, żaden plik nie jest zapisany — także zmiany reguł wcześniejszych.'
+    workspace:
+      files:
+        octant.yaml: |
+          rules:
+            - id: ok
+              select: 'param#a'
+              do:
+                - attr: { type: float }
+            - id: bad
+              select: 'return'
+              do:
+                - rename: x
+        a.php: |
+          <?php
+          function sum(int $a, int $b) {
+              return $a + $b;
+          }
+    args:
+      - run
+      - octant.yaml
+      - --write
+    expect:
+      exit: 2
+      stdout: ''
+      stderr_contains:
+        - not-applicable
+      unchanged:
+        - octant.yaml
+        - a.php
+
+  - id: cli-run-root-without-write
+    spec: 03 §6.5
+    note: --root ma sens tylko z --write.
+    workspace:
+      files:
+        octant.yaml: |
+          rules:
+            - id: sum-float
+              select: 'function#sum/param[type=int]'
+              do:
+                - attr: { type: float }
+
+            - id: no-iconv-in-static
+              select: 'method.static//iconv()'
+              message: 'iconv() w metodzie statycznej: {{self}}'
+              severity: warning
+        lib/sum.php: |
+          <?php
+          function sum(int $a, int $b) {
+              return $a + $b;
+          }
+        src/Encoder.php: |
+          <?php
+          class Encoder {
+              public static function ascii($s) {
+                  return iconv('UTF-8', 'ASCII', $s);
+              }
+              public function plain($s) {
+                  return iconv('UTF-8', 'UTF-8', $s);
+              }
+          }
+    args:
+      - run
+      - octant.yaml
+      - --diff
+      - --root=out
+    expect:
+      exit: 2
+      stdout: ''
+      stderr_contains:
+        - --root
+      unchanged:
+        - lib/sum.php
+      absent:
+        - out/lib/sum.php
+
+  # --- reguły wspólne poleceń (dokument 03, rozdział 6.5) ------------------------------
+  - id: cli-run-write-with-severity-error
+    spec: '03 §4.2, §6.5'
+    note: 'run --write zapisuje pliki także wtedy, gdy raport ma wpis severity error i kod wyjścia wynosi 1 (reguła 7). Wpisy raportu stoją przed ścieżkami zapisanych plików.'
+    workspace:
+      files:
+        octant.yaml: |
+          rules:
+            - id: sum-float
+              select: 'function#sum/param[type=int]'
+              do:
+                - attr: { type: float }
+            - id: static-iconv
+              select: 'method.static//iconv()'
+              message: 'iconv() w metodzie statycznej'
+              severity: error
+        lib/sum.php: |
+          <?php
+          function sum(int $a, int $b) {
+              return $a + $b;
+          }
+        src/Encoder.php: |
+          <?php
+          class Encoder {
+              public static function ascii($s) {
+                  return iconv('UTF-8', 'ASCII', $s);
+              }
+              public function plain($s) {
+                  return iconv('UTF-8', 'UTF-8', $s);
+              }
+          }
+    args:
+      - run
+      - octant.yaml
+      - --write
+    expect:
+      exit: 1
+      stdout: |
+        src/Encoder.php:4: error [static-iconv] iconv() w metodzie statycznej
+        lib/sum.php
+      files:
+        lib/sum.php: |
+          <?php
+          function sum(float $a, float $b) {
+              return $a + $b;
+          }
+      unchanged:
+        - octant.yaml
+        - src/Encoder.php
+
+  - id: cli-run-report-line-from-rule-snapshot
+    spec: '03 §4.2, §6.5'
+    note: 'Numer linii wpisu pochodzi z migawki, na której wykonała się reguła (dokument 03, rozdział 4.2, wykonanie, punkt 3): ta sama instrukcja return ma linię 3 przed regułą audit i linię 4 po niej.'
+    workspace:
+      files:
+        octant.yaml: |
+          rules:
+            - id: before
+              select: 'function#f//return'
+              message: 'return'
+            - id: audit
+              select: 'function#f'
+              do:
+                - prepend: 'audit();'
+            - id: after
+              select: 'function#f//return'
+              message: 'return'
+        a.php: |
+          <?php
+          function f() {
+              return 1;
+          }
+    args:
+      - run
+      - octant.yaml
+      - --diff
+    expect:
+      exit: 0
+      stdout: |
+        a.php:3: warning [before] return
+        a.php:4: warning [after] return
+        --- a/a.php
+        +++ b/a.php
+        @@ -1,4 +1,5 @@
+         <?php
+         function f() {
+        +    audit();
+             return 1;
+         }
+      unchanged:
+        - octant.yaml
+        - a.php
+
+  - id: cli-run-root-without-diff-and-write
+    spec: 03 §6.5
+    note: '--root bez --write jest błędem także wtedy, gdy nie podano --diff (reguła 5).'
+    workspace:
+      files:
+        octant.yaml: |
+          rules:
+            - id: sum-float
+              select: 'function#sum/param[type=int]'
+              do:
+                - attr: { type: float }
+        lib/sum.php: |
+          <?php
+          function sum(int $a, int $b) {
+              return $a + $b;
+          }
+    args:
+      - run
+      - octant.yaml
+      - --root=out
+    expect:
+      exit: 2
+      stdout: ''
+      stderr_contains:
+        - usage
+        - --root
+      unchanged:
+        - lib/sum.php
+      absent:
+        - out/lib/sum.php
+
+  - id: cli-run-attr-number-is-bad-rules
+    spec: '03 §4.2, §6.5'
+    note: 'Wartość atrybutu zapisana w pliku reguł jako liczba YAML jest błędem bad-rules (dokument 03, rozdział 4.2, budowa, punkt 4).'
+    workspace:
+      files:
+        octant.yaml: |
+          rules:
+            - id: zero
+              select: 'function#sum/param#a'
+              do:
+                - attr: { default: 0.0 }
+        lib/sum.php: |
+          <?php
+          function sum(float $a, int $b) {
+              return $a + $b;
+          }
+    args:
+      - run
+      - octant.yaml
+      - --write
+    expect:
+      exit: 2
+      stdout: ''
+      stderr_contains:
+        - bad-rules
+      unchanged:
+        - lib/sum.php
+
+  - id: cli-run-duplicate-key-is-bad-rules
+    spec: '03 §4.2, §6.5'
+    note: 'Plik reguł jest dokumentem YAML 1.2; powtórzony klucz mapy jest niepoprawnym YAML, czyli błędem bad-rules.'
+    workspace:
+      files:
+        octant.yaml: |
+          rules:
+            - id: twice
+              select: 'function#sum'
+              select: 'function#other'
+              message: 'funkcja'
+        lib/sum.php: |
+          <?php
+          function sum(float $a, int $b) {
+              return $a + $b;
+          }
+    args:
+      - run
+      - octant.yaml
+    expect:
+      exit: 2
+      stdout: ''
+      stderr_contains:
+        - bad-rules
+      unchanged:
+        - lib/sum.php

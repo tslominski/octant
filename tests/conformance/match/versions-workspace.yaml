@@ -1,0 +1,59 @@
+# Nadpisanie wersji na cały obszar roboczy (03 §6.3, punkt 2) wobec manifestów composer.json (punkt 4).
+# Te same pliki co w versions.yaml; nadpisanie na glob (punkt 1) ma pierwszeństwo przed nadpisaniem
+# na obszar roboczy.
+suite: match
+workspace:
+  root: versions
+  languages: {php: '8.2'}
+  overrides: [{paths: 'forced/**', php: '8.0'}]
+cases:
+  - id: verws-workspace-override-beats-manifest
+    spec: '03 §6.3'
+    selector: 'file[lang-version=8.2]'
+    note: 'Nadpisanie na obszar roboczy stoi przed manifestem: pliki z manifestami 7.4, 8.0.2, 8.1 i 8.3 mają wersję 8.2.'
+    hits:
+      - {file: legacy/enum.php, kind: file}
+      - {file: packages/old/src/Old.php, kind: file}
+      - {file: packages/tool/src/Tool.php, kind: file}
+      - {file: src/Money.php, kind: file}
+      - {file: src/Status.php, kind: file}
+
+  - id: verws-glob-override-beats-workspace
+    spec: '03 §6.3'
+    selector: 'file:lang(php<8.2)'
+    equivalent: ['file[lang-version=8.0]', 'file:lang(php!=8.2)']
+    hits:
+      - {file: forced/Plain.php, kind: file}
+
+  - id: verws-lang-eq
+    spec: '02 §2.7'
+    selector: 'file:lang(php=8.2)'
+    equivalent: ['file:lang(php>=8.2):lang(php<=8.2)']
+    hits:
+      - {file: legacy/enum.php, kind: file}
+      - {file: packages/old/src/Old.php, kind: file}
+      - {file: packages/tool/src/Tool.php, kind: file}
+      - {file: src/Money.php, kind: file}
+      - {file: src/Status.php, kind: file}
+
+  - id: verws-readonly-class-flag-available
+    spec: '02 §2.7'
+    selector: 'class.readonly'
+    hits:
+      - {file: packages/tool/src/Tool.php, line: 3, kind: class, name: Tool, head: 'final readonly class Tool'}
+
+  - id: verws-enum-strict-ok
+    spec: '02 §2.7, §8'
+    context: 'dir:not(#forced)'
+    selector: 'enum'
+    strict: true
+    note: 'Kontekst nie zawiera pliku forced/Plain.php (8.0); pozostałe pliki PHP mają wersję 8.2.'
+    hits:
+      - {file: src/Status.php, line: 3, kind: enum, name: Status, head: 'enum Status: string'}
+
+  - id: verws-enum-strict-error
+    spec: '02 §2.7, §8'
+    selector: 'enum'
+    strict: true
+    note: 'Kontekst zawiera forced/Plain.php w wersji 8.0.'
+    error: {code: kind-not-in-version}

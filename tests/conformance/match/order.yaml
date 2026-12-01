@@ -1,0 +1,65 @@
+# Kolejność dokumentu dla ścieżek (02 §3.8) i atrybut lines pliku (02 §2.6).
+suite: match
+workspace:
+  languages: {php: '8.2'}
+  files:
+    'a-b.php': "<?php\n"
+    'a.php': "<?php\n"
+    'a/b.php': "<?php\n"
+    'empty.txt': ""
+    'noeol.txt': "x\ny"
+    'only-eol.txt': "\n"
+cases:
+  - id: order-path-segments
+    spec: '02 §3.8'
+    selector: 'file[ext=php]'
+    note: 'Porównanie segment po segmencie: katalog a z zawartością stoi przed a-b.php i a.php. Porównanie całych ścieżek bajt po bajcie dałoby a-b.php, a.php, a/b.php.'
+    hits:
+      - {file: 'a/b.php', kind: file}
+      - {file: 'a-b.php', kind: file}
+      - {file: 'a.php', kind: file}
+
+  - id: order-dir-before-content-and-siblings
+    spec: '02 §3.8'
+    selector: 'dir, file[ext=php]'
+    hits:
+      - {dir: 'a', kind: dir, via: 0}
+      - {file: 'a/b.php', kind: file, via: 1}
+      - {file: 'a-b.php', kind: file, via: 1}
+      - {file: 'a.php', kind: file, via: 1}
+
+  - id: lines-empty-file
+    spec: '02 §2.6'
+    selector: 'file[lines=0]'
+    hits:
+      - {file: 'empty.txt', kind: file}
+
+  - id: lines-without-final-eol
+    spec: '02 §2.6'
+    selector: 'file[lines=2]'
+    note: 'noeol.txt: jeden znak końca linii i treść po nim.'
+    hits:
+      - {file: 'noeol.txt', kind: file}
+
+  - id: lines-only-eol
+    spec: '02 §2.6'
+    selector: 'file[lines=1]'
+    note: 'a.php, a-b.php, a/b.php i only-eol.txt mają po jednym znaku końca linii bez treści po nim.'
+    hits:
+      - {file: 'a/b.php', kind: file}
+      - {file: 'a-b.php', kind: file}
+      - {file: 'a.php', kind: file}
+      - {file: 'only-eol.txt', kind: file}
+
+  - id: lines-line-nodes-of-file-without-final-eol
+    spec: '02 §2.4'
+    selector: '"noeol.txt"/line'
+    hits:
+      - {file: 'noeol.txt', line: 1, kind: line, text: 'x'}
+      - {file: 'noeol.txt', line: 2, kind: line, text: 'y'}
+
+  - id: lines-line-nodes-of-empty-file
+    spec: '02 §2.4, §2.6'
+    selector: '"empty.txt"/line'
+    note: 'Plik pusty ma 0 linii, więc nie ma węzłów line.'
+    hits: []

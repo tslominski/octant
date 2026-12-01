@@ -1,0 +1,265 @@
+suite: equivalence
+cases:
+  # --- równe ------------------------------------------------------------------
+  - id: eq-qualifier-order-name-flag
+    spec: '02 §3.2'
+    selectors: ['method.static#create', 'method#create.static']
+
+  - id: eq-qualifier-order-all
+    spec: '02 §3.2'
+    selectors:
+      - 'method.static#create[visibility=public]@body:not(.final)'
+      - 'method:not(.final)@body[visibility=public]#create.static'
+
+  - id: eq-attr-order
+    spec: '02 §3.2'
+    selectors: ['file[ext=php][lines>10]', 'file[lines>10][ext=php]']
+
+  - id: eq-pseudo-order
+    spec: '02 §3.2'
+    selectors: ['class:not(.final):has(/method)', 'class:has(/method):not(.final)']
+
+  - id: eq-flag-order
+    spec: '02 §3.2'
+    selectors: ['method.public.static', 'method.static.public']
+
+  - id: eq-sugar-call
+    spec: '02 §3.7, 03 §8.1'
+    selectors: ['iconv()', 'call.function#iconv']
+
+  - id: eq-sugar-call-glob-quoted
+    spec: '02 §3.7'
+    selectors: ['str_*()', '"str_*"()', 'call.function#str_*']
+
+  - id: eq-sugar-call-with-qualifiers
+    spec: '02 §3.7'
+    selectors: ['"mb_*"()[args=3]', 'call[args=3].function#mb_*']
+
+  - id: eq-sugar-variable
+    spec: '02 §3.7, 03 §8.1'
+    selectors: ['$x', 'variable#x']
+
+  - id: eq-sugar-variable-with-role
+    spec: '02 §3.7'
+    selectors: ['$this@receiver', 'variable@receiver#this']
+
+  - id: eq-sugar-path
+    spec: '02 §3.7, 03 §8.1'
+    selectors: ['"src/**/*.php"', 'file:path("src/**/*.php")']
+
+  - id: eq-sugar-path-in-chain
+    spec: '02 §3.7'
+    selectors: ['"src/Foo.php"//statement', 'file:path("src/Foo.php")//statement']
+
+  - id: eq-first-nth
+    spec: '02 §3.6'
+    selectors: ['param:first', 'param:nth(1)']
+
+  - id: eq-calls-has
+    spec: '02 §3.6, 03 §8.1'
+    selectors: ['method:calls(iconv)', 'method:has(/call#iconv)']
+
+  - id: eq-has-default-combinator
+    spec: '02 §3.6'
+    selectors: ['class:has(method)', 'class:has(//method)']
+
+  - id: eq-leading-combinator-default
+    spec: '02 §3.5, §5'
+    selectors: ['class.final', '//class.final']
+
+  - id: eq-star-kind-optional
+    spec: '02 §3.2'
+    selectors: ['*.final', '.final']
+
+  - id: eq-star-kind-optional-in-chain
+    spec: '02 §3.2'
+    selectors: ['method>*@body', 'method>@body']
+
+  - id: eq-whitespace-around-combinators
+    spec: '02 §3.1'
+    selectors: ['class/method//call', 'class / method // call', "class\n  /\tmethod\n  // call"]
+
+  - id: eq-whitespace-around-siblings
+    spec: '02 §3.1'
+    selectors: ['return+statement', 'return + statement']
+
+  - id: eq-whitespace-in-list
+    spec: '02 §3.1, §3.8'
+    selectors: ['interface,trait', 'interface , trait', "interface,\ntrait"]
+
+  - id: eq-whitespace-in-pseudo-arguments
+    spec: '02 §3.1, §4'
+    note: 'Biały znak jest dozwolony po ( i przed ) oraz wokół przecinka między argumentami.'
+    selectors: [':is(class,trait)', ':is( class , trait )']
+
+  - id: eq-glob-quotes
+    spec: '02 §3.3'
+    selectors: ['method#create', 'method#"create"', 'method#''create''']
+
+  - id: eq-string-quotes-in-attr
+    spec: '02 §3.3'
+    selectors: ['comment[text*="TODO"]', 'comment[text*=''TODO'']']
+
+  - id: eq-regex-quotes
+    spec: '02 §3.3'
+    selectors: ['class#r"dto$"', 'class#r''dto$''']
+
+  - id: eq-regex-flag-order
+    spec: '02 §3.3'
+    selectors: ['class#r"dto$"ix', 'class#r"dto$"xi']
+
+  - id: eq-pattern-argument-quotes
+    spec: '02 §3.6'
+    selectors: ['class:extends(Model)', 'class:extends("Model")']
+
+  # --- różne ------------------------------------------------------------------
+  - id: ne-slash-vs-double-slash
+    spec: '02 §3.5'
+    equal: false
+    selectors: ['class/method', 'class//method']
+
+  - id: ne-child-vs-slash
+    spec: '02 §3.5'
+    equal: false
+    selectors: ['class>method', 'class/method']
+
+  - id: ne-next-vs-following
+    spec: '02 §3.5'
+    equal: false
+    selectors: ['return + statement', 'return ~ statement']
+
+  - id: ne-leading-slash-vs-default
+    spec: '02 §3.5'
+    equal: false
+    selectors: ['/file', 'file']
+
+  - id: ne-has-slash-vs-default
+    spec: '02 §3.6'
+    equal: false
+    selectors: ['class:has(method)', 'class:has(/method)']
+
+  - id: ne-sugar-call-adds-function-flag
+    spec: '02 §3.7'
+    equal: false
+    selectors: ['iconv()', 'call#iconv']
+
+  - id: ne-attr-eq-vs-list-contains
+    spec: '02 §3.4'
+    equal: false
+    selectors: ['param[type=int]', 'param[type~=int]']
+
+  - id: ne-raw-r-vs-regex
+    spec: '02 §4 reguła 4'
+    equal: false
+    selectors: ['method[name=render]', 'method[name=r"ender"]']
+
+  - id: ne-regex-flag
+    spec: '02 §3.3'
+    equal: false
+    selectors: ['class#r"dto$"i', 'class#r"dto$"']
+
+  - id: ne-name-vs-path
+    spec: '02 §3.7'
+    equal: false
+    selectors: ['file#"src/*.php"', '"src/*.php"']
+
+  - id: ne-nth-first-vs-last
+    spec: '02 §3.6'
+    equal: false
+    selectors: ['param:first', 'param:last']
+
+  - id: ne-step-order
+    spec: '02 §3.1'
+    equal: false
+    selectors: ['class/method', 'method/class']
+
+  - id: ne-role-vs-kind-step
+    spec: '02 §3.2'
+    equal: false
+    selectors: ['if>assign@cond', 'if>@cond//assign']
+
+  # --- uzupełnienia -----------------------------------------------------------
+  - id: eq-glob-double-star-quotes
+    spec: '02 §3.3'
+    note: 'Znak ** znaczy to samo w cudzysłowie i bez.'
+    selectors: ['class#App\**', 'class#"App\**"']
+
+  - id: eq-contains-quotes
+    spec: '02 §3.6'
+    selectors: ['comment:contains(TODO)', 'comment:contains("TODO")']
+
+  - id: eq-path-quotes-and-sugar
+    spec: '02 §3.6, §3.7'
+    selectors: ['file:path(vendor/**)', 'file:path("vendor/**")', '"vendor/**"']
+
+  - id: eq-flag-repeated
+    spec: '02 §3.2'
+    note: 'Koniunkcja jest idempotentna: powtórzony kwalifikator nie zmienia drzewa.'
+    selectors: ['method.static.static', 'method.static']
+
+  - id: eq-name-repeated
+    spec: '02 §3.2'
+    selectors: ['class#a#a', 'class#a']
+
+  - id: eq-attr-repeated
+    spec: '02 §3.2'
+    selectors: ['method[lines>50][lines>50]', 'method[lines>50]']
+
+  - id: eq-pseudo-repeated
+    spec: '02 §3.2'
+    selectors: ['class:not(.final):not(.final)', 'class:not(.final)']
+
+  - id: eq-regex-flag-repeated
+    spec: '02 §4 reguła 4'
+    selectors: ['class#r"x"ii', 'class#r"x"i']
+
+  - id: ne-ext-attr-vs-name-glob
+    spec: '03 §3.2, §3.3'
+    equal: false
+    selectors: ['file[ext=php]', 'file#"*.php"']
+
+  - id: ne-attr-raw-vs-quoted
+    spec: '02 §3.4'
+    equal: false
+    note: 'Drzewo zachowuje różnicę między wartością bez cudzysłowu i w cudzysłowie; typowanie należy do walidacji.'
+    selectors: ['method[lines>50]', 'method[lines>"50"]']
+
+  - id: ne-two-names-vs-one
+    spec: '02 §3.2'
+    equal: false
+    selectors: ['method#get*#*Id', 'method#get*Id']
+
+  - id: eq-as-quotes
+    spec: '02 §3.6'
+    note: 'Argument :as jest napisem; zapis bez cudzysłowu jest czytany dosłownie.'
+    selectors: ['class:as(c)', 'class:as("c")']
+
+  - id: eq-name-leading-separator
+    spec: '02 §3.3'
+    equal: false
+    note: 'Drzewo zachowuje separator początkowy; pomija go dopiero dopasowanie (match/names.yaml).'
+    selectors: ['class#\App\Models\User', 'class#App\Models\User']
+
+  # --- sekwencja \\ (02 §3.3) --------------------------------------------------------
+  - id: eq-escape-double-and-single-backslash-in-string
+    spec: '02 §3.3'
+    selectors: ['namespace#"App\\Domain\\"', 'namespace#"App\Domain\"']
+
+  - id: eq-escape-double-and-single-backslash-in-bare-glob
+    spec: '02 §3.3'
+    selectors: ['class#App\\Models\\User', 'class#App\Models\User', 'class#"App\\Models\\User"']
+
+  - id: eq-escape-attr-value
+    spec: '02 §3.3'
+    selectors: ['import[fqn^="App\\Infrastructure\\"]', 'import[fqn^="App\Infrastructure\"]']
+
+  - id: eq-escape-four-backslashes-differ-from-two
+    spec: '02 §3.3'
+    equal: false
+    selectors: ['class#"a\\\\b"', 'class#"a\\b"']
+
+  - id: eq-escape-regex-is-verbatim
+    spec: '02 §3.3'
+    equal: false
+    note: 'W wyrażeniu regularnym \\ i \ są różnymi treściami.'
+    selectors: ['class#r"a\\d"', 'class#r"a\d"']

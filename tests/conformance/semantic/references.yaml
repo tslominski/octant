@@ -1,0 +1,2913 @@
+suite: semantic
+# Odwołania do symboli: :referenced, :unused, atrybut refs — dokument 03, rozdział 7.1.
+# Pole attrs.refs podaje dokładną liczbę odwołań rozstrzygniętych i możliwych do deklaracji.
+cases:
+  # --- class-like: odwołania rozstrzygnięte, po jednym wierszu tabeli z 7.1 ----------
+  - id: ref-class-new
+    spec: '03 §7.1'
+    workspace:
+      files:
+        src/Target.php: |
+          <?php
+          namespace App;
+
+          class Target
+          {
+              public const LIMIT = 10;
+
+              public static int $count = 0;
+
+              public static function make(): self
+              {
+                  return new self();
+              }
+          }
+        src/use.php: |
+          <?php
+          namespace App;
+
+          $target = new Target();
+    selector: 'class#Target[refs=1]'
+    hits:
+      - {file: 'src/Target.php', line: 4, kind: class, name: 'Target', head: 'class Target', attrs: {refs: 1}}
+
+  - id: ref-class-static-call
+    spec: '03 §7.1'
+    workspace:
+      files:
+        src/Target.php: |
+          <?php
+          namespace App;
+
+          class Target
+          {
+              public const LIMIT = 10;
+
+              public static int $count = 0;
+
+              public static function make(): self
+              {
+                  return new self();
+              }
+          }
+        src/use.php: |
+          <?php
+          namespace App;
+
+          $target = Target::make();
+    selector: 'class#Target[refs=1]'
+    hits:
+      - {file: 'src/Target.php', line: 4, kind: class, name: 'Target', head: 'class Target', attrs: {refs: 1}}
+
+  - id: ref-class-static-constant
+    spec: '03 §7.1'
+    workspace:
+      files:
+        src/Target.php: |
+          <?php
+          namespace App;
+
+          class Target
+          {
+              public const LIMIT = 10;
+
+              public static int $count = 0;
+
+              public static function make(): self
+              {
+                  return new self();
+              }
+          }
+        src/use.php: |
+          <?php
+          namespace App;
+
+          echo Target::LIMIT;
+    selector: 'class#Target[refs=1]'
+    hits:
+      - {file: 'src/Target.php', line: 4, kind: class, name: 'Target', head: 'class Target', attrs: {refs: 1}}
+
+  - id: ref-class-static-property
+    spec: '03 §7.1'
+    workspace:
+      files:
+        src/Target.php: |
+          <?php
+          namespace App;
+
+          class Target
+          {
+              public const LIMIT = 10;
+
+              public static int $count = 0;
+
+              public static function make(): self
+              {
+                  return new self();
+              }
+          }
+        src/use.php: |
+          <?php
+          namespace App;
+
+          Target::$count++;
+    selector: 'class#Target[refs=1]'
+    hits:
+      - {file: 'src/Target.php', line: 4, kind: class, name: 'Target', head: 'class Target', attrs: {refs: 1}}
+
+  - id: ref-class-parameter-type
+    spec: '03 §7.1'
+    workspace:
+      files:
+        src/Target.php: |
+          <?php
+          namespace App;
+
+          class Target
+          {
+              public const LIMIT = 10;
+
+              public static int $count = 0;
+
+              public static function make(): self
+              {
+                  return new self();
+              }
+          }
+        src/use.php: |
+          <?php
+          namespace App;
+
+          function consume(Target $target): void
+          {
+          }
+    selector: 'class#Target[refs=1]'
+    hits:
+      - {file: 'src/Target.php', line: 4, kind: class, name: 'Target', head: 'class Target', attrs: {refs: 1}}
+
+  - id: ref-class-nullable-and-union-type
+    spec: '03 §7.1'
+    note: 'Każde wystąpienie nazwy w typie złożonym jest osobnym odwołaniem.'
+    workspace:
+      files:
+        src/Target.php: |
+          <?php
+          namespace App;
+
+          class Target
+          {
+              public const LIMIT = 10;
+
+              public static int $count = 0;
+
+              public static function make(): self
+              {
+                  return new self();
+              }
+          }
+        src/use.php: |
+          <?php
+          namespace App;
+
+          function consume(?Target $first, Target|int $second): void
+          {
+          }
+    selector: 'class#Target[refs=2]'
+    hits:
+      - {file: 'src/Target.php', line: 4, kind: class, name: 'Target', head: 'class Target', attrs: {refs: 2}}
+
+  - id: ref-class-property-type
+    spec: '03 §7.1'
+    workspace:
+      files:
+        src/Target.php: |
+          <?php
+          namespace App;
+
+          class Target
+          {
+              public const LIMIT = 10;
+
+              public static int $count = 0;
+
+              public static function make(): self
+              {
+                  return new self();
+              }
+          }
+        src/use.php: |
+          <?php
+          namespace App;
+
+          class Holder
+          {
+              private ?Target $target = null;
+          }
+    selector: 'class#Target[refs=1]'
+    hits:
+      - {file: 'src/Target.php', line: 4, kind: class, name: 'Target', head: 'class Target', attrs: {refs: 1}}
+
+  - id: ref-class-return-type
+    spec: '03 §7.1'
+    workspace:
+      files:
+        src/Target.php: |
+          <?php
+          namespace App;
+
+          class Target
+          {
+              public const LIMIT = 10;
+
+              public static int $count = 0;
+
+              public static function make(): self
+              {
+                  return new self();
+              }
+          }
+        src/use.php: |
+          <?php
+          namespace App;
+
+          function produce(): ?Target
+          {
+              return null;
+          }
+    selector: 'class#Target[refs=1]'
+    hits:
+      - {file: 'src/Target.php', line: 4, kind: class, name: 'Target', head: 'class Target', attrs: {refs: 1}}
+
+  - id: ref-class-closure-types
+    spec: '03 §7.1'
+    workspace:
+      files:
+        src/Target.php: |
+          <?php
+          namespace App;
+
+          class Target
+          {
+              public const LIMIT = 10;
+
+              public static int $count = 0;
+
+              public static function make(): self
+              {
+                  return new self();
+              }
+          }
+        src/use.php: |
+          <?php
+          namespace App;
+
+          $same = fn (Target $target): Target => $target;
+    selector: 'class#Target[refs=2]'
+    hits:
+      - {file: 'src/Target.php', line: 4, kind: class, name: 'Target', head: 'class Target', attrs: {refs: 2}}
+
+  - id: ref-class-extends
+    spec: '03 §7.1'
+    workspace:
+      files:
+        src/Target.php: |
+          <?php
+          namespace App;
+
+          class Target
+          {
+              public const LIMIT = 10;
+
+              public static int $count = 0;
+
+              public static function make(): self
+              {
+                  return new self();
+              }
+          }
+        src/use.php: |
+          <?php
+          namespace App;
+
+          class Special extends Target
+          {
+          }
+    selector: 'class#Target[refs=1]'
+    hits:
+      - {file: 'src/Target.php', line: 4, kind: class, name: 'Target', head: 'class Target', attrs: {refs: 1}}
+
+  - id: ref-class-instanceof
+    spec: '03 §7.1'
+    workspace:
+      files:
+        src/Target.php: |
+          <?php
+          namespace App;
+
+          class Target
+          {
+              public const LIMIT = 10;
+
+              public static int $count = 0;
+
+              public static function make(): self
+              {
+                  return new self();
+              }
+          }
+        src/use.php: |
+          <?php
+          namespace App;
+
+          function isTarget(object $value): bool
+          {
+              return $value instanceof Target;
+          }
+    selector: 'class#Target[refs=1]'
+    hits:
+      - {file: 'src/Target.php', line: 4, kind: class, name: 'Target', head: 'class Target', attrs: {refs: 1}}
+
+  - id: ref-class-class-constant
+    spec: '03 §7.1'
+    workspace:
+      files:
+        src/Target.php: |
+          <?php
+          namespace App;
+
+          class Target
+          {
+              public const LIMIT = 10;
+
+              public static int $count = 0;
+
+              public static function make(): self
+              {
+                  return new self();
+              }
+          }
+        src/use.php: |
+          <?php
+          namespace App;
+
+          echo Target::class;
+    selector: 'class#Target[refs=1]'
+    hits:
+      - {file: 'src/Target.php', line: 4, kind: class, name: 'Target', head: 'class Target', attrs: {refs: 1}}
+
+  - id: ref-class-fully-qualified-name
+    spec: '03 §7.1'
+    workspace:
+      files:
+        src/Target.php: |
+          <?php
+          namespace App;
+
+          class Target
+          {
+              public const LIMIT = 10;
+
+              public static int $count = 0;
+
+              public static function make(): self
+              {
+                  return new self();
+              }
+          }
+        src/use.php: |
+          <?php
+          namespace Other;
+
+          $target = new \App\Target();
+    selector: 'class#Target[refs=1]'
+    hits:
+      - {file: 'src/Target.php', line: 4, kind: class, name: 'Target', head: 'class Target', attrs: {refs: 1}}
+
+  - id: ref-class-import-alias
+    spec: '03 §7.1'
+    note: 'Odwołanie zapisane aliasem importu; deklaracja use nie jest odwołaniem.'
+    workspace:
+      files:
+        src/Target.php: |
+          <?php
+          namespace App;
+
+          class Target
+          {
+              public const LIMIT = 10;
+
+              public static int $count = 0;
+
+              public static function make(): self
+              {
+                  return new self();
+              }
+          }
+        src/use.php: |
+          <?php
+          namespace Other;
+
+          use App\Target as T;
+
+          $target = new T();
+    selector: 'class#Target[refs=1]'
+    hits:
+      - {file: 'src/Target.php', line: 4, kind: class, name: 'Target', head: 'class Target', attrs: {refs: 1}}
+
+  - id: ref-class-several-on-one-line
+    spec: '03 §7.1'
+    workspace:
+      files:
+        src/Target.php: |
+          <?php
+          namespace App;
+
+          class Target
+          {
+              public const LIMIT = 10;
+
+              public static int $count = 0;
+
+              public static function make(): self
+              {
+                  return new self();
+              }
+          }
+        src/use.php: |
+          <?php
+          namespace App;
+
+          $all = [new Target(), new Target(), Target::class];
+    selector: 'class#Target[refs=3]'
+    hits:
+      - {file: 'src/Target.php', line: 4, kind: class, name: 'Target', head: 'class Target', attrs: {refs: 3}}
+
+  - id: ref-class-implements
+    spec: '03 §7.1'
+    note: 'implements klasy, extends interfejsu i implements wyliczenia.'
+    workspace:
+      files:
+        src/marker.php: |
+          <?php
+          interface Marker
+          {
+          }
+
+          class Marked implements Marker
+          {
+          }
+
+          interface Wide extends Marker
+          {
+          }
+
+          enum Flag implements Marker
+          {
+              case On;
+          }
+    selector: 'interface#Marker[refs=3]'
+    hits:
+      - {file: 'src/marker.php', line: 2, kind: interface, name: 'Marker', head: 'interface Marker', attrs: {refs: 3}}
+
+  - id: ref-class-trait-use
+    spec: '03 §7.1'
+    workspace:
+      files:
+        src/log.php: |
+          <?php
+          trait Loggable
+          {
+          }
+
+          trait Unused
+          {
+          }
+
+          class Job
+          {
+              use Loggable;
+          }
+    selector: 'trait[refs=1]'
+    hits:
+      - {file: 'src/log.php', line: 2, kind: trait, name: 'Loggable', head: 'trait Loggable', attrs: {refs: 1}}
+
+  - id: ref-class-catch
+    spec: '03 §7.1'
+    workspace:
+      files:
+        src/failure.php: |
+          <?php
+          class Failure extends \Exception
+          {
+          }
+
+          function guarded(callable $run): void
+          {
+              try {
+                  $run();
+              } catch (Failure | \LogicException $error) {
+              }
+          }
+    selector: 'class#Failure[refs=1]'
+    hits:
+      - {file: 'src/failure.php', line: 2, kind: class, name: 'Failure', head: 'class Failure extends \Exception', attrs: {refs: 1}}
+
+  - id: ref-class-attribute
+    spec: '03 §7.1'
+    workspace:
+      files:
+        src/route.php: |
+          <?php
+          #[\Attribute]
+          class Route
+          {
+          }
+
+          #[Route]
+          function page(): void
+          {
+          }
+    selector: 'class#Route[refs=1]'
+    hits:
+      - {file: 'src/route.php', line: 2, kind: class, name: 'Route', head: '#[\Attribute]', attrs: {refs: 1}}
+
+  # --- class-like: co nie jest odwołaniem ---------------------------------------------
+  - id: ref-class-import-is-not-a-reference
+    spec: '03 §7.1'
+    note: 'Deklaracja use nie jest odwołaniem. Słowa self w klasie Target też nie są odwołaniami do niej.'
+    workspace:
+      files:
+        src/Target.php: |
+          <?php
+          namespace App;
+
+          class Target
+          {
+              public const LIMIT = 10;
+
+              public static int $count = 0;
+
+              public static function make(): self
+              {
+                  return new self();
+              }
+          }
+        src/use.php: |
+          <?php
+          namespace Other;
+
+          use App\Target;
+    selector: 'class#Target:unused'
+    hits:
+      - {file: 'src/Target.php', line: 4, kind: class, name: 'Target', head: 'class Target', attrs: {refs: 0}}
+
+  - id: ref-class-parent-keyword-is-not-a-reference
+    spec: '03 §7.1'
+    note: 'Jedynym odwołaniem jest extends; parent:: nie jest odwołaniem do klasy.'
+    workspace:
+      files:
+        src/Target.php: |
+          <?php
+          namespace App;
+
+          class Target
+          {
+              public const LIMIT = 10;
+
+              public static int $count = 0;
+
+              public static function make(): self
+              {
+                  return new self();
+              }
+          }
+        src/use.php: |
+          <?php
+          namespace App;
+
+          class Special extends Target
+          {
+              public static function again(): self
+              {
+                  return parent::make();
+              }
+          }
+    selector: 'class#Target[refs=1]'
+    hits:
+      - {file: 'src/Target.php', line: 4, kind: class, name: 'Target', head: 'class Target', attrs: {refs: 1}}
+
+  - id: ref-class-comment-and-string-are-not-references
+    spec: '03 §7.1'
+    workspace:
+      files:
+        src/Target.php: |
+          <?php
+          namespace App;
+
+          class Target
+          {
+              public const LIMIT = 10;
+
+              public static int $count = 0;
+
+              public static function make(): self
+              {
+                  return new self();
+              }
+          }
+        src/use.php: |
+          <?php
+          namespace App;
+
+          /** @param Target $value */
+          function describe($value): string
+          {
+              // new Target()
+              return 'App\Target';
+          }
+    selector: 'class#Target:unused'
+    hits:
+      - {file: 'src/Target.php', line: 4, kind: class, name: 'Target', head: 'class Target', attrs: {refs: 0}}
+
+  - id: ref-class-same-short-name-in-other-namespace
+    spec: '03 §7.1'
+    note: 'Odwołanie w przestrzeni Other wskazuje Other\Target; App\Target nie ma odwołań.'
+    workspace:
+      files:
+        src/Target.php: |
+          <?php
+          namespace App;
+
+          class Target
+          {
+              public const LIMIT = 10;
+
+              public static int $count = 0;
+
+              public static function make(): self
+              {
+                  return new self();
+              }
+          }
+        src/use.php: |
+          <?php
+          namespace Other;
+
+          class Target
+          {
+          }
+
+          $target = new Target();
+    selector: 'class#Target:unused'
+    hits:
+      - {file: 'src/Target.php', line: 4, kind: class, name: 'Target', head: 'class Target', attrs: {refs: 0}}
+
+  - id: ref-class-unused-equals-refs-zero
+    spec: '03 §7.1'
+    note: 'Dla class-like :unused znaczy to samo co [refs=0].'
+    workspace:
+      files:
+        src/marker.php: |
+          <?php
+          interface Marker
+          {
+          }
+
+          class Marked implements Marker
+          {
+          }
+
+          trait Spare
+          {
+          }
+    selector: 'class-like:unused'
+    equivalent: ['class-like[refs=0]']
+    hits:
+      - {file: 'src/marker.php', line: 6, kind: class, name: 'Marked', head: 'class Marked implements Marker', attrs: {refs: 0}}
+      - {file: 'src/marker.php', line: 10, kind: trait, name: 'Spare', head: 'trait Spare', attrs: {refs: 0}}
+
+  - id: ref-class-referenced
+    spec: '03 §7.1'
+    workspace:
+      files:
+        src/marker.php: |
+          <?php
+          interface Marker
+          {
+          }
+
+          class Marked implements Marker
+          {
+          }
+
+          trait Spare
+          {
+          }
+    selector: 'class-like:referenced'
+    hits:
+      - {file: 'src/marker.php', line: 2, kind: interface, name: 'Marker', head: 'interface Marker', attrs: {refs: 1}}
+
+  # --- function ------------------------------------------------------------------------
+  - id: ref-function-call
+    spec: '03 §7.1'
+    note: 'Nazwy funkcji porównuje się bez rozróżniania wielkości liter.'
+    workspace:
+      files:
+        src/helpers.php: |
+          <?php
+          function helper(): int
+          {
+              return 1;
+          }
+        src/main.php: |
+          <?php
+          echo helper() + HELPER();
+    selector: 'function#helper[refs=2]'
+    hits:
+      - {file: 'src/helpers.php', line: 2, kind: function, name: 'helper', head: 'function helper(): int', attrs: {refs: 2}}
+
+  - id: ref-function-use-function
+    spec: '03 §7.1'
+    workspace:
+      files:
+        src/lib.php: |
+          <?php
+          namespace Lib;
+
+          function slug(string $text): string
+          {
+              return $text;
+          }
+        src/main.php: |
+          <?php
+          namespace App;
+
+          use function Lib\slug;
+
+          echo slug('a b');
+    selector: 'function#slug[refs=1]'
+    hits:
+      - {file: 'src/lib.php', line: 4, kind: function, name: 'slug', head: 'function slug(string $text): string', attrs: {refs: 1}}
+
+  - id: ref-function-ambiguous-name-resolved-to-namespace-possible-to-global
+    spec: '03 §7.1'
+    note: 'Wywołanie helper() w przestrzeni App ma flagę .ambiguous-namespace; w tablicy jest App\helper, więc jest odwołaniem rozstrzygniętym do niej i odwołaniem możliwym do funkcji globalnej (PHP woła ją, gdy plik z App\helper nie jest załadowany).'
+    workspace:
+      files:
+        src/app.php: |
+          <?php
+          namespace App;
+
+          function helper(): int
+          {
+              return 2;
+          }
+        src/helpers.php: |
+          <?php
+          function helper(): int
+          {
+              return 1;
+          }
+        src/main.php: |
+          <?php
+          namespace App;
+
+          echo helper();
+    selector: 'function#helper[refs=1]'
+    hits:
+      - {file: 'src/app.php', line: 4, kind: function, name: 'helper', head: 'function helper(): int', attrs: {refs: 1}}
+      - {file: 'src/helpers.php', line: 2, kind: function, name: 'helper', head: 'function helper(): int', attrs: {refs: 1}}
+
+  - id: ref-function-ambiguous-name-falls-back-to-global
+    spec: '03 §7.1'
+    note: 'W tablicy nie ma App\helper, więc odwołanie trafia do funkcji globalnej.'
+    workspace:
+      files:
+        src/helpers.php: |
+          <?php
+          function helper(): int
+          {
+              return 1;
+          }
+        src/main.php: |
+          <?php
+          namespace App;
+
+          echo helper();
+    selector: 'function#helper[refs=1]'
+    hits:
+      - {file: 'src/helpers.php', line: 2, kind: function, name: 'helper', head: 'function helper(): int', attrs: {refs: 1}}
+
+  - id: ref-function-fully-qualified-call
+    spec: '03 §7.1'
+    note: 'Zapis \helper() wskazuje funkcję globalną mimo istnienia App\helper.'
+    workspace:
+      files:
+        src/app.php: |
+          <?php
+          namespace App;
+
+          function helper(): int
+          {
+              return 2;
+          }
+        src/helpers.php: |
+          <?php
+          function helper(): int
+          {
+              return 1;
+          }
+        src/main.php: |
+          <?php
+          namespace App;
+
+          echo \helper();
+    selector: 'function:unused'
+    hits:
+      - {file: 'src/app.php', line: 4, kind: function, name: 'helper', head: 'function helper(): int', attrs: {refs: 0}}
+
+  - id: ref-function-first-class-callable
+    spec: '03 §7.1'
+    workspace:
+      files:
+        src/helpers.php: |
+          <?php
+          function helper(): int
+          {
+              return 1;
+          }
+        src/main.php: |
+          <?php
+          $callable = helper(...);
+    selector: 'function#helper[refs=1]'
+    hits:
+      - {file: 'src/helpers.php', line: 2, kind: function, name: 'helper', head: 'function helper(): int', attrs: {refs: 1}}
+
+  - id: ref-function-recursion-counts
+    spec: '03 §7.1'
+    note: 'Wywołanie funkcji z jej własnego ciała jest odwołaniem: funkcja wołana tylko rekurencyjnie jest :referenced.'
+    workspace:
+      files:
+        src/walk.php: |
+          <?php
+          function walk(int $depth): int
+          {
+              return $depth > 0 ? walk($depth - 1) : 0;
+          }
+
+          function idle(): void
+          {
+          }
+    selector: 'function:referenced'
+    hits:
+      - {file: 'src/walk.php', line: 2, kind: function, name: 'walk', head: 'function walk(int $depth): int', attrs: {refs: 1}}
+
+  - id: ref-function-name-in-string-is-possible-reference
+    spec: '03 §7.1'
+    note: 'Napis, którego cała treść jest nazwą funkcji z tablicy, jest odwołaniem możliwym: dwa napisy, refs=2.'
+    workspace:
+      files:
+        src/helpers.php: |
+          <?php
+          function helper(): int
+          {
+              return 1;
+          }
+        src/main.php: |
+          <?php
+          $values = array_map('helper', [1, 2]);
+          call_user_func('helper');
+    selector: 'function#helper[refs=2]'
+    hits:
+      - {file: 'src/helpers.php', line: 2, kind: function, name: 'helper', head: 'function helper(): int', attrs: {refs: 2}}
+
+  - id: ref-function-import-is-not-a-reference
+    spec: '03 §7.1'
+    workspace:
+      files:
+        src/lib.php: |
+          <?php
+          namespace Lib;
+
+          function slug(string $text): string
+          {
+              return $text;
+          }
+        src/main.php: |
+          <?php
+          namespace App;
+
+          use function Lib\slug;
+    selector: 'function#slug:unused'
+    hits:
+      - {file: 'src/lib.php', line: 4, kind: function, name: 'slug', head: 'function slug(string $text): string', attrs: {refs: 0}}
+
+  # --- method: odwołania rozstrzygnięte ----------------------------------------------
+  - id: ref-method-this
+    spec: '03 §7.1'
+    workspace:
+      files:
+        src/Service.php: |
+          <?php
+          namespace App;
+
+          class Base
+          {
+              public function shared(): int
+              {
+                  return 1;
+              }
+          }
+
+          class Service extends Base
+          {
+              public function run(): int
+              {
+                  return $this->step() + self::twice() + static::twice() + $this->shared();
+              }
+
+              private function step(): int
+              {
+                  return 1;
+              }
+
+              public static function twice(): int
+              {
+                  return 2;
+              }
+
+              private function dead(): void
+              {
+              }
+          }
+    selector: 'method#step[refs=1]'
+    hits:
+      - {file: 'src/Service.php', line: 19, kind: method, name: 'step', head: 'private function step(): int', attrs: {refs: 1}}
+
+  - id: ref-method-self-and-static
+    spec: '03 §7.1'
+    workspace:
+      files:
+        src/Service.php: |
+          <?php
+          namespace App;
+
+          class Base
+          {
+              public function shared(): int
+              {
+                  return 1;
+              }
+          }
+
+          class Service extends Base
+          {
+              public function run(): int
+              {
+                  return $this->step() + self::twice() + static::twice() + $this->shared();
+              }
+
+              private function step(): int
+              {
+                  return 1;
+              }
+
+              public static function twice(): int
+              {
+                  return 2;
+              }
+
+              private function dead(): void
+              {
+              }
+          }
+    selector: 'method#twice[refs=2]'
+    hits:
+      - {file: 'src/Service.php', line: 24, kind: method, name: 'twice', head: 'public static function twice(): int', attrs: {refs: 2}}
+
+  - id: ref-method-this-found-in-ancestor
+    spec: '03 §7.1'
+    note: 'Wywołanie $this->shared() w klasie Service: symbol jest szukany w klasie, a potem w przodkach z tablicy.'
+    workspace:
+      files:
+        src/Service.php: |
+          <?php
+          namespace App;
+
+          class Base
+          {
+              public function shared(): int
+              {
+                  return 1;
+              }
+          }
+
+          class Service extends Base
+          {
+              public function run(): int
+              {
+                  return $this->step() + self::twice() + static::twice() + $this->shared();
+              }
+
+              private function step(): int
+              {
+                  return 1;
+              }
+
+              public static function twice(): int
+              {
+                  return 2;
+              }
+
+              private function dead(): void
+              {
+              }
+          }
+    selector: 'class#Base/method[refs=1]'
+    hits:
+      - {file: 'src/Service.php', line: 6, kind: method, name: 'shared', head: 'public function shared(): int', attrs: {refs: 1}}
+
+  - id: ref-method-unused
+    spec: '03 §7.1'
+    note: 'Metoda publiczna bez wywołań w obszarze roboczym jest :unused tak samo jak prywatna; kod wołany tylko spoza obszaru roboczego nie jest widoczny.'
+    workspace:
+      files:
+        src/Service.php: |
+          <?php
+          namespace App;
+
+          class Base
+          {
+              public function shared(): int
+              {
+                  return 1;
+              }
+          }
+
+          class Service extends Base
+          {
+              public function run(): int
+              {
+                  return $this->step() + self::twice() + static::twice() + $this->shared();
+              }
+
+              private function step(): int
+              {
+                  return 1;
+              }
+
+              public static function twice(): int
+              {
+                  return 2;
+              }
+
+              private function dead(): void
+              {
+              }
+          }
+    selector: 'method:unused'
+    hits:
+      - {file: 'src/Service.php', line: 14, kind: method, name: 'run', head: 'public function run(): int', attrs: {refs: 0}}
+      - {file: 'src/Service.php', line: 29, kind: method, name: 'dead', head: 'private function dead(): void', attrs: {refs: 0}}
+
+  - id: ref-method-private-unused
+    spec: '03 §7.1'
+    workspace:
+      files:
+        src/Service.php: |
+          <?php
+          namespace App;
+
+          class Base
+          {
+              public function shared(): int
+              {
+                  return 1;
+              }
+          }
+
+          class Service extends Base
+          {
+              public function run(): int
+              {
+                  return $this->step() + self::twice() + static::twice() + $this->shared();
+              }
+
+              private function step(): int
+              {
+                  return 1;
+              }
+
+              public static function twice(): int
+              {
+                  return 2;
+              }
+
+              private function dead(): void
+              {
+              }
+          }
+    selector: 'method.private:unused'
+    hits:
+      - {file: 'src/Service.php', line: 29, kind: method, name: 'dead', head: 'private function dead(): void', attrs: {refs: 0}}
+
+  - id: ref-method-by-class-name
+    spec: '03 §7.1'
+    workspace:
+      files:
+        src/Service.php: |
+          <?php
+          namespace App;
+
+          class Base
+          {
+              public function shared(): int
+              {
+                  return 1;
+              }
+          }
+
+          class Service extends Base
+          {
+              public function run(): int
+              {
+                  return $this->step() + self::twice() + static::twice() + $this->shared();
+              }
+
+              private function step(): int
+              {
+                  return 1;
+              }
+
+              public static function twice(): int
+              {
+                  return 2;
+              }
+
+              private function dead(): void
+              {
+              }
+          }
+        src/main.php: |
+          <?php
+          echo \App\Service::twice();
+    selector: 'method#twice[refs=3]'
+    hits:
+      - {file: 'src/Service.php', line: 24, kind: method, name: 'twice', head: 'public static function twice(): int', attrs: {refs: 3}}
+
+  - id: ref-method-by-class-name-found-in-ancestor
+    spec: '03 §7.1'
+    workspace:
+      files:
+        src/factory.php: |
+          <?php
+          class Factory
+          {
+              public static function create(): static
+              {
+                  return new static();
+              }
+          }
+
+          class SpecialFactory extends Factory
+          {
+          }
+
+          $factory = SpecialFactory::create();
+    selector: 'method#create[refs=1]'
+    hits:
+      - {file: 'src/factory.php', line: 4, kind: method, name: 'create', head: 'public static function create(): static', attrs: {refs: 1}}
+
+  - id: ref-method-parent
+    spec: '03 §7.1'
+    note: 'parent::boot() wskazuje metodę klasy bazowej; metoda nadpisująca ma refs=0.'
+    workspace:
+      files:
+        src/boot.php: |
+          <?php
+          class Kernel
+          {
+              public function boot(): void
+              {
+              }
+          }
+
+          class HttpKernel extends Kernel
+          {
+              public function boot(): void
+              {
+                  parent::boot();
+              }
+          }
+    selector: 'method[refs=1]'
+    hits:
+      - {file: 'src/boot.php', line: 4, kind: method, name: 'boot', head: 'public function boot(): void', attrs: {refs: 1}}
+
+  - id: ref-method-found-in-trait
+    spec: '03 §7.1'
+    note: 'Wyszukiwanie symbolu obejmuje traity użyte przez klasę i jej przodków.'
+    workspace:
+      files:
+        src/post.php: |
+          <?php
+          trait Timestamps
+          {
+              public function touch(): void
+              {
+              }
+
+              public function stale(): bool
+              {
+                  return false;
+              }
+          }
+
+          class Post
+          {
+              use Timestamps;
+
+              public function save(): void
+              {
+                  $this->touch();
+              }
+          }
+    selector: 'trait/method[refs=1]'
+    hits:
+      - {file: 'src/post.php', line: 4, kind: method, name: 'touch', head: 'public function touch(): void', attrs: {refs: 1}}
+
+  - id: ref-method-name-case-insensitive
+    spec: '03 §7.1'
+    workspace:
+      files:
+        src/job.php: |
+          <?php
+          class Job
+          {
+              public function run(): void
+              {
+                  $this->STEP();
+              }
+
+              private function step(): void
+              {
+              }
+          }
+    selector: 'method#step[refs=1]'
+    hits:
+      - {file: 'src/job.php', line: 9, kind: method, name: 'step', head: 'private function step(): void', attrs: {refs: 1}}
+
+  - id: ref-method-recursion-counts
+    spec: '03 §7.1'
+    note: 'Jak dla funkcji: wywołanie z własnego ciała jest odwołaniem.'
+    workspace:
+      files:
+        src/tree.php: |
+          <?php
+          class Tree
+          {
+              private function walk(int $depth): void
+              {
+                  if ($depth > 0) {
+                      $this->walk($depth - 1);
+                  }
+              }
+          }
+    selector: 'method.private:referenced'
+    hits:
+      - {file: 'src/tree.php', line: 4, kind: method, name: 'walk', head: 'private function walk(int $depth): void', attrs: {refs: 1}}
+
+  # --- method: odwołania możliwe -----------------------------------------------------
+  - id: ref-method-unknown-receiver
+    spec: '03 §7.1'
+    note: 'Odbiornik $repo ma nieznany typ: wywołanie jest odwołaniem możliwym do każdej metody save.'
+    workspace:
+      files:
+        src/main.php: |
+          <?php
+          function store($repo, object $value): void
+          {
+              $repo->save($value);
+          }
+        src/repos.php: |
+          <?php
+          class UserRepo
+          {
+              public function save($user): void
+              {
+              }
+          }
+
+          class PostRepo
+          {
+              public function save($post): void
+              {
+              }
+
+              public function find(int $id): ?object
+              {
+                  return null;
+              }
+          }
+    selector: 'method#save[refs=1]'
+    hits:
+      - {file: 'src/repos.php', line: 4, kind: method, name: 'save', head: 'public function save($user): void', attrs: {refs: 1}}
+      - {file: 'src/repos.php', line: 11, kind: method, name: 'save', head: 'public function save($post): void', attrs: {refs: 1}}
+
+  - id: ref-method-unknown-receiver-leaves-other-names-unused
+    spec: '03 §7.1'
+    workspace:
+      files:
+        src/main.php: |
+          <?php
+          function store($repo, object $value): void
+          {
+              $repo?->save($value);
+          }
+        src/repos.php: |
+          <?php
+          class UserRepo
+          {
+              public function save($user): void
+              {
+              }
+          }
+
+          class PostRepo
+          {
+              public function save($post): void
+              {
+              }
+
+              public function find(int $id): ?object
+              {
+                  return null;
+              }
+          }
+    selector: 'method:unused'
+    hits:
+      - {file: 'src/repos.php', line: 15, kind: method, name: 'find', head: 'public function find(int $id): ?object', attrs: {refs: 0}}
+
+  - id: ref-method-new-expression-receiver-is-unknown
+    spec: '03 §7.1'
+    note: 'Odwołanie rozstrzygnięte daje tylko $this, self, static, parent i nazwa klasy; (new UserRepo())->save() jest odwołaniem możliwym, także do PostRepo::save.'
+    workspace:
+      files:
+        src/main.php: |
+          <?php
+          (new UserRepo())->save(null);
+        src/repos.php: |
+          <?php
+          class UserRepo
+          {
+              public function save($user): void
+              {
+              }
+          }
+
+          class PostRepo
+          {
+              public function save($post): void
+              {
+              }
+
+              public function find(int $id): ?object
+              {
+                  return null;
+              }
+          }
+    selector: 'method#save:referenced'
+    hits:
+      - {file: 'src/repos.php', line: 4, kind: method, name: 'save', head: 'public function save($user): void', attrs: {refs: 1}}
+      - {file: 'src/repos.php', line: 11, kind: method, name: 'save', head: 'public function save($post): void', attrs: {refs: 1}}
+
+  - id: ref-method-this-without-declaration-in-chain
+    spec: '03 §7.1'
+    note: 'Shape woła $this->area(), a deklaracji nie ma w Shape ani w przodkach: wywołanie przez $this albo static bez symbolu w łańcuchu jest odwołaniem możliwym do każdej metody area.'
+    workspace:
+      files:
+        src/shapes.php: |
+          <?php
+          abstract class Shape
+          {
+              public function describe(): string
+              {
+                  return 'area: ' . $this->area();
+              }
+          }
+
+          class Circle extends Shape
+          {
+              public function area(): string
+              {
+                  return 'pi';
+              }
+          }
+
+          class Label
+          {
+              public function area(): string
+              {
+                  return 'text';
+              }
+          }
+    selector: 'method#area[refs=1]'
+    hits:
+      - {file: 'src/shapes.php', line: 12, kind: method, name: 'area', head: 'public function area(): string', attrs: {refs: 1}}
+      - {file: 'src/shapes.php', line: 20, kind: method, name: 'area', head: 'public function area(): string', attrs: {refs: 1}}
+
+  - id: ref-method-dynamic-class-static-call
+    spec: '03 §7.1'
+    note: 'Klasa podana wyrażeniem ($class::build()) ma nieznany typ: odwołanie możliwe do każdej metody build.'
+    workspace:
+      files:
+        src/builders.php: |
+          <?php
+          class HtmlBuilder
+          {
+              public static function build(): string
+              {
+                  return '';
+              }
+          }
+
+          class TextBuilder
+          {
+              public static function build(): string
+              {
+                  return '';
+              }
+          }
+
+          function render(string $class): string
+          {
+              return $class::build();
+          }
+    selector: 'method#build[refs=1]'
+    hits:
+      - {file: 'src/builders.php', line: 4, kind: method, name: 'build', head: 'public static function build(): string', attrs: {refs: 1}}
+      - {file: 'src/builders.php', line: 12, kind: method, name: 'build', head: 'public static function build(): string', attrs: {refs: 1}}
+
+  - id: ref-method-resolved-and-possible-add-up
+    spec: '03 §7.1'
+    workspace:
+      files:
+        src/stores.php: |
+          <?php
+          class FileStore
+          {
+              public function save(string $data): void
+              {
+              }
+
+              public function flush(): void
+              {
+                  $this->save('');
+              }
+          }
+
+          class NullStore
+          {
+              public function save(string $data): void
+              {
+              }
+          }
+
+          function persist($first, $second): void
+          {
+              $first->save('a');
+              $second->save('b');
+          }
+    selector: 'method#save[refs>=2]'
+    hits:
+      - {file: 'src/stores.php', line: 4, kind: method, name: 'save', head: 'public function save(string $data): void', attrs: {refs: 3}}
+      - {file: 'src/stores.php', line: 16, kind: method, name: 'save', head: 'public function save(string $data): void', attrs: {refs: 2}}
+
+  - id: ref-method-array-callable-is-possible-reference
+    spec: '03 §7.1'
+    note: 'Tablica [wyrażenie, nazwa] jest odwołaniem możliwym do metod o tej nazwie; nazwa metody w zmiennej ($this->$name()) nie jest odwołaniem.'
+    workspace:
+      files:
+        src/dispatcher.php: |
+          <?php
+          class Dispatcher
+          {
+              public function dispatch(string $name): void
+              {
+                  $this->$name();
+                  call_user_func([$this, 'onStart']);
+              }
+
+              private function onStart(): void
+              {
+              }
+          }
+    selector: 'method#onStart[refs=1]'
+    hits:
+      - {file: 'src/dispatcher.php', line: 10, kind: method, name: 'onStart', head: 'private function onStart(): void', attrs: {refs: 1}}
+
+  - id: ref-method-static-call-on-class-outside-workspace
+    spec: '03 §7.1'
+    note: 'Klasa Str nie należy do obszaru roboczego: Str::slug() nie jest odwołaniem do metody slug innej klasy.'
+    workspace:
+      files:
+        src/text.php: |
+          <?php
+          class Text
+          {
+              public static function slug(string $value): string
+              {
+                  return $value;
+              }
+          }
+
+          echo \Illuminate\Support\Str::slug('a b');
+    selector: 'method#slug:unused'
+    hits:
+      - {file: 'src/text.php', line: 4, kind: method, name: 'slug', head: 'public static function slug(string $value): string', attrs: {refs: 0}}
+
+  # --- method: użycia nie da się wykluczyć ------------------------------------------
+  - id: ref-method-magic
+    spec: '03 §7.1'
+    note: 'Metody magiczne są :referenced przy refs=0.'
+    workspace:
+      files:
+        src/Money.php: |
+          <?php
+          class Money
+          {
+              public function __construct()
+              {
+              }
+
+              public function __toString(): string
+              {
+                  return '';
+              }
+
+              public function cents(): int
+              {
+                  return 0;
+              }
+          }
+    selector: 'method:referenced'
+    hits:
+      - {file: 'src/Money.php', line: 4, kind: method, name: '__construct', head: 'public function __construct()', attrs: {refs: 0}}
+      - {file: 'src/Money.php', line: 8, kind: method, name: '__toString', head: 'public function __toString(): string', attrs: {refs: 0}}
+
+  - id: ref-method-magic-is-not-unused
+    spec: '03 §7.1'
+    workspace:
+      files:
+        src/Money.php: |
+          <?php
+          class Money
+          {
+              public function __construct()
+              {
+              }
+
+              public function __toString(): string
+              {
+                  return '';
+              }
+
+              public function cents(): int
+              {
+                  return 0;
+              }
+          }
+    selector: 'method:unused'
+    hits:
+      - {file: 'src/Money.php', line: 13, kind: method, name: 'cents', head: 'public function cents(): int', attrs: {refs: 0}}
+
+  - id: ref-method-override-and-overridden
+    spec: '03 §7.1'
+    note: 'Metoda nadpisująca jest :referenced według 7.1. Metoda nadpisana przez potomka z tablicy też: użycia deklaracji przodka nie da się wykluczyć, skoro potomek ją nadpisuje.'
+    workspace:
+      files:
+        src/jobs.php: |
+          <?php
+          class Job
+          {
+              public function handle(): void
+              {
+              }
+          }
+
+          class MailJob extends Job
+          {
+              public function handle(): void
+              {
+              }
+          }
+    selector: 'method:referenced'
+    hits:
+      - {file: 'src/jobs.php', line: 4, kind: method, name: 'handle', head: 'public function handle(): void', attrs: {refs: 0}}
+      - {file: 'src/jobs.php', line: 11, kind: method, name: 'handle', head: 'public function handle(): void', attrs: {refs: 0}}
+
+  - id: ref-method-implements-interface-method
+    spec: '03 §7.1'
+    note: 'Deklaracja w interfejsie i jej implementacja są :referenced; metoda extra nie ma odpowiednika u przodka.'
+    workspace:
+      files:
+        src/handlers.php: |
+          <?php
+          interface Handler
+          {
+              public function handle(): void;
+          }
+
+          class MailHandler implements Handler
+          {
+              public function handle(): void
+              {
+              }
+
+              public function extra(): void
+              {
+              }
+          }
+    selector: 'method:unused'
+    hits:
+      - {file: 'src/handlers.php', line: 13, kind: method, name: 'extra', head: 'public function extra(): void', attrs: {refs: 0}}
+
+  - id: ref-method-interface-method-never-implemented
+    spec: '03 §7.1'
+    workspace:
+      files:
+        src/legacy.php: |
+          <?php
+          interface Legacy
+          {
+              public function gone(): void;
+          }
+    selector: 'method:unused'
+    hits:
+      - {file: 'src/legacy.php', line: 4, kind: method, name: 'gone', text: 'public function gone(): void;', attrs: {refs: 0}}
+
+  - id: ref-method-class-with-ancestor-outside-workspace
+    spec: '03 §7.1'
+    note: 'Klasa bazowa leży poza obszarem roboczym: metody o widoczności innej niż private są :referenced, prywatna bez wywołań jest :unused.'
+    workspace:
+      files:
+        src/ImportCommand.php: |
+          <?php
+          namespace App\Console;
+
+          use Symfony\Component\Console\Command\Command;
+
+          class ImportCommand extends Command
+          {
+              protected function configure(): void
+              {
+              }
+
+              public function handle(): int
+              {
+                  return 0;
+              }
+
+              private function parse(): array
+              {
+                  return [];
+              }
+          }
+    selector: 'method:unused'
+    hits:
+      - {file: 'src/ImportCommand.php', line: 17, kind: method, name: 'parse', head: 'private function parse(): array', attrs: {refs: 0}}
+
+  - id: ref-method-class-with-interface-outside-workspace
+    spec: '03 §7.1'
+    note: 'Tablica nie zna metod interfejsu \Countable, więc każda metoda inna niż private może go implementować.'
+    workspace:
+      files:
+        src/Bag.php: |
+          <?php
+          class Bag implements \Countable
+          {
+              public function count(): int
+              {
+                  return 0;
+              }
+
+              public function extra(): void
+              {
+              }
+          }
+    selector: 'method:referenced'
+    hits:
+      - {file: 'src/Bag.php', line: 4, kind: method, name: 'count', head: 'public function count(): int', attrs: {refs: 0}}
+      - {file: 'src/Bag.php', line: 9, kind: method, name: 'extra', head: 'public function extra(): void', attrs: {refs: 0}}
+
+  - id: ref-method-private-does-not-override
+    spec: '03 §7.1'
+    note: 'Metoda prywatna nie nadpisuje metody prywatnej przodka.'
+    workspace:
+      files:
+        src/init.php: |
+          <?php
+          class Plugin
+          {
+              private function init(): void
+              {
+              }
+          }
+
+          class CachePlugin extends Plugin
+          {
+              private function init(): void
+              {
+              }
+          }
+    selector: 'method:unused'
+    hits:
+      - {file: 'src/init.php', line: 4, kind: method, name: 'init', head: 'private function init(): void', attrs: {refs: 0}}
+      - {file: 'src/init.php', line: 11, kind: method, name: 'init', head: 'private function init(): void', attrs: {refs: 0}}
+
+  - id: ref-method-of-anonymous-class-is-not-a-symbol
+    spec: '03 §7.1'
+    note: 'Klasa anonimowa nie ma nazwy, więc jej składowe nie są symbolami: :referenced, :unused i refs ich nie dotyczą.'
+    workspace:
+      files:
+        src/anon.php: |
+          <?php
+          $listener = new class {
+              public function handle(): void
+              {
+              }
+          };
+    selector: 'method:unused'
+    equivalent: ['method:referenced', 'method[refs]']
+    hits: []
+
+  # --- property ------------------------------------------------------------------------
+  - id: ref-property-this-and-self
+    spec: '03 §7.1'
+    workspace:
+      files:
+        src/Cart.php: |
+          <?php
+          class Cart
+          {
+              private array $items = [];
+              private int $total = 0;
+              public static int $created = 0;
+              private bool $legacy = false;
+
+              public function add(int $price): void
+              {
+                  $this->items[] = $price;
+                  $this->total += $price;
+                  self::$created++;
+              }
+          }
+    selector: 'property[refs=1]'
+    hits:
+      - {file: 'src/Cart.php', line: 4, kind: property, name: 'items', text: '$items = []', attrs: {refs: 1}}
+      - {file: 'src/Cart.php', line: 5, kind: property, name: 'total', text: '$total = 0', attrs: {refs: 1}}
+      - {file: 'src/Cart.php', line: 6, kind: property, name: 'created', text: '$created = 0', attrs: {refs: 1}}
+
+  - id: ref-property-unused
+    spec: '03 §7.1'
+    workspace:
+      files:
+        src/Cart.php: |
+          <?php
+          class Cart
+          {
+              private array $items = [];
+              private int $total = 0;
+              public static int $created = 0;
+              private bool $legacy = false;
+
+              public function add(int $price): void
+              {
+                  $this->items[] = $price;
+                  $this->total += $price;
+                  self::$created++;
+              }
+          }
+    selector: 'property:unused'
+    hits:
+      - {file: 'src/Cart.php', line: 7, kind: property, name: 'legacy', text: '$legacy = false', attrs: {refs: 0}}
+
+  - id: ref-property-static-by-class-name
+    spec: '03 §7.1'
+    workspace:
+      files:
+        src/Cart.php: |
+          <?php
+          class Cart
+          {
+              private array $items = [];
+              private int $total = 0;
+              public static int $created = 0;
+              private bool $legacy = false;
+
+              public function add(int $price): void
+              {
+                  $this->items[] = $price;
+                  $this->total += $price;
+                  self::$created++;
+              }
+          }
+        src/main.php: |
+          <?php
+          echo Cart::$created;
+    selector: 'property.static[refs=2]'
+    hits:
+      - {file: 'src/Cart.php', line: 6, kind: property, name: 'created', text: '$created = 0', attrs: {refs: 2}}
+
+  - id: ref-property-found-in-ancestor
+    spec: '03 §7.1'
+    workspace:
+      files:
+        src/entities.php: |
+          <?php
+          class Entity
+          {
+              protected int $id = 0;
+          }
+
+          class Invoice extends Entity
+          {
+              public function id(): int
+              {
+                  return $this->id;
+              }
+          }
+    selector: 'property#id[refs=1]'
+    hits:
+      - {file: 'src/entities.php', line: 4, kind: property, name: 'id', text: '$id = 0', attrs: {refs: 1}}
+
+  - id: ref-property-unknown-receiver
+    spec: '03 §7.1'
+    note: 'Odczyt $row->name jest odwołaniem możliwym do obu właściwości name; age nie ma odwołań.'
+    workspace:
+      files:
+        src/rows.php: |
+          <?php
+          class Person
+          {
+              public string $name = '';
+              public int $age = 0;
+          }
+
+          class Company
+          {
+              public string $name = '';
+          }
+
+          function label($row): string
+          {
+              return $row->name;
+          }
+    selector: 'property:unused'
+    hits:
+      - {file: 'src/rows.php', line: 5, kind: property, name: 'age', text: '$age = 0', attrs: {refs: 0}}
+
+  - id: ref-property-name-case-sensitive
+    spec: '03 §7.1'
+    note: 'Nazwy właściwości rozróżniają wielkość liter: $this->Name nie wskazuje właściwości $name.'
+    workspace:
+      files:
+        src/person.php: |
+          <?php
+          class Person
+          {
+              private string $name = '';
+
+              public function label(): string
+              {
+                  return $this->Name;
+              }
+          }
+    selector: 'property:unused'
+    hits:
+      - {file: 'src/person.php', line: 4, kind: property, name: 'name', text: '$name = ''''', attrs: {refs: 0}}
+
+  - id: ref-property-promoted-parameter
+    spec: '03 §7.1'
+    note: 'Parametr promowany deklaruje właściwość Point::$x, więc $this->x jest rozstrzygnięte i nie jest odwołaniem możliwym do Marker::$x. Węzeł parametru promowanego ma rodzaj param i w wersji 0.1 nie jest deklaracją symbolu.'
+    workspace:
+      files:
+        src/point.php: |
+          <?php
+          class Point
+          {
+              public function __construct(private int $x)
+              {
+              }
+
+              public function x(): int
+              {
+                  return $this->x;
+              }
+          }
+
+          class Marker
+          {
+              public int $x = 0;
+          }
+    selector: 'property:unused'
+    equivalent: [property]
+    hits:
+      - {file: 'src/point.php', line: 16, kind: property, name: 'x', text: '$x = 0', attrs: {refs: 0}}
+
+  # --- const i enum-case ---------------------------------------------------------------
+  - id: ref-const-class
+    spec: '03 §7.1'
+    workspace:
+      files:
+        src/Config.php: |
+          <?php
+          class Config
+          {
+              public const LIMIT = 10;
+              public const SPARE = 0;
+              private const STEP = 2;
+
+              public function next(int $value): int
+              {
+                  return min(self::LIMIT, $value + static::STEP);
+              }
+          }
+
+          echo Config::LIMIT;
+    selector: 'const[refs>=1]'
+    hits:
+      - {file: 'src/Config.php', line: 4, kind: const, name: 'LIMIT', text: 'LIMIT = 10', attrs: {refs: 2}}
+      - {file: 'src/Config.php', line: 6, kind: const, name: 'STEP', text: 'STEP = 2', attrs: {refs: 1}}
+
+  - id: ref-const-class-unused
+    spec: '03 §7.1'
+    workspace:
+      files:
+        src/Config.php: |
+          <?php
+          class Config
+          {
+              public const LIMIT = 10;
+              public const SPARE = 0;
+              private const STEP = 2;
+
+              public function next(int $value): int
+              {
+                  return min(self::LIMIT, $value + static::STEP);
+              }
+          }
+
+          echo Config::LIMIT;
+    selector: 'const:unused'
+    hits:
+      - {file: 'src/Config.php', line: 5, kind: const, name: 'SPARE', text: 'SPARE = 0', attrs: {refs: 0}}
+
+  - id: ref-const-found-in-ancestor-and-interface
+    spec: '03 §7.1'
+    workspace:
+      files:
+        src/queue.php: |
+          <?php
+          interface HasLimit
+          {
+              public const MAX = 5;
+          }
+
+          class Queue implements HasLimit
+          {
+              public const PREFIX = 'q';
+
+              public function full(int $size): bool
+              {
+                  return $size >= self::MAX;
+              }
+          }
+
+          class PriorityQueue extends Queue
+          {
+          }
+
+          echo PriorityQueue::PREFIX;
+    selector: 'const[refs=1]'
+    hits:
+      - {file: 'src/queue.php', line: 4, kind: const, name: 'MAX', text: 'MAX = 5', attrs: {refs: 1}}
+      - {file: 'src/queue.php', line: 9, kind: const, name: 'PREFIX', text: 'PREFIX = ''q''', attrs: {refs: 1}}
+
+  - id: ref-const-outside-class
+    spec: '03 §7.1'
+    note: 'Tabela odwołań w 7.1 nie ma wiersza dla stałej poza klasą; zestaw przyjmuje regułę funkcji: nazwa rozwiązana przez S1, a nazwa bez kwalifikacji wskazuje stałą bieżącej przestrzeni nazw, jeżeli jest w tablicy, inaczej globalną.'
+    workspace:
+      files:
+        src/consts.php: |
+          <?php
+          const VERSION = '1.0';
+          const BUILD = 7;
+        src/main.php: |
+          <?php
+          namespace App;
+
+          echo VERSION;
+    selector: 'const:unused'
+    hits:
+      - {file: 'src/consts.php', line: 3, kind: const, name: 'BUILD', text: 'BUILD = 7', attrs: {refs: 0}}
+
+  - id: ref-enum-case
+    spec: '03 §7.1'
+    workspace:
+      files:
+        src/Status.php: |
+          <?php
+          enum Status
+          {
+              case Active;
+              case Archived;
+              case Draft;
+
+              public function editable(): bool
+              {
+                  return $this === self::Draft;
+              }
+          }
+
+          function visible(Status $status): bool
+          {
+              return $status === Status::Active;
+          }
+    selector: 'enum-case:unused'
+    hits:
+      - {file: 'src/Status.php', line: 5, kind: enum-case, name: 'Archived', text: 'case Archived;', attrs: {refs: 0}}
+
+  - id: ref-enum-case-referenced
+    spec: '03 §7.1'
+    workspace:
+      files:
+        src/Status.php: |
+          <?php
+          enum Status
+          {
+              case Active;
+              case Archived;
+              case Draft;
+
+              public function editable(): bool
+              {
+                  return $this === self::Draft;
+              }
+          }
+
+          function visible(Status $status): bool
+          {
+              return $status === Status::Active;
+          }
+    selector: 'enum-case:referenced'
+    hits:
+      - {file: 'src/Status.php', line: 4, kind: enum-case, name: 'Active', text: 'case Active;', attrs: {refs: 1}}
+      - {file: 'src/Status.php', line: 6, kind: enum-case, name: 'Draft', text: 'case Draft;', attrs: {refs: 1}}
+
+  - id: ref-enum-case-from-makes-every-case-possible
+    spec: '03 §7.1'
+    note: 'Wywołania from(), tryFrom() i cases() na wyliczeniu z tablicy mogą zwrócić każdy przypadek: każde takie wywołanie jest odwołaniem możliwym do wszystkich przypadków tego wyliczenia.'
+    workspace:
+      files:
+        src/Level.php: |
+          <?php
+          enum Level: int
+          {
+              case Low = 1;
+              case High = 2;
+          }
+
+          $level = Level::from(1);
+    selector: 'enum-case[refs=1]'
+    hits:
+      - {file: 'src/Level.php', line: 4, kind: enum-case, name: 'Low', text: 'case Low = 1;', attrs: {refs: 1}}
+      - {file: 'src/Level.php', line: 5, kind: enum-case, name: 'High', text: 'case High = 2;', attrs: {refs: 1}}
+
+  # --- zakres pseudoklas i atrybutu ----------------------------------------------------
+  - id: ref-pseudo-on-node-that-is-not-a-declaration
+    spec: '03 §7.1'
+    note: ':referenced i :unused stosują się do deklaracji symboli; na innym węźle nie dopasowują niczego.'
+    workspace:
+      files:
+        src/helpers.php: |
+          <?php
+          function helper(): int
+          {
+              return 1;
+          }
+        src/main.php: |
+          <?php
+          $twice = function (int $value): int {
+              return $value * helper();
+          };
+    selector: 'call:unused'
+    equivalent: ['call:referenced', 'param:unused', 'variable:referenced', 'closure:unused']
+    hits: []
+
+  - id: ref-not-referenced-includes-nodes-without-symbol
+    spec: '03 §7.1'
+    note: 'Klasa anonimowa nie jest symbolem: pasuje do :not(:referenced), a do :unused nie.'
+    workspace:
+      files:
+        src/classes.php: |
+          <?php
+          class Spare
+          {
+          }
+
+          class Used
+          {
+          }
+
+          $objects = [new Used(), new class {
+          }];
+    selector: 'class:not(:referenced)'
+    hits:
+      - {file: 'src/classes.php', line: 2, kind: class, name: 'Spare', head: 'class Spare'}
+      - {file: 'src/classes.php', line: 10, kind: class, head: 'class {'}
+
+  - id: ref-unused-excludes-nodes-without-symbol
+    spec: '03 §7.1'
+    workspace:
+      files:
+        src/classes.php: |
+          <?php
+          class Spare
+          {
+          }
+
+          class Used
+          {
+          }
+
+          $objects = [new Used(), new class {
+          }];
+    selector: 'class:unused'
+    hits:
+      - {file: 'src/classes.php', line: 2, kind: class, name: 'Spare', head: 'class Spare', attrs: {refs: 0}}
+
+  - id: ref-refs-attribute-present-with-zero
+    spec: '03 §7.1'
+    note: 'Atrybut refs ma każda deklaracja symbolu, także z wartością 0; węzeł, który nie jest deklaracją symbolu, atrybutu nie ma.'
+    workspace:
+      files:
+        src/classes.php: |
+          <?php
+          class Spare
+          {
+          }
+
+          class Used
+          {
+          }
+
+          $objects = [new Used(), new class {
+          }];
+    selector: 'class[refs]'
+    hits:
+      - {file: 'src/classes.php', line: 2, kind: class, name: 'Spare', head: 'class Spare', attrs: {refs: 0}}
+      - {file: 'src/classes.php', line: 6, kind: class, name: 'Used', head: 'class Used', attrs: {refs: 1}}
+
+  - id: ref-err-refs-on-kind-without-symbol
+    spec: '02 §3.4; 03 §7.1'
+    note: 'Atrybut refs mają rodzaje deklaracji symboli: class-like i rodzaje podrzędne, function, method, property, const, enum-case.'
+    selector: 'param[refs>0]'
+    error: {code: attr-not-on-kind, column: 7}
+
+  - id: ref-err-refs-on-closure
+    spec: '02 §3.4; 03 §7.1'
+    selector: 'closure[refs]'
+    error: {code: attr-not-on-kind, column: 9}
+
+  - id: ref-err-unused-with-argument
+    spec: '02 §3.6; 03 §7.1'
+    selector: 'class:unused(x)'
+    error: {code: bad-argument, column: 6}
+
+  # --- obszar roboczy i reszta selektora -----------------------------------------------
+  - id: ref-tests-reference-function
+    spec: '03 §7.1'
+    workspace:
+      files:
+        src/lib.php: |
+          <?php
+          function used(): int
+          {
+              return 1;
+          }
+
+          function only_tested(): int
+          {
+              return 2;
+          }
+
+          echo used();
+        tests/lib_test.php: |
+          <?php
+          assert(only_tested() === 2);
+    selector: 'function:unused'
+    hits: []
+
+  - id: ref-exclude-removes-references
+    spec: '03 §7.1'
+    note: 'Pliki wyłączone przez exclude() nie należą do tablicy: odwołanie z katalogu tests nie jest liczone.'
+    workspace:
+      exclude: ['tests/**']
+      files:
+        src/lib.php: |
+          <?php
+          function used(): int
+          {
+              return 1;
+          }
+
+          function only_tested(): int
+          {
+              return 2;
+          }
+
+          echo used();
+        tests/lib_test.php: |
+          <?php
+          assert(only_tested() === 2);
+    selector: 'function:unused'
+    hits:
+      - {file: 'src/lib.php', line: 7, kind: function, name: 'only_tested', head: 'function only_tested(): int', attrs: {refs: 0}}
+
+  - id: ref-members-of-unused-class
+    spec: '03 §7.1'
+    workspace:
+      files:
+        src/classes.php: |
+          <?php
+          class Spare
+          {
+              public function run(): void
+              {
+              }
+          }
+
+          class Used
+          {
+              public function run(): void
+              {
+              }
+          }
+
+          $used = new Used();
+    selector: 'class:unused/method'
+    hits:
+      - {file: 'src/classes.php', line: 4, kind: method, name: 'run', head: 'public function run(): void'}
+
+  - id: ref-file-with-unused-function
+    spec: '03 §7.1'
+    workspace:
+      files:
+        src/a.php: |
+          <?php
+          function first(): void
+          {
+          }
+
+          first();
+        src/b.php: |
+          <?php
+          function second(): void
+          {
+          }
+    selector: 'file:has(function:unused)'
+    hits:
+      - {file: 'src/b.php', kind: file}
+
+  - id: ref-context-does-not-limit-table
+    spec: '03 §7.1'
+    note: 'Odwołanie do second() leży poza kontekstem zapytania, ale w obszarze roboczym.'
+    workspace:
+      files:
+        src/a.php: |
+          <?php
+          second();
+        src/b.php: |
+          <?php
+          function second(): void
+          {
+          }
+    context: '"src/b.php"'
+    selector: 'function:unused'
+    hits: []
+
+  # --- napisy i tablice jako odwołania możliwe ---------------------------------------
+  - id: ref-function-full-name-in-string
+    spec: '03 §7.1'
+    note: 'Napis App\helper pasuje do nazwy pełnej jednej funkcji; napis helper pasuje do nazwy krótkiej obu. App\helper ma refs=2, funkcja globalna refs=1.'
+    workspace:
+      files:
+        src/app.php: |
+          <?php
+          namespace App;
+
+          function helper(): int
+          {
+              return 2;
+          }
+        src/helpers.php: |
+          <?php
+          function helper(): int
+          {
+              return 1;
+          }
+        src/main.php: |
+          <?php
+          $first = 'App\helper';
+          $second = 'helper';
+    selector: 'function#helper[refs>=1]'
+    hits:
+      - {file: 'src/app.php', line: 4, kind: function, name: 'helper', head: 'function helper(): int', attrs: {refs: 2}}
+      - {file: 'src/helpers.php', line: 2, kind: function, name: 'helper', head: 'function helper(): int', attrs: {refs: 1}}
+
+  - id: ref-function-string-built-from-parts-is-not-a-reference
+    spec: '03 §7.1'
+    note: 'Napis złożony z części i napis z interpolacją nie są odwołaniami (dokument 03, rozdział 12, punkt 5).'
+    workspace:
+      files:
+        src/helpers.php: |
+          <?php
+          function helper(): int
+          {
+              return 1;
+          }
+        src/main.php: |
+          <?php
+          $suffix = 'per';
+          $first = 'hel' . 'per';
+          $second = "hel{$suffix}";
+          $third = 'helper()';
+    selector: 'function#helper:unused'
+    hits:
+      - {file: 'src/helpers.php', line: 2, kind: function, name: 'helper', head: 'function helper(): int', attrs: {refs: 0}}
+
+  - id: ref-method-name-in-variable-is-not-a-reference
+    spec: '03 §7.1'
+    note: 'Nazwa metody w zmiennej nie jest odwołaniem.'
+    workspace:
+      files:
+        src/dispatcher.php: |
+          <?php
+          class Dispatcher
+          {
+              public function dispatch(string $name): void
+              {
+                  $this->$name();
+              }
+
+              private function onStart(): void
+              {
+              }
+          }
+    selector: 'method.private:unused'
+    hits:
+      - {file: 'src/dispatcher.php', line: 9, kind: method, name: 'onStart', head: 'private function onStart(): void', attrs: {refs: 0}}
+
+  - id: ref-method-class-method-string-and-class-array
+    spec: '03 §7.1'
+    note: 'Napis Klasa::metoda i tablica [Klasa::class, nazwa] są odwołaniami możliwymi do metod o tej nazwie.'
+    workspace:
+      files:
+        src/events.php: |
+          <?php
+          class Events
+          {
+              public static function onStart(): void
+              {
+              }
+
+              public static function onStop(): void
+              {
+              }
+
+              public static function onIdle(): void
+              {
+              }
+          }
+
+          $handlers = ['Events::onStart', [Events::class, 'onStop']];
+    selector: 'method[refs=1]'
+    hits:
+      - {file: 'src/events.php', line: 4, kind: method, name: 'onStart', head: 'public static function onStart(): void', attrs: {refs: 1}}
+      - {file: 'src/events.php', line: 8, kind: method, name: 'onStop', head: 'public static function onStop(): void', attrs: {refs: 1}}
+
+  - id: ref-class-name-in-callable-string-is-not-a-class-reference
+    spec: '03 §7.1'
+    note: 'Napis Events::onStart nie jest odwołaniem do klasy; jedynym odwołaniem jest Events::class.'
+    workspace:
+      files:
+        src/events.php: |
+          <?php
+          class Events
+          {
+              public static function onStart(): void
+              {
+              }
+
+              public static function onStop(): void
+              {
+              }
+          }
+
+          $handlers = ['Events::onStart', [Events::class, 'onStop']];
+    selector: 'class#Events[refs=1]'
+    hits:
+      - {file: 'src/events.php', line: 2, kind: class, name: 'Events', head: 'class Events', attrs: {refs: 1}}
+
+  - id: ref-const-dynamic-class-is-possible-reference
+    spec: '03 §7.1'
+    note: 'Dostęp przez klasę w wyrażeniu ($cls::LIMIT) jest odwołaniem możliwym do każdej stałej o tej nazwie.'
+    workspace:
+      files:
+        src/config.php: |
+          <?php
+          class Config
+          {
+              public const LIMIT = 10;
+              public const SPARE = 1;
+          }
+
+          class Quota
+          {
+              public const LIMIT = 20;
+          }
+
+          function limit(string $cls): int
+          {
+              return $cls::LIMIT;
+          }
+    selector: 'const#LIMIT[refs=1]'
+    hits:
+      - {file: 'src/config.php', line: 4, kind: const, name: 'LIMIT', text: 'LIMIT = 10', attrs: {refs: 1}}
+      - {file: 'src/config.php', line: 10, kind: const, name: 'LIMIT', text: 'LIMIT = 20', attrs: {refs: 1}}
+
+  - id: ref-property-dynamic-class-static-is-possible-reference
+    spec: '03 §7.1'
+    workspace:
+      files:
+        src/counter.php: |
+          <?php
+          class Counter
+          {
+              public static int $count = 0;
+              public static int $spare = 0;
+          }
+
+          function bump(string $cls): void
+          {
+              $cls::$count++;
+          }
+    selector: 'property[refs=1]'
+    hits:
+      - {file: 'src/counter.php', line: 4, kind: property, name: 'count', text: '$count = 0', attrs: {refs: 1}}
+
+  - id: ref-const-outside-class-ambiguous-name
+    spec: '03 §7.1'
+    note: 'Stała poza klasą według reguły funkcji: odwołanie rozstrzygnięte do stałej bieżącej przestrzeni nazw i możliwe do globalnej.'
+    workspace:
+      files:
+        src/app.php: |
+          <?php
+          namespace App;
+
+          const LIMIT = 1;
+
+          echo LIMIT;
+        src/global.php: |
+          <?php
+          const LIMIT = 2;
+    selector: 'const#LIMIT[refs=1]'
+    hits:
+      - {file: 'src/app.php', line: 4, kind: const, name: 'LIMIT', text: 'LIMIT = 1', attrs: {refs: 1}}
+      - {file: 'src/global.php', line: 2, kind: const, name: 'LIMIT', text: 'LIMIT = 2', attrs: {refs: 1}}
+
+  # --- rodzina metody ------------------------------------------------------------------
+  - id: ref-method-class-replaces-trait-method
+    spec: '03 §7.1'
+    note: 'Person::name zastępuje metodę traitu wołaną przez $this w traicie; odwołanie rozstrzygnięte trafia do Greets::name, a Person::name jest :referenced przez rodzinę metody (refs=0).'
+    workspace:
+      files:
+        src/person.php: |
+          <?php
+          trait Greets
+          {
+              public function hello(): string
+              {
+                  return 'Hi ' . $this->name();
+              }
+
+              public function name(): string
+              {
+                  return 'trait';
+              }
+          }
+
+          class Person
+          {
+              use Greets;
+
+              public function name(): string
+              {
+                  return 'person';
+              }
+          }
+    selector: 'class#Person/method:referenced'
+    hits:
+      - {file: 'src/person.php', line: 19, kind: method, name: 'name', head: 'public function name(): string', attrs: {refs: 0}}
+
+  - id: ref-method-realizes-abstract-trait-method
+    spec: '03 §7.1'
+    workspace:
+      files:
+        src/order.php: |
+          <?php
+          trait HasKey
+          {
+              abstract public function key(): string;
+
+              public function id(): string
+              {
+                  return $this->key();
+              }
+          }
+
+          class Order
+          {
+              use HasKey;
+
+              public function key(): string
+              {
+                  return 'order';
+              }
+          }
+    selector: 'class#Order/method:referenced'
+    hits:
+      - {file: 'src/order.php', line: 16, kind: method, name: 'key', head: 'public function key(): string', attrs: {refs: 0}}
+
+  - id: ref-method-inherited-realizes-interface-of-subclass
+    spec: '03 §7.1'
+    note: 'Base::area realizuje Shape::area dla klasy Square (interfejs potomka): obie metody należą do jednej rodziny i są :referenced przy refs=0.'
+    workspace:
+      files:
+        src/shapes.php: |
+          <?php
+          interface Shape
+          {
+              public function area(): int;
+          }
+
+          class Base
+          {
+              public function area(): int
+              {
+                  return 1;
+              }
+          }
+
+          final class Square extends Base implements Shape
+          {
+          }
+    selector: 'method:referenced'
+    hits:
+      - {file: 'src/shapes.php', line: 4, kind: method, name: 'area', text: 'public function area(): int;', attrs: {refs: 0}}
+      - {file: 'src/shapes.php', line: 9, kind: method, name: 'area', head: 'public function area(): int', attrs: {refs: 0}}
+
+  - id: ref-method-siblings-are-not-one-family
+    spec: '03 §7.1'
+    note: 'Klasy Mail i Sms mają wspólnego przodka, ale przodek nie deklaruje send(): metody nie są połączone relacją i każda ma rodzinę jednoelementową.'
+    workspace:
+      files:
+        src/channels.php: |
+          <?php
+          class Channel
+          {
+          }
+
+          class Mail extends Channel
+          {
+              public function send(): void
+              {
+              }
+          }
+
+          class Sms extends Channel
+          {
+              public function send(): void
+              {
+              }
+          }
+    selector: 'method:unused'
+    hits:
+      - {file: 'src/channels.php', line: 8, kind: method, name: 'send', head: 'public function send(): void', attrs: {refs: 0}}
+      - {file: 'src/channels.php', line: 15, kind: method, name: 'send', head: 'public function send(): void', attrs: {refs: 0}}
+
+  - id: ref-method-class-with-indirect-outside-ancestor
+    spec: '03 §7.1'
+    note: 'Przodek spoza obszaru roboczego (Countable) jest pośredni, przez interfejs HasSize z tablicy: metoda inna niż private jest :referenced, prywatna bez odwołań jest :unused.'
+    workspace:
+      files:
+        src/bag.php: |
+          <?php
+          interface HasSize extends \Countable
+          {
+          }
+
+          final class Bag implements HasSize
+          {
+              public function count(): int
+              {
+                  return 0;
+              }
+
+              private function reset(): void
+              {
+              }
+          }
+    selector: 'method:unused'
+    hits:
+      - {file: 'src/bag.php', line: 13, kind: method, name: 'reset', head: 'private function reset(): void', attrs: {refs: 0}}
+
+  - id: ref-method-class-with-ancestor-in-excluded-file
+    spec: '03 §7.1'
+    note: 'Przodek z pliku wyłączonego przez exclude() jest przodkiem spoza obszaru roboczego.'
+    workspace:
+      exclude: ['vendor/**']
+      files:
+        src/Job.php: |
+          <?php
+          class Job extends BaseJob
+          {
+              public function run(): void
+              {
+              }
+
+              private function scratch(): void
+              {
+              }
+          }
+        vendor/BaseJob.php: |
+          <?php
+          class BaseJob
+          {
+              public function run(): void
+              {
+              }
+          }
+    selector: 'method:unused'
+    hits:
+      - {file: 'src/Job.php', line: 8, kind: method, name: 'scratch', head: 'private function scratch(): void', attrs: {refs: 0}}
+
+  # --- kontekst $this, static i parent -------------------------------------------------
+  - id: ref-method-static-without-declaration-in-chain
+    spec: '03 §7.1'
+    note: 'static::label() w klasie, której łańcuch nie deklaruje label(): odwołanie możliwe do każdej metody o tej nazwie w tablicy, także w klasie niespokrewnionej.'
+    workspace:
+      files:
+        src/shapes.php: |
+          <?php
+          abstract class Figure
+          {
+              public function describe(): string
+              {
+                  return static::label();
+              }
+          }
+
+          class Circle extends Figure
+          {
+              public static function label(): string
+              {
+                  return 'circle';
+              }
+          }
+
+          class Sticker
+          {
+              public static function label(): string
+              {
+                  return 'sticker';
+              }
+          }
+    selector: 'method#label[refs=1]'
+    hits:
+      - {file: 'src/shapes.php', line: 12, kind: method, name: 'label', head: 'public static function label(): string', attrs: {refs: 1}}
+      - {file: 'src/shapes.php', line: 20, kind: method, name: 'label', head: 'public static function label(): string', attrs: {refs: 1}}
+
+  - id: ref-method-this-in-closure
+    spec: '03 §7.1'
+    note: 'W domknięciu wewnątrz metody $this oznacza obiekt klasy otaczającej.'
+    workspace:
+      files:
+        src/runner.php: |
+          <?php
+          class Runner
+          {
+              public function run(): int
+              {
+                  $call = function (): int {
+                      return $this->step();
+                  };
+
+                  return $call();
+              }
+
+              private function step(): int
+              {
+                  return 1;
+              }
+          }
+    selector: 'method#step[refs=1]'
+    hits:
+      - {file: 'src/runner.php', line: 13, kind: method, name: 'step', head: 'private function step(): int', attrs: {refs: 1}}
+
+  - id: ref-method-this-in-anonymous-class-is-not-outer-class
+    spec: '03 §7.1'
+    note: 'W klasie anonimowej $this oznacza jej obiekt: $this->step() trafia do metody klasy anonimowej, a Outer::step nie ma odwołań.'
+    workspace:
+      files:
+        src/outer.php: |
+          <?php
+          class Outer
+          {
+              public function make(): object
+              {
+                  return new class {
+                      public function go(): int
+                      {
+                          return $this->step();
+                      }
+
+                      private function step(): int
+                      {
+                          return 1;
+                      }
+                  };
+              }
+
+              private function step(): int
+              {
+                  return 2;
+              }
+          }
+    selector: 'class#Outer/method.private:unused'
+    hits:
+      - {file: 'src/outer.php', line: 19, kind: method, name: 'step', head: 'private function step(): int', attrs: {refs: 0}}
+
+  - id: ref-method-parent-outside-workspace
+    spec: '03 §7.1'
+    note: 'parent::__construct() wskazuje klasę spoza tablicy i nie jest odwołaniem do żadnego symbolu; metody klasy z takim przodkiem, inne niż private, są :referenced.'
+    workspace:
+      files:
+        src/failure.php: |
+          <?php
+          class Failure extends \RuntimeException
+          {
+              public function __construct(string $message)
+              {
+                  parent::__construct($message);
+                  $this->boot();
+              }
+
+              public function context(): array
+              {
+                  return [];
+              }
+
+              private function boot(): void
+              {
+              }
+          }
+    selector: 'method:unused'
+    hits: []
+
+  - id: ref-method-found-in-trait-of-ancestor
+    spec: '03 §7.1'
+    note: 'Składową szuka się także w traitach przodków.'
+    workspace:
+      files:
+        src/child.php: |
+          <?php
+          trait Logs
+          {
+              protected function log(string $line): void
+              {
+              }
+
+              protected function flush(): void
+              {
+              }
+          }
+
+          class Base
+          {
+              use Logs;
+          }
+
+          class Child extends Base
+          {
+              public function run(): void
+              {
+                  $this->log('x');
+              }
+          }
+    selector: 'trait/method[refs=1]'
+    hits:
+      - {file: 'src/child.php', line: 4, kind: method, name: 'log', head: 'protected function log(string $line): void', attrs: {refs: 1}}
+
+  - id: ref-property-declared-in-trait
+    spec: '03 §7.1'
+    workspace:
+      files:
+        src/counts.php: |
+          <?php
+          trait Counts
+          {
+              private int $n = 0;
+              private int $spare = 0;
+          }
+
+          class Clicks
+          {
+              use Counts;
+
+              public function inc(): int
+              {
+                  $this->n++;
+
+                  return $this->n;
+              }
+          }
+    selector: 'property[refs=2]'
+    hits:
+      - {file: 'src/counts.php', line: 4, kind: property, name: 'n', text: '$n = 0', attrs: {refs: 2}}
+
+  # --- wyliczenia, include() i błędy -------------------------------------------------
+  - id: ref-enum-case-cases-and-try-from
+    spec: '03 §7.1'
+    note: 'self::cases() wewnątrz wyliczenia i tryFrom() przez nazwę wyliczenia są odwołaniami możliwymi do każdego przypadku.'
+    workspace:
+      files:
+        src/enums.php: |
+          <?php
+          enum Level: int
+          {
+              case Low = 1;
+              case High = 2;
+
+              public static function all(): array
+              {
+                  return self::cases();
+              }
+          }
+
+          enum Mode: string
+          {
+              case Fast = 'fast';
+              case Slow = 'slow';
+          }
+
+          $mode = Mode::tryFrom('fast');
+    selector: 'enum-case[refs=1]'
+    hits:
+      - {file: 'src/enums.php', line: 4, kind: enum-case, name: 'Low', text: 'case Low = 1;', attrs: {refs: 1}}
+      - {file: 'src/enums.php', line: 5, kind: enum-case, name: 'High', text: 'case High = 2;', attrs: {refs: 1}}
+      - {file: 'src/enums.php', line: 15, kind: enum-case, name: 'Fast', text: 'case Fast = ''fast'';', attrs: {refs: 1}}
+      - {file: 'src/enums.php', line: 16, kind: enum-case, name: 'Slow', text: 'case Slow = ''slow'';', attrs: {refs: 1}}
+
+  - id: ref-include-limits-table
+    spec: '03 §7.1'
+    note: 'Tablica powstaje z plików po include(): odwołanie z katalogu tests, którego include() nie obejmuje, nie jest liczone.'
+    workspace:
+      include: ['src/**']
+      files:
+        src/lib.php: |
+          <?php
+          function used(): int
+          {
+              return 1;
+          }
+
+          function onlyInTests(): int
+          {
+              return 2;
+          }
+        src/main.php: |
+          <?php
+          echo used();
+        tests/lib_test.php: |
+          <?php
+          echo onlyInTests();
+    selector: 'function:unused'
+    hits:
+      - {file: 'src/lib.php', line: 7, kind: function, name: 'onlyInTests', head: 'function onlyInTests(): int', attrs: {refs: 0}}
+
+  - id: ref-err-refs-on-function-like
+    spec: '02 §3.4; 03 §7.1'
+    note: 'Rodzaj nadrzędny function-like obejmuje closure, które nie jest deklaracją symbolu.'
+    selector: 'function-like[refs=0]'
+    error: {code: attr-not-on-kind, column: 15}

@@ -1,0 +1,98 @@
+# Wersja z manifestu: zakres z alternatywą, plik sparsowany powtórnie wersją maksymalną,
+# flaga spoza wersji pliku (02 §2.7; 03 §6.3). Obszar roboczy nie ma nadpisania wersji: wersje pochodzą z manifestów.
+suite: match
+workspace:
+  files:
+    'alt/composer.json': |
+      {"require": {"php": "^7.4 || ^8.0"}}
+    'alt/x.php': |
+      <?php
+      class X
+      {
+      }
+    'reparse/composer.json': |
+      {"require": {"php": "^8.0"}}
+    'reparse/e.php': |
+      <?php
+      enum Suit
+      {
+          case Hearts;
+      }
+
+      class Deck
+      {
+      }
+    'ro/composer.json': |
+      {"require": {"php": "^8.1"}}
+    'ro/r.php': |
+      <?php
+      final readonly class R
+      {
+      }
+cases:
+  - id: versrc-alternative-range-minimum
+    spec: '03 §6.3'
+    selector: 'file[lang-version=7.4]'
+    equivalent: ['file:lang(php<8.0)']
+    note: 'Zakres z alternatywą: wersją minimalną jest najniższa dolna granica.'
+    hits:
+      - {file: alt/x.php, kind: file}
+
+  - id: versrc-alternative-range-maximum
+    spec: '03 §6.3'
+    selector: '"alt/*"[lang-version-max>=8.0]'
+    note: 'Wersja maksymalna to najnowsza dopuszczona przez zakres i obsługiwana przez wtyczkę; zakłada wtyczkę PHP obsługującą co najmniej 8.0.'
+    hits:
+      - {file: alt/x.php, kind: file}
+
+  - id: versrc-reparsed-file-keeps-version
+    spec: '02 §2.7; 03 §6.3'
+    selector: 'file[lang-version=8.0]'
+    note: 'Plik reparse/e.php nie parsuje się w 8.0 (enum) i jest parsowany wersją maksymalną; lang-version zostaje 8.0.'
+    hits:
+      - {file: reparse/e.php, kind: file}
+
+  - id: versrc-reparsed-file-kind-outside-version
+    spec: '02 §2.7; 03 §6.3'
+    selector: 'enum, enum-case'
+    note: 'Rodzaje enum i enum-case istnieją od PHP 8.1; w pliku o lang-version 8.0 selektor niczego nie dopasowuje.'
+    hits: []
+
+  - id: versrc-reparsed-file-other-nodes-match
+    spec: '03 §6.3'
+    selector: '"reparse/e.php"//class'
+    hits:
+      - {file: reparse/e.php, line: 7, kind: class, name: Deck, head: 'class Deck'}
+
+  - id: versrc-reparsed-file-parent-kind-matches-node
+    spec: '02 §2.7'
+    selector: '"reparse/e.php"//class-like'
+    note: 'Wersja wyklucza elementy selektora, nie węzły: class-like istnieje w 8.0 i dopasowuje także węzeł rodzaju enum.'
+    hits:
+      - {file: reparse/e.php, line: 2, endLine: 5, kind: enum, name: Suit, head: 'enum Suit'}
+      - {file: reparse/e.php, line: 7, endLine: 9, kind: class, name: Deck, head: 'class Deck'}
+
+  - id: versrc-reparsed-file-strict-error
+    spec: '02 §2.7, §8'
+    selector: 'enum'
+    strict: true
+    error: {code: kind-not-in-version}
+
+  - id: versrc-flag-outside-version
+    spec: '02 §2.7'
+    selector: 'class.readonly'
+    note: 'Wersja minimalna pliku to 8.1 (manifest ^8.1); flaga readonly klasy istnieje od 8.2, więc selektor niczego nie dopasowuje. Wynik nie zależy od tego, czy parser przyjmuje readonly class w trybie 8.1, czy plik jest parsowany powtórnie wersją maksymalną.'
+    hits: []
+
+  - id: versrc-flag-in-version-still-matches
+    spec: '02 §2.7'
+    selector: 'class.final'
+    hits:
+      - {file: ro/r.php, line: 2, kind: class, name: R, head: 'final readonly class R'}
+
+  - id: versrc-flag-outside-version-strict
+    spec: '02 §2.7, §8'
+    context: 'dir#ro'
+    selector: 'class.readonly'
+    strict: true
+    error: {code: kind-not-in-version}

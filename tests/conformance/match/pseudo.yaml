@@ -1,0 +1,379 @@
+suite: match
+workspace:
+  languages: {php: '8.2'}
+  files:
+    p.php: |
+      <?php
+      interface Shape
+      {
+          public function area(): float;
+      }
+
+      interface Marker
+      {
+      }
+
+      trait Loggable
+      {
+      }
+
+      abstract class Base implements Shape
+      {
+          use Loggable;
+      }
+
+      final class Circle extends Base implements Shape, Marker
+      {
+          public function __construct(private float $r, public string $unit = 'cm', ?int $precision = null)
+          {
+          }
+
+          public function area(): float
+          {
+              return pi() * $this->r ** 2;
+          }
+
+          public static function unit(): self
+          {
+              return new self(1.0);
+          }
+
+          private function debug(): void
+          {
+          }
+      }
+
+      function standalone(int $a, string $b, int $c): void
+      {
+      }
+cases:
+  - id: pseudo-is-kinds
+    spec: '02 §3.6'
+    selector: ':is(interface, trait)'
+    equivalent: ['interface, trait', 'class-like:not(class)', 'class-like:is(interface, trait)']
+    hits:
+      - {file: p.php, line: 2, endLine: 5, kind: interface, name: Shape, head: 'interface Shape'}
+      - {file: p.php, line: 7, endLine: 9, kind: interface, name: Marker, head: 'interface Marker'}
+      - {file: p.php, line: 11, endLine: 13, kind: trait, name: Loggable, head: 'trait Loggable'}
+
+  - id: pseudo-is-flags
+    spec: '02 §3.6'
+    selector: 'class:is(.final, .abstract)'
+    equivalent: ['class.abstract, class.final']
+    hits:
+      - {file: p.php, line: 15, endLine: 18, kind: class, name: Base, head: 'abstract class Base implements Shape'}
+      - {file: p.php, line: 20, endLine: 39, kind: class, name: Circle, head: 'final class Circle extends Base implements Shape, Marker'}
+
+  - id: pseudo-is-as-group-before-combinator
+    spec: '02 §3.8'
+    selector: ':is(class, trait)/method.static'
+    hits:
+      - {file: p.php, line: 31, endLine: 34, kind: method, name: unit, head: 'public static function unit(): self'}
+
+  - id: pseudo-not-chained
+    spec: '02 §6.3'
+    selector: 'class:not(.final):not(.abstract)'
+    equivalent: ['class:not(.final, .abstract)']
+    hits: []
+
+  - id: pseudo-not-list
+    spec: '02 §2.6, §3.6'
+    note: 'Interfejs i trait nie mają flag abstract ani final (02 §2.6); refleksja PHP zgłasza interfejs z metodą jako abstrakcyjny, flaga tego nie odwzorowuje.'
+    selector: 'class-like:not(.final, .abstract)'
+    hits:
+      - {file: p.php, line: 2, endLine: 5, kind: interface, name: Shape, head: 'interface Shape'}
+      - {file: p.php, line: 7, endLine: 9, kind: interface, name: Marker, head: 'interface Marker'}
+      - {file: p.php, line: 11, endLine: 13, kind: trait, name: Loggable, head: 'trait Loggable'}
+
+  - id: pseudo-not-name
+    spec: '02 §3.6'
+    selector: 'class#Circle/method:not(.static):not(#__construct)'
+    hits:
+      - {file: p.php, line: 26, endLine: 29, kind: method, name: area, head: 'public function area(): float'}
+      - {file: p.php, line: 36, endLine: 38, kind: method, name: debug, head: 'private function debug(): void'}
+
+  - id: pseudo-has-negated
+    spec: '02 §6.3'
+    selector: 'interface:not(:has(/method))'
+    hits:
+      - {file: p.php, line: 7, endLine: 9, kind: interface, name: Marker, head: 'interface Marker'}
+
+  - id: pseudo-has-returns-earlier-step
+    spec: '02 §3.9'
+    selector: 'class:has(/method.static)'
+    hits:
+      - {file: p.php, line: 20, endLine: 39, kind: class, name: Circle, head: 'final class Circle extends Base implements Shape, Marker'}
+
+  - id: pseudo-has-default-descendant
+    spec: '02 §3.6'
+    selector: 'method:has(return)'
+    equivalent: ['method:has(//return)', 'method:has(/return)', 'method:has(>return)']
+    hits:
+      - {file: p.php, line: 26, endLine: 29, kind: method, name: area, head: 'public function area(): float'}
+      - {file: p.php, line: 31, endLine: 34, kind: method, name: unit, head: 'public static function unit(): self'}
+
+  - id: pseudo-has-child-combinator
+    spec: '02 §3.6'
+    selector: 'class-like:has(>method)'
+    hits:
+      - {file: p.php, line: 2, endLine: 5, kind: interface, name: Shape, head: 'interface Shape'}
+      - {file: p.php, line: 20, endLine: 39, kind: class, name: Circle, head: 'final class Circle extends Base implements Shape, Marker'}
+
+  - id: pseudo-has-list
+    spec: '02 §3.6'
+    selector: 'class-like:has(/trait-use, /method.static)'
+    hits:
+      - {file: p.php, line: 15, endLine: 18, kind: class, name: Base, head: 'abstract class Base implements Shape'}
+      - {file: p.php, line: 20, endLine: 39, kind: class, name: Circle, head: 'final class Circle extends Base implements Shape, Marker'}
+
+  - id: pseudo-has-sibling-combinator
+    spec: '02 §3.6; 03 §8.3'
+    selector: 'interface:has(+ interface)'
+    hits:
+      - {file: p.php, line: 2, endLine: 5, kind: interface, name: Shape, head: 'interface Shape'}
+
+  - id: pseudo-has-following-sibling-combinator
+    spec: '02 §3.6; 03 §8.3'
+    selector: 'class-like:has(~ class.final)'
+    hits:
+      - {file: p.php, line: 2, endLine: 5, kind: interface, name: Shape, head: 'interface Shape'}
+      - {file: p.php, line: 7, endLine: 9, kind: interface, name: Marker, head: 'interface Marker'}
+      - {file: p.php, line: 11, endLine: 13, kind: trait, name: Loggable, head: 'trait Loggable'}
+      - {file: p.php, line: 15, endLine: 18, kind: class, name: Base, head: 'abstract class Base implements Shape'}
+
+  - id: pseudo-has-nested
+    spec: '02 §3.6'
+    selector: 'class:has(/method:has(/call.new))'
+    hits:
+      - {file: p.php, line: 20, endLine: 39, kind: class, name: Circle, head: 'final class Circle extends Base implements Shape, Marker'}
+
+  - id: pseudo-has-nth-inside
+    spec: '02 §3.6'
+    selector: 'function-like:has(>param:nth(3))'
+    equivalent: ['function-like[params=3]']
+    hits:
+      - {file: p.php, line: 22, endLine: 24, kind: method, name: __construct, head: 'public function __construct('}
+      - {file: p.php, line: 41, endLine: 43, kind: function, name: standalone, head: 'function standalone(int $a, string $b, int $c): void'}
+
+  - id: pseudo-in-ancestor
+    spec: '02 §3.6, §3.9'
+    selector: 'param:in(method)'
+    hits:
+      - {file: p.php, line: 22, kind: param, name: r, text: 'private float $r'}
+      - {file: p.php, line: 22, kind: param, name: unit, text: "public string $unit = 'cm'"}
+      - {file: p.php, line: 22, kind: param, name: precision, text: '?int $precision = null'}
+
+  - id: pseudo-in-distant-ancestor
+    spec: '02 §3.6'
+    selector: 'call:in(class.final)'
+    hits:
+      - {file: p.php, line: 28, kind: call, name: pi, text: 'pi()'}
+      - {file: p.php, line: 33, kind: call, text: 'new self(1.0)'}
+
+  - id: pseudo-in-with-combinators
+    spec: '02 §3.6'
+    selector: 'return:in(class/method.static)'
+    hits:
+      - {file: p.php, line: 33, kind: return, text: 'return new self(1.0);'}
+
+  - id: pseudo-in-not-self
+    spec: '02 §3.6'
+    selector: 'method:in(method)'
+    hits: []
+
+  - id: pseudo-in-argument-not-bound-to-context
+    spec: '02 §3.6; 03 §8.3'
+    context: 'class#Circle'
+    selector: 'method.static:in(file)'
+    hits:
+      - {file: p.php, line: 31, endLine: 34, kind: method, name: unit, head: 'public static function unit(): self'}
+
+  - id: pseudo-is-argument-not-bound-to-context
+    spec: '02 §3.6; 03 §8.3'
+    context: 'method#__construct'
+    selector: 'param:is(class.final/method/param):nth(1)'
+    hits:
+      - {file: p.php, line: 22, kind: param, name: r, text: 'private float $r'}
+
+  - id: pseudo-not-argument-not-bound-to-context
+    spec: '02 §3.6; 03 §8.3'
+    context: 'class#Circle'
+    selector: 'return:not(file//method.static/return)'
+    note: 'Krok file argumentu leży poza kontekstem class#Circle; argument związany z kontekstem nie znalazłby go i zwróciłby także linię 33.'
+    hits:
+      - {file: p.php, line: 28, kind: return, text: 'return pi() * $this->r ** 2;'}
+
+  - id: pseudo-nth-first
+    spec: '02 §3.6'
+    selector: 'param:nth(1)'
+    equivalent: ['param:first']
+    hits:
+      - {file: p.php, line: 22, kind: param, name: r, text: 'private float $r'}
+      - {file: p.php, line: 41, kind: param, name: a, text: 'int $a'}
+
+  - id: pseudo-nth-last
+    spec: '02 §3.6'
+    selector: 'param:nth(-1)'
+    equivalent: ['param:last', 'param:nth(3)']
+    hits:
+      - {file: p.php, line: 22, kind: param, name: precision, text: '?int $precision = null'}
+      - {file: p.php, line: 41, kind: param, name: c, text: 'int $c'}
+
+  - id: pseudo-nth-negative-second
+    spec: '02 §3.6'
+    selector: 'param:nth(-2)'
+    equivalent: ['param:nth(2)']
+    hits:
+      - {file: p.php, line: 22, kind: param, name: unit, text: "public string $unit = 'cm'"}
+      - {file: p.php, line: 41, kind: param, name: b, text: 'string $b'}
+
+  - id: pseudo-nth-out-of-range
+    spec: '02 §3.6'
+    selector: 'param:nth(4), param:nth(-4)'
+    hits: []
+
+  - id: pseudo-nth-independent-of-qualifiers
+    spec: '02 §3.6'
+    selector: 'param[type=int]:nth(2)'
+    hits: []
+
+  - id: pseudo-nth-independent-of-qualifiers-third
+    spec: '02 §3.6, §3.4'
+    selector: 'param[type=int]:nth(3)'
+    hits:
+      - {file: p.php, line: 41, kind: param, name: c, text: 'int $c'}
+
+  - id: pseudo-nth-type-list-member
+    spec: '02 §3.4, §6.4'
+    selector: 'param:nth(3)[type~=int]'
+    hits:
+      - {file: p.php, line: 22, kind: param, name: precision, text: '?int $precision = null'}
+      - {file: p.php, line: 41, kind: param, name: c, text: 'int $c'}
+
+  - id: pseudo-nth-position-in-class-body
+    spec: '02 §3.6'
+    selector: 'class#Circle>method:nth(2)'
+    hits:
+      - {file: p.php, line: 26, endLine: 29, kind: method, name: area, head: 'public function area(): float'}
+
+  - id: pseudo-first-last-method
+    spec: '02 §3.6'
+    selector: 'class#Circle>method:first, class#Circle>method:last'
+    hits:
+      - {file: p.php, line: 22, endLine: 24, kind: method, name: __construct, head: 'public function __construct(', via: 0}
+      - {file: p.php, line: 36, endLine: 38, kind: method, name: debug, head: 'private function debug(): void', via: 1}
+
+  - id: pseudo-first-and-last-same-node
+    spec: '02 §3.6'
+    selector: 'method:first:last'
+    hits:
+      - {file: p.php, line: 4, kind: method, name: area, text: 'public function area(): float;'}
+
+  - id: pseudo-empty
+    spec: '02 §3.6'
+    note: 'Nazwa węzła nie jest dzieckiem: interfejs i trait bez składowych i bez extends nie mają dzieci.'
+    selector: 'class-like:empty'
+    hits:
+      - {file: p.php, line: 7, endLine: 9, kind: interface, name: Marker, head: 'interface Marker'}
+      - {file: p.php, line: 11, endLine: 13, kind: trait, name: Loggable, head: 'trait Loggable'}
+
+  - id: pseudo-contains
+    spec: '02 §3.6'
+    selector: 'method:contains("pi()")'
+    hits:
+      - {file: p.php, line: 26, endLine: 29, kind: method, name: area, head: 'public function area(): float'}
+
+  - id: pseudo-contains-own-header
+    spec: '02 §3.6'
+    selector: 'class-like:contains("Loggable")'
+    hits:
+      - {file: p.php, line: 11, endLine: 13, kind: trait, name: Loggable, head: 'trait Loggable'}
+      - {file: p.php, line: 15, endLine: 18, kind: class, name: Base, head: 'abstract class Base implements Shape'}
+
+  - id: pseudo-contains-is-case-sensitive
+    spec: '02 §3.6'
+    note: ':contains() porównuje tekst źródłowy bajt w bajt, z rozróżnianiem wielkości liter.'
+    selector: 'method:contains("PI()")'
+    hits: []
+
+  - id: pseudo-matches-anchored
+    spec: '02 §3.6'
+    selector: 'method:matches(r"^private")'
+    hits:
+      - {file: p.php, line: 36, endLine: 38, kind: method, name: debug, head: 'private function debug(): void'}
+
+  - id: pseudo-matches-flag-i
+    spec: '02 §3.3, §3.6'
+    selector: 'method:matches(r"RETURN"i)'
+    equivalent: ['method:contains("return")']
+    hits:
+      - {file: p.php, line: 26, endLine: 29, kind: method, name: area, head: 'public function area(): float'}
+      - {file: p.php, line: 31, endLine: 34, kind: method, name: unit, head: 'public static function unit(): self'}
+
+  - id: pseudo-matches-unanchored-multiline
+    spec: '02 §3.6'
+    note: ':matches() szuka dopasowania w dowolnym miejscu tekstu węzła; bez flagi s kropka nie dopasowuje znaku końca linii.'
+    selector: 'method:matches(r"float.*return")'
+    hits: []
+
+  - id: pseudo-matches-flag-s
+    spec: '02 §3.3'
+    selector: 'method:matches(r"float.*return"s)'
+    hits:
+      - {file: p.php, line: 26, endLine: 29, kind: method, name: area, head: 'public function area(): float'}
+
+  - id: pseudo-extends
+    spec: '02 §3.6'
+    selector: 'class:extends(Base)'
+    equivalent: ['class[extends=Base]', 'class[extends=base]', 'class:extends(B*)', 'class[extends]']
+    hits:
+      - {file: p.php, line: 20, endLine: 39, kind: class, name: Circle, head: 'final class Circle extends Base implements Shape, Marker'}
+
+  - id: pseudo-implements
+    spec: '02 §3.6'
+    selector: 'class:implements(Shape)'
+    equivalent: ['class[implements~=Shape]']
+    hits:
+      - {file: p.php, line: 15, endLine: 18, kind: class, name: Base, head: 'abstract class Base implements Shape'}
+      - {file: p.php, line: 20, endLine: 39, kind: class, name: Circle, head: 'final class Circle extends Base implements Shape, Marker'}
+
+  - id: pseudo-implements-second-interface
+    spec: '02 §3.6, §6.3'
+    selector: 'class:extends(Base):implements(Marker)'
+    equivalent: ['class[implements~=Marker]']
+    hits:
+      - {file: p.php, line: 20, endLine: 39, kind: class, name: Circle, head: 'final class Circle extends Base implements Shape, Marker'}
+
+  - id: pseudo-uses
+    spec: '02 §3.6'
+    selector: 'class:uses(Loggable)'
+    equivalent: ['class[uses~=Loggable]', 'class:has(/trait-use)']
+    hits:
+      - {file: p.php, line: 15, endLine: 18, kind: class, name: Base, head: 'abstract class Base implements Shape'}
+
+  - id: pseudo-interface-method-not-abstract
+    spec: '02 §2.6'
+    selector: 'method.abstract'
+    note: 'Metoda interfejsu Shape::area nie ma modyfikatora abstract, więc nie ma flagi.'
+    hits: []
+
+  - id: pseudo-has-next-sibling-only-adjacent
+    spec: '02 §3.6'
+    selector: 'class-like:has(+ class.final)'
+    note: ':has(+ x) sprawdza tylko bezpośredniego następnika na liście roli.'
+    hits:
+      - {file: p.php, line: 15, endLine: 18, kind: class, name: Base, head: 'abstract class Base implements Shape'}
+
+  - id: pseudo-has-sibling-then-descendant
+    spec: '02 §3.6; 03 §8.3'
+    selector: 'trait:has(~ class//call.new)'
+    note: 'Dalsze kroki selektora względnego przeszukują poddrzewa rodzeństwa.'
+    hits:
+      - {file: p.php, line: 11, endLine: 13, kind: trait, name: Loggable, head: 'trait Loggable'}
+
+  - id: pseudo-has-sibling-chain
+    spec: '02 §3.6, §5; 03 §8.3'
+    selector: 'interface:has(+ interface + trait)'
+    note: 'Pierwszy krok po + dopasowuje następnika (Marker), dalszy krok sięga do następnika następnika (Loggable).'
+    hits:
+      - {file: 'p.php', line: 2, kind: interface, name: 'Shape', head: 'interface Shape'}

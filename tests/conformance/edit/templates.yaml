@@ -1,0 +1,183 @@
+suite: edit
+# Wstawki szablonu tekstowego (dokument 03, rozdział 4.1).
+cases:
+  - id: tpl-self
+    spec: '03 §4.1'
+    workspace: {files: {a.php: "<?php\n$a = load($id);\n"}}
+    selector: 'load()'
+    do: [{replaceWith: 'cached({{self}})'}]
+    expect: {files: {a.php: "<?php\n$a = cached(load($id));\n"}}
+
+  - id: tpl-self-twice
+    spec: '03 §4.1'
+    workspace: {files: {a.php: "<?php\n$a = $x;\n"}}
+    selector: 'assign>$x@right'
+    do: [{replaceWith: '{{self}} ?? {{self}}'}]
+    expect: {files: {a.php: "<?php\n$a = $x ?? $x;\n"}}
+
+  - id: tpl-name
+    spec: '03 §4.1'
+    workspace: {files: {a.php: "<?php\nlegacy_sum(1, 2);\nlegacy_avg(3);\n"}}
+    selector: 'legacy_*()'
+    do: [{replaceWith: "call_legacy('{{name}}')"}]
+    expect: {files: {a.php: "<?php\ncall_legacy('legacy_sum');\ncall_legacy('legacy_avg');\n"}}
+
+  - id: tpl-name-variable
+    spec: '03 §4.1'
+    workspace: {files: {a.php: "<?php\necho $total;\n"}}
+    selector: '$total'
+    do: [{replaceWith: "$ctx['{{name}}']"}]
+    expect: {files: {a.php: "<?php\necho $ctx['total'];\n"}}
+
+  - id: tpl-role-indexed-iconv
+    spec: '03 §4.1'
+    workspace:
+      files:
+        a.php: |
+          <?php
+          class Text {
+              public static function ascii($s) {
+                  return iconv('UTF-8', 'ASCII//TRANSLIT', $s);
+              }
+              public function plain($s) {
+                  return iconv('UTF-8', 'ASCII', $s);
+              }
+          }
+    selector: 'method.static//iconv()'
+    do: [{replaceWith: 'mb_convert_encoding({{@args[3]}}, {{@args[2]}}, {{@args[1]}})'}]
+    expect:
+      files:
+        a.php: |
+          <?php
+          class Text {
+              public static function ascii($s) {
+                  return mb_convert_encoding($s, 'ASCII//TRANSLIT', 'UTF-8');
+              }
+              public function plain($s) {
+                  return iconv('UTF-8', 'ASCII', $s);
+              }
+          }
+
+  - id: tpl-role-indexed-swap
+    spec: '03 §4.1'
+    workspace: {files: {a.php: "<?php\n$ok = in_array($needle, $haystack);\n"}}
+    selector: 'in_array()[args=2]'
+    do: [{replaceWith: 'contains({{@args[2]}}, {{@args[1]}})'}]
+    expect: {files: {a.php: "<?php\n$ok = contains($haystack, $needle);\n"}}
+
+  - id: tpl-role-single-receiver
+    spec: '03 §4.1'
+    workspace: {files: {a.php: "<?php\n$repo->save($user);\n"}}
+    selector: 'call.method#save'
+    do: [{replaceWith: 'persist({{@receiver}}, {{@args[1]}})'}]
+    expect: {files: {a.php: "<?php\npersist($repo, $user);\n"}}
+
+  - id: tpl-role-single-cond
+    spec: '03 §4.1'
+    workspace: {files: {a.php: "<?php\n$v = $a > 0 ? $a : 0;\n"}}
+    selector: 'ternary'
+    do: [{replaceWith: 'pick({{@cond}}, {{@then}}, {{@else}})'}]
+    expect: {files: {a.php: "<?php\n$v = pick($a > 0, $a, 0);\n"}}
+
+  - id: tpl-role-left-right
+    spec: '03 §4.1'
+    workspace: {files: {a.php: "<?php\n$same = $a == $b;\n"}}
+    selector: 'binary[op="=="]'
+    do: [{replaceWith: '{{@left}} === {{@right}}'}]
+    expect: {files: {a.php: "<?php\n$same = $a === $b;\n"}}
+
+  - id: tpl-role-return-value
+    spec: '03 §4.1'
+    workspace: {files: {a.php: "<?php\nfunction f($x) {\n    return $x + 1;\n}\n"}}
+    selector: 'function#f/return'
+    do: [{replaceWith: 'return (int) ({{@value}});'}]
+    expect: {files: {a.php: "<?php\nfunction f($x) {\n    return (int) ($x + 1);\n}\n"}}
+
+  - id: tpl-capture-sibling
+    spec: '03 §4.1, 02 §3.9'
+    note: 'wstawka przechwycenia daje tekst źródłowy przechwyconego węzła'
+    workspace: {files: {a.php: "<?php\n$r = pair($left, null);\n"}}
+    selector: 'pair()>arg:first:as(a) + arg'
+    do: [{replaceWith: '{{a}}'}]
+    expect: {files: {a.php: "<?php\n$r = pair($left, $left);\n"}}
+
+  - id: tpl-capture-ancestor
+    spec: '03 §4.1, 02 §3.9'
+    note: 'wstawka przechwycenia daje tekst źródłowy przechwyconego węzła'
+    workspace: {files: {a.php: "<?php\n$v = $cache->get($key);\n"}}
+    selector: 'call.method#get:as(c)>variable@receiver'
+    do: [{replaceWith: "tracked({{self}}, '{{c}}')"}]
+    expect: {files: {a.php: "<?php\n$v = tracked($cache, '$cache->get($key)')->get($key);\n"}}
+
+  - id: tpl-capture-two
+    spec: '03 §4.1, 02 §3.9'
+    note: 'wstawka przechwycenia daje tekst źródłowy przechwyconego węzła'
+    workspace: {files: {a.php: "<?php\n$r = triple($a, $b, 0);\n"}}
+    selector: 'triple()>arg:nth(1):as(first) + arg:as(second) + arg'
+    do: [{replaceWith: '{{first}} + {{second}}'}]
+    expect: {files: {a.php: "<?php\n$r = triple($a, $b, $a + $b);\n"}}
+
+  - id: tpl-wrap-with-role
+    spec: '03 §4.1'
+    workspace: {files: {a.php: "<?php\n$v = parse($raw);\n"}}
+    selector: 'parse()'
+    do: [{wrap: 'is_string({{@args[1]}}) ? {{self}} : null'}]
+    expect: {files: {a.php: "<?php\n$v = is_string($raw) ? parse($raw) : null;\n"}}
+
+  - id: tpl-after-with-self
+    spec: '03 §4.1'
+    workspace: {files: {a.php: "<?php\nfunction f() {\n    step();\n}\n"}}
+    selector: 'expression-statement:has(>step())'
+    do: [{after: '// was: {{self}}'}]
+    expect: {files: {a.php: "<?php\nfunction f() {\n    step();\n    // was: step();\n}\n"}}
+
+  # --- role z wieloma dziećmi, reguły szablonu (03 §4.1) ---
+  - id: tpl-role-multi-without-index
+    spec: '03 §4.1'
+    workspace: {files: {a.php: "<?php\n$r = legacy_call($a,  $b, 3);\n"}}
+    selector: 'legacy_call()'
+    do: [{replaceWith: 'modern_call({{@args}})'}]
+    expect: {files: {a.php: "<?php\n$r = modern_call($a,  $b, 3);\n"}}
+
+  - id: tpl-role-index-out-of-range
+    spec: '03 §4.1 reguła 3'
+    workspace: {files: {a.php: "<?php\n$r = pair($a, $b);\n"}}
+    selector: 'pair()'
+    do: [{replaceWith: 'one({{@args[5]}})'}]
+    expect: {error: {code: bad-template, step: 1}, unchanged: [a.php]}
+
+  - id: tpl-role-without-children
+    spec: '03 §4.1 reguła 3'
+    workspace: {files: {a.php: "<?php\n$r = now();\n"}}
+    selector: 'now()'
+    do: [{replaceWith: 'clock({{@args}})'}]
+    expect: {error: {code: bad-template, step: 1}, unchanged: [a.php]}
+
+  - id: tpl-name-on-unnamed-node
+    spec: '03 §4.1 reguła 3'
+    workspace: {files: {a.php: "<?php\n$r = $a + $b;\n"}}
+    selector: 'binary'
+    do: [{replaceWith: "op('{{name}}')"}]
+    expect: {error: {code: bad-template, step: 1}, unchanged: [a.php]}
+
+  - id: tpl-unknown-placeholder
+    spec: '03 §4.1 reguła 3'
+    workspace: {files: {a.php: "<?php\n$r = load($id);\n"}}
+    selector: 'load()'
+    do: [{replaceWith: 'cached({{missing}})'}]
+    expect: {error: {code: bad-template, step: 1}, unchanged: [a.php]}
+
+  - id: tpl-single-pass-expansion
+    spec: '03 §4.1 reguła 1'
+    workspace: {files: {a.php: "<?php\n$s = '{{name}}';\n"}}
+    selector: 'string'
+    do: [{replaceWith: 'x({{self}})'}]
+    expect: {files: {a.php: "<?php\n$s = x('{{name}}');\n"}}
+
+  - id: tpl-literal-braces
+    spec: '03 §4.1 reguła 2'
+    workspace: {files: {a.php: "<?php\n$s = 'old';\n"}}
+    selector: 'string'
+    do: [{replaceWith: "'\\{{self}} is ' . {{self}}"}]
+    expect: {files: {a.php: "<?php\n$s = '{{self}} is ' . 'old';\n"}}
+

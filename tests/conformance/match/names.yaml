@@ -1,0 +1,482 @@
+# Wzorce nazw: wielkość liter w PHP, globy, nazwa krótka i pełna, wyrażenia regularne (02 §3.3).
+suite: match
+workspace:
+  languages: {php: '8.2'}
+  files:
+    g.php: |
+      <?php
+
+      class Order
+      {
+      }
+
+      function make_order()
+      {
+      }
+    m.php: |
+      <?php
+
+      namespace App\Domain;
+
+      class Order
+      {
+      }
+
+      class OrderItem
+      {
+      }
+
+      interface Dto
+      {
+      }
+    n.php: |
+      <?php
+
+      namespace App\Domain\Order;
+
+      const MAX = 10;
+      const max = 1;
+
+      class OrderDTO
+      {
+          public $Total = 0;
+          public $total = 1;
+
+          public function getTotal()
+          {
+              return $this->total;
+          }
+
+          public function GETNAME()
+          {
+              return 'x';
+          }
+
+          public function settle()
+          {
+              $Amount = 1;
+              $amount = 2;
+              return $amount;
+          }
+      }
+
+      class orderdto2
+      {
+      }
+
+      function Make_Order()
+      {
+          return new OrderDto();
+      }
+
+      function make_report()
+      {
+      }
+    u.php: |
+      <?php
+
+      class Łódź
+      {
+      }
+cases:
+  - id: name-class-case-insensitive
+    spec: '02 §3.3'
+    selector: 'class#orderdto'
+    equivalent: ['class#ORDERDTO', 'class#OrderDTO', 'class#"orderDto"']
+    note: 'Tabela wielkości liter w 02 §3.3: nazwy class-like, function, method, namespace, import, annotation i call porównuje się bez rozróżniania wielkości liter ASCII.'
+    hits:
+      - {file: 'n.php', line: 8, kind: class, name: 'OrderDTO', head: 'class OrderDTO'}
+
+  - id: name-class-glob-suffix
+    spec: '02 §3.3'
+    selector: 'class#*dto'
+    hits:
+      - {file: 'n.php', line: 8, kind: class, name: 'OrderDTO', head: 'class OrderDTO'}
+
+  - id: name-class-glob-infix
+    spec: '02 §3.3'
+    selector: 'class#*dto*'
+    hits:
+      - {file: 'n.php', line: 8, kind: class, name: 'OrderDTO', head: 'class OrderDTO'}
+      - {file: 'n.php', line: 31, kind: class, name: 'orderdto2', head: 'class orderdto2'}
+
+  - id: name-class-glob-prefix
+    spec: '02 §3.3'
+    selector: 'class#order*'
+    hits:
+      - {file: 'g.php', line: 3, kind: class, name: 'Order', head: 'class Order'}
+      - {file: 'm.php', line: 5, kind: class, name: 'Order', head: 'class Order'}
+      - {file: 'm.php', line: 9, kind: class, name: 'OrderItem', head: 'class OrderItem'}
+      - {file: 'n.php', line: 8, kind: class, name: 'OrderDTO', head: 'class OrderDTO'}
+      - {file: 'n.php', line: 31, kind: class, name: 'orderdto2', head: 'class orderdto2'}
+
+  - id: name-class-glob-question
+    spec: '02 §3.3'
+    selector: 'class#?rder'
+    hits:
+      - {file: 'g.php', line: 3, kind: class, name: 'Order', head: 'class Order'}
+      - {file: 'm.php', line: 5, kind: class, name: 'Order', head: 'class Order'}
+
+  - id: name-class-glob-question-count
+    spec: '02 §3.3'
+    selector: 'class#Order????'
+    note: 'Każdy znak ? zastępuje dokładnie jeden znak: OrderItem i orderdto2 mają po 9 znaków.'
+    hits:
+      - {file: 'm.php', line: 9, kind: class, name: 'OrderItem', head: 'class OrderItem'}
+      - {file: 'n.php', line: 31, kind: class, name: 'orderdto2', head: 'class orderdto2'}
+
+  - id: name-class-short-name
+    spec: '02 §3.3'
+    selector: 'class#Order'
+    equivalent: ['class#"Order"']
+    note: 'Wzorzec bez separatora porównuje się z nazwą krótką, niezależnie od przestrzeni nazw.'
+    hits:
+      - {file: 'g.php', line: 3, kind: class, name: 'Order', head: 'class Order'}
+      - {file: 'm.php', line: 5, kind: class, name: 'Order', head: 'class Order'}
+
+  - id: name-class-like-case-insensitive
+    spec: '02 §3.3'
+    selector: 'class-like#dto'
+    note: 'Reguła class-like obejmuje rodzaje podrzędne, tu interface (02 §3.3, tabela wielkości liter).'
+    hits:
+      - {file: 'm.php', line: 13, kind: interface, name: 'Dto', head: 'interface Dto'}
+
+  - id: name-class-regex-flag-i
+    spec: '02 §3.3'
+    selector: 'class#r"dto$"i'
+    hits:
+      - {file: 'n.php', line: 8, kind: class, name: 'OrderDTO', head: 'class OrderDTO'}
+
+  - id: name-class-regex-without-flag
+    spec: '02 §3.3'
+    selector: 'class#r"dto$"'
+    note: 'Reguła wielkości liter wtyczki dotyczy wyrażeń regularnych tak samo jak globów; flaga i nie jest dla klas PHP potrzebna.'
+    hits:
+      - {file: 'n.php', line: 8, kind: class, name: 'OrderDTO', head: 'class OrderDTO'}
+
+  - id: name-class-regex-anchor
+    spec: '02 §3.3'
+    selector: 'class#r"^order.+\d$"'
+    note: 'Wyrażenie nie zawiera sekwencji \\, więc porównuje się z nazwą krótką; sam znak \ w \d o tym nie decyduje (02 §3.3).'
+    hits:
+      - {file: 'n.php', line: 31, kind: class, name: 'orderdto2', head: 'class orderdto2'}
+
+  - id: name-class-fqn-attr-global
+    spec: '02 §2.6'
+    selector: 'class[fqn=Order]'
+    hits:
+      - {file: 'g.php', line: 3, kind: class, name: 'Order', head: 'class Order'}
+
+  - id: name-function-case-insensitive
+    spec: '02 §3.3'
+    selector: 'function#make_order'
+    equivalent: ['function#MAKE_ORDER']
+    hits:
+      - {file: 'g.php', line: 7, kind: function, name: 'make_order', head: 'function make_order()'}
+      - {file: 'n.php', line: 35, kind: function, name: 'Make_Order', head: 'function Make_Order()'}
+
+  - id: name-function-glob
+    spec: '02 §3.3'
+    selector: 'function#make_*'
+    hits:
+      - {file: 'g.php', line: 7, kind: function, name: 'make_order', head: 'function make_order()'}
+      - {file: 'n.php', line: 35, kind: function, name: 'Make_Order', head: 'function Make_Order()'}
+      - {file: 'n.php', line: 40, kind: function, name: 'make_report', head: 'function make_report()'}
+
+  - id: name-method-case-insensitive
+    spec: '02 §3.3'
+    selector: 'method#gettotal'
+    equivalent: ['method#getTotal', 'method#GETTOTAL']
+    hits:
+      - {file: 'n.php', line: 13, kind: method, name: 'getTotal', head: 'public function getTotal()'}
+
+  - id: name-method-case-insensitive-upper
+    spec: '02 §3.3'
+    selector: 'method#getName'
+    hits:
+      - {file: 'n.php', line: 18, kind: method, name: 'GETNAME', head: 'public function GETNAME()'}
+
+  - id: name-method-regex-accessors
+    spec: '02 §3.3, §6.4'
+    selector: 'method#r"^(get|set)[A-Z]"'
+    note: 'Nazwy metod PHP porównuje się bez rozróżniania wielkości liter także w wyrażeniach regularnych (02 §3.3), więc klasa [A-Z] pasuje do małej litery i metoda settle jest dopasowana.'
+    hits:
+      - {file: 'n.php', line: 13, kind: method, name: 'getTotal', head: 'public function getTotal()'}
+      - {file: 'n.php', line: 18, kind: method, name: 'GETNAME', head: 'public function GETNAME()'}
+      - {file: 'n.php', line: 23, kind: method, name: 'settle', head: 'public function settle()'}
+
+  - id: name-call-new-case-insensitive
+    spec: '02 §2.6, §3.3'
+    selector: 'call.new#orderdto'
+    equivalent: ['call.new[class=orderdto]', 'call.new[class="App\Domain\Order\OrderDto"]']
+    note: 'Nazwy call porównuje się bez rozróżniania wielkości liter ASCII; nazwą i atrybutem class wywołania new jest nazwa klasy, rozwiązana w przestrzeni nazw pliku.'
+    hits:
+      - {file: 'n.php', line: 37, kind: call, name: 'OrderDto', text: 'new OrderDto()'}
+
+  - id: name-property-case-sensitive-lower
+    spec: '02 §3.3'
+    selector: 'property#total'
+    note: 'Nazwy variable, param, property, const, enum-case i member porównuje się z rozróżnianiem wielkości liter (02 §3.3).'
+    hits:
+      - {file: 'n.php', line: 11, kind: property, name: 'total', text: '$total = 1'}
+
+  - id: name-property-case-sensitive-upper
+    spec: '02 §3.3'
+    selector: 'property#Total'
+    hits:
+      - {file: 'n.php', line: 10, kind: property, name: 'Total', text: '$Total = 0'}
+
+  - id: name-property-glob
+    spec: '02 §3.3'
+    selector: 'property#?otal'
+    hits:
+      - {file: 'n.php', line: 10, kind: property, name: 'Total', text: '$Total = 0'}
+      - {file: 'n.php', line: 11, kind: property, name: 'total', text: '$total = 1'}
+
+  - id: name-const-case-sensitive-upper
+    spec: '02 §3.3'
+    selector: 'const#MAX'
+    hits:
+      - {file: 'n.php', line: 5, kind: const, name: 'MAX', text: 'MAX = 10'}
+
+  - id: name-const-case-sensitive-lower
+    spec: '02 §3.3'
+    selector: 'const#max'
+    hits:
+      - {file: 'n.php', line: 6, kind: const, name: 'max', text: 'max = 1'}
+
+  - id: name-const-case-sensitive-none
+    spec: '02 §3.3'
+    selector: 'const#Max'
+    hits: []
+
+  - id: name-variable-case-sensitive-lower
+    spec: '02 §3.3, §3.7'
+    selector: '$amount'
+    equivalent: ['variable#amount']
+    hits:
+      - {file: 'n.php', line: 26, kind: variable, name: 'amount', text: '$amount'}
+      - {file: 'n.php', line: 27, kind: variable, name: 'amount', text: '$amount'}
+
+  - id: name-variable-case-sensitive-upper
+    spec: '02 §3.3'
+    selector: '$Amount'
+    hits:
+      - {file: 'n.php', line: 25, kind: variable, name: 'Amount', text: '$Amount'}
+
+  - id: name-variable-glob
+    spec: '02 §3.7'
+    selector: '$?mount'
+    hits:
+      - {file: 'n.php', line: 25, kind: variable, name: 'Amount', text: '$Amount'}
+      - {file: 'n.php', line: 26, kind: variable, name: 'amount', text: '$amount'}
+      - {file: 'n.php', line: 27, kind: variable, name: 'amount', text: '$amount'}
+
+  - id: name-variable-regex-flag-i
+    spec: '02 §3.3'
+    selector: 'variable#r"^amount$"i'
+    hits:
+      - {file: 'n.php', line: 25, kind: variable, name: 'Amount', text: '$Amount'}
+      - {file: 'n.php', line: 26, kind: variable, name: 'amount', text: '$amount'}
+      - {file: 'n.php', line: 27, kind: variable, name: 'amount', text: '$amount'}
+
+  - id: name-variable-regex-no-flag
+    spec: '02 §3.3'
+    selector: 'variable#r"^amount$"'
+    hits:
+      - {file: 'n.php', line: 26, kind: variable, name: 'amount', text: '$amount'}
+      - {file: 'n.php', line: 27, kind: variable, name: 'amount', text: '$amount'}
+
+  - id: name-namespace-case-insensitive
+    spec: '02 §3.3'
+    selector: 'namespace#app\domain'
+    hits:
+      - {file: 'm.php', line: 3, kind: namespace, name: 'App\Domain', head: 'namespace App\Domain;'}
+
+  - id: name-namespace-glob-one-segment
+    spec: '02 §3.3'
+    selector: 'namespace#App\*'
+    note: 'Znak * nie zastępuje separatora przestrzeni nazw: App\Domain\Order nie pasuje.'
+    hits:
+      - {file: 'm.php', line: 3, kind: namespace, name: 'App\Domain', head: 'namespace App\Domain;'}
+
+  - id: name-namespace-glob-two-segments
+    spec: '02 §3.3'
+    selector: 'namespace#App\*\*'
+    hits:
+      - {file: 'n.php', line: 3, kind: namespace, name: 'App\Domain\Order', head: 'namespace App\Domain\Order;'}
+
+  - id: name-class-fqn-pattern
+    spec: '02 §3.3'
+    selector: 'class#App\Domain\Order'
+    note: 'Wzorzec z separatorem porównuje się z nazwą pełną; klasa globalna Order nie pasuje.'
+    hits:
+      - {file: 'm.php', line: 5, kind: class, name: 'Order', head: 'class Order'}
+
+  - id: name-class-fqn-glob
+    spec: '02 §3.3, §6.3'
+    selector: 'class#App\Domain\*'
+    note: 'Klasy z App\Domain\Order leżą o segment głębiej.'
+    hits:
+      - {file: 'm.php', line: 5, kind: class, name: 'Order', head: 'class Order'}
+      - {file: 'm.php', line: 9, kind: class, name: 'OrderItem', head: 'class OrderItem'}
+
+  - id: name-class-like-fqn-glob
+    spec: '02 §3.3'
+    selector: 'class-like#App\Domain\*'
+    hits:
+      - {file: 'm.php', line: 5, kind: class, name: 'Order', head: 'class Order'}
+      - {file: 'm.php', line: 9, kind: class, name: 'OrderItem', head: 'class OrderItem'}
+      - {file: 'm.php', line: 13, kind: interface, name: 'Dto', head: 'interface Dto'}
+
+  - id: name-class-fqn-glob-deeper
+    spec: '02 §3.3'
+    selector: 'class#App\Domain\Order\*'
+    hits:
+      - {file: 'n.php', line: 8, kind: class, name: 'OrderDTO', head: 'class OrderDTO'}
+      - {file: 'n.php', line: 31, kind: class, name: 'orderdto2', head: 'class orderdto2'}
+
+  - id: name-class-fqn-glob-middle
+    spec: '02 §3.3'
+    selector: 'class#App\*\Order'
+    hits:
+      - {file: 'm.php', line: 5, kind: class, name: 'Order', head: 'class Order'}
+
+  - id: name-class-fqn-glob-root
+    spec: '02 §3.3'
+    selector: 'class#App\*'
+    hits: []
+
+  - id: name-class-fqn-case-insensitive
+    spec: '02 §3.3'
+    selector: 'class#app\domain\order\orderdto'
+    hits:
+      - {file: 'n.php', line: 8, kind: class, name: 'OrderDTO', head: 'class OrderDTO'}
+
+  - id: name-class-fqn-quoted-double-star
+    spec: '02 §3.3'
+    selector: 'class#"App\**"'
+    equivalent: ['class#App\**']
+    note: 'Znak ** zastępuje ciąg znaków z separatorami; glob w cudzysłowie i bez znaczą to samo (02 §3.3).'
+    hits:
+      - {file: 'm.php', line: 5, kind: class, name: 'Order', head: 'class Order'}
+      - {file: 'm.php', line: 9, kind: class, name: 'OrderItem', head: 'class OrderItem'}
+      - {file: 'n.php', line: 8, kind: class, name: 'OrderDTO', head: 'class OrderDTO'}
+      - {file: 'n.php', line: 31, kind: class, name: 'orderdto2', head: 'class orderdto2'}
+
+  - id: name-class-fqn-quoted-single-star
+    spec: '02 §3.3'
+    selector: 'class#"App\Domain\*"'
+    equivalent: ['class#App\Domain\*']
+    hits:
+      - {file: 'm.php', line: 5, kind: class, name: 'Order', head: 'class Order'}
+      - {file: 'm.php', line: 9, kind: class, name: 'OrderItem', head: 'class OrderItem'}
+
+  - id: name-function-fqn-glob
+    spec: '02 §3.3'
+    selector: 'function#App\Domain\Order\make_*'
+    hits:
+      - {file: 'n.php', line: 35, kind: function, name: 'Make_Order', head: 'function Make_Order()'}
+      - {file: 'n.php', line: 40, kind: function, name: 'make_report', head: 'function make_report()'}
+
+  - id: name-class-fqn-prefix-attr
+    spec: '02 §3.4'
+    selector: 'class[fqn^="App\Domain\"]'
+    hits:
+      - {file: 'm.php', line: 5, kind: class, name: 'Order', head: 'class Order'}
+      - {file: 'm.php', line: 9, kind: class, name: 'OrderItem', head: 'class OrderItem'}
+      - {file: 'n.php', line: 8, kind: class, name: 'OrderDTO', head: 'class OrderDTO'}
+      - {file: 'n.php', line: 31, kind: class, name: 'orderdto2', head: 'class orderdto2'}
+
+  - id: name-method-fqn-attr
+    spec: '02 §2.6'
+    selector: 'method[fqn="App\Domain\Order\OrderDTO::getTotal"]'
+    note: 'Atrybut fqn metody ma postać Klasa::metoda z pełną nazwą klasy.'
+    hits:
+      - {file: 'n.php', line: 13, kind: method, name: 'getTotal', head: 'public function getTotal()'}
+
+  - id: name-union-names
+    spec: '02 §3.8'
+    selector: 'class#Order, class#OrderItem'
+    hits:
+      - {file: 'g.php', line: 3, kind: class, name: 'Order', via: 0, head: 'class Order'}
+      - {file: 'm.php', line: 5, kind: class, name: 'Order', via: 0, head: 'class Order'}
+      - {file: 'm.php', line: 9, kind: class, name: 'OrderItem', via: 1, head: 'class OrderItem'}
+
+  - id: name-class-regex-fqn
+    spec: '02 §3.3'
+    selector: 'class#r"^App\\Domain\\Order$"'
+    note: 'Wyrażenie zawiera sekwencję \\, więc porównuje się z nazwą pełną.'
+    hits:
+      - {file: 'm.php', line: 5, kind: class, name: 'Order', head: 'class Order'}
+
+  - id: name-class-fqn-double-backslash
+    spec: '02 §3.3'
+    selector: 'class#"App\\Domain\\Order"'
+    equivalent: ['class#"App\Domain\Order"', 'class#App\\Domain\\Order', 'class[fqn="App\\Domain\\Order"]']
+    note: 'Sekwencja \\ w napisie i w globie bez cudzysłowu oznacza jeden znak \.'
+    hits:
+      - {file: 'm.php', line: 5, kind: class, name: 'Order', head: 'class Order'}
+
+  - id: name-class-regex-fqn-not-short
+    spec: '02 §3.3'
+    selector: 'class#r"^Order$"'
+    note: 'Bez sekwencji \\ wyrażenie porównuje się z nazwą krótką: pasują obie klasy Order.'
+    hits:
+      - {file: 'g.php', line: 3, kind: class, name: 'Order', head: 'class Order'}
+      - {file: 'm.php', line: 5, kind: class, name: 'Order', head: 'class Order'}
+
+  - id: name-class-fqn-attr-suffix-case
+    spec: '02 §3.4'
+    selector: 'class[fqn$=dto]'
+    note: 'Test atrybutu fqn stosuje regułę wielkości liter rodzaju class.'
+    hits:
+      - {file: 'n.php', line: 8, kind: class, name: 'OrderDTO', head: 'class OrderDTO'}
+
+  - id: name-const-name-attr-case-sensitive
+    spec: '02 §3.4'
+    selector: 'const[name=max]'
+    equivalent: ['const#max']
+    hits:
+      - {file: 'n.php', line: 6, kind: const, name: 'max', text: 'max = 1'}
+
+  - id: name-non-ascii-exact
+    spec: '02 §3.3'
+    selector: 'class#ŁóDź'
+    equivalent: ['class#Łódź']
+    note: 'Zwijanie wielkości liter obejmuje tylko A–Z i a–z: D i d są równe, litery spoza ASCII porównuje się dokładnie.'
+    hits:
+      - {file: 'u.php', line: 3, kind: class, name: 'Łódź', head: 'class Łódź'}
+
+  - id: name-non-ascii-no-case-folding
+    spec: '02 §3.3'
+    selector: 'class#łódź, class#ŁÓDŹ'
+    hits: []
+
+  - id: name-question-mark-is-code-point
+    spec: '02 §3.3'
+    selector: 'class#?ódź'
+    note: 'Znak ? zastępuje jeden punkt kodowy; litera Ł ma w UTF-8 dwa bajty.'
+    hits:
+      - {file: 'u.php', line: 3, kind: class, name: 'Łódź', head: 'class Łódź'}
+
+  - id: name-question-mark-count-non-ascii
+    spec: '02 §3.3'
+    selector: 'class#????'
+    note: 'Nazwa Łódź ma 4 punkty kodowe i 7 bajtów (printf Łódź | wc -c, 2026-11-20).'
+    hits:
+      - {file: 'u.php', line: 3, kind: class, name: 'Łódź', head: 'class Łódź'}
+
+  - id: name-fqn-pattern-is-not-suffix
+    spec: '02 §3.3'
+    selector: 'class#Domain\Order'
+    note: 'Wzorzec z separatorem porównuje się z całą nazwą pełną, nie z jej końcówką.'
+    hits: []
+
+  - id: name-fqn-pattern-leading-separator
+    spec: '02 §3.3'
+    selector: 'class#\App\Domain\Order'
+    equivalent: ['class#App\Domain\Order']
+    note: 'Separator na początku wzorca jest pomijany.'
+    hits:
+      - {file: 'm.php', line: 5, kind: class, name: 'Order', head: 'class Order'}

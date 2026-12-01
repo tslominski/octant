@@ -1,0 +1,1406 @@
+suite: build
+# Fragment w dyrektywach selekcji: append, prepend, before, after, replaceWith (dokument 03, rozdział 13.4).
+# expect.find sprawdza własność z rozdziału 13.5: wstawiony fragment jest wybierany selektorem z tych samych danych.
+cases:
+  # --- append i prepend --------------------------------------------------------------------
+  - id: use-append-method-to-class
+    spec: '03 §13.4'
+    workspace:
+      files:
+        src/Money.php: |
+          <?php
+          namespace App;
+
+          class Money
+          {
+              private int $amount = 0;
+
+              public function amount(): int
+              {
+                  return $this->amount;
+              }
+          }
+    selector: 'class#Money'
+    use: append
+    code: [[method, of, { returns: self }], [addFlag, public, static], [append, 'return new self();']]
+    expect:
+      files:
+        src/Money.php: |
+          <?php
+          namespace App;
+
+          class Money
+          {
+              private int $amount = 0;
+
+              public function amount(): int
+              {
+                  return $this->amount;
+              }
+              public static function of(): self
+              {
+                  return new self();
+              }
+          }
+      find:
+        - selector: 'class#Money/method#of.public.static[returns=self]'
+          count: 1
+
+  - id: use-prepend-method-to-class
+    spec: '03 §13.4'
+    workspace:
+      files:
+        src/Money.php: |
+          <?php
+          namespace App;
+
+          class Money
+          {
+              private int $amount = 0;
+
+              public function amount(): int
+              {
+                  return $this->amount;
+              }
+          }
+    selector: 'class#Money'
+    use: prepend
+    code: [[method, of, { returns: self }], [addFlag, public, static], [append, 'return new self();']]
+    expect:
+      files:
+        src/Money.php: |
+          <?php
+          namespace App;
+
+          class Money
+          {
+              public static function of(): self
+              {
+                  return new self();
+              }
+              private int $amount = 0;
+
+              public function amount(): int
+              {
+                  return $this->amount;
+              }
+          }
+      find:
+        - selector: 'class#Money/method#of.public.static:nth(1)'
+          count: 1
+
+  - id: use-append-property
+    spec: '03 §13.4'
+    workspace:
+      files:
+        src/Money.php: |
+          <?php
+          namespace App;
+
+          class Money
+          {
+              private int $amount = 0;
+
+              public function amount(): int
+              {
+                  return $this->amount;
+              }
+          }
+    selector: 'class#Money'
+    use: append
+    code: [[property, currency, { type: string, default: "'EUR'" }], [addFlag, private]]
+    expect:
+      files:
+        src/Money.php: |
+          <?php
+          namespace App;
+
+          class Money
+          {
+              private int $amount = 0;
+
+              public function amount(): int
+              {
+                  return $this->amount;
+              }
+              private string $currency = 'EUR';
+          }
+      find:
+        - selector: 'class#Money/property#currency.private[type=string]'
+          count: 1
+
+  - id: use-append-const
+    spec: '03 §13.4'
+    workspace:
+      files:
+        src/Money.php: |
+          <?php
+          namespace App;
+
+          class Money
+          {
+              private int $amount = 0;
+
+              public function amount(): int
+              {
+                  return $this->amount;
+              }
+          }
+    selector: 'class#Money'
+    use: append
+    code: [[const, ZERO, { value: '0' }], [addFlag, public]]
+    expect:
+      files:
+        src/Money.php: |
+          <?php
+          namespace App;
+
+          class Money
+          {
+              private int $amount = 0;
+
+              public function amount(): int
+              {
+                  return $this->amount;
+              }
+              public const ZERO = 0;
+          }
+      find:
+        - selector: 'class#Money/const#ZERO.public'
+          count: 1
+
+  - id: use-prepend-trait-use
+    spec: '03 §13.4'
+    workspace:
+      files:
+        src/Money.php: |
+          <?php
+          namespace App;
+
+          class Money
+          {
+              private int $amount = 0;
+
+              public function amount(): int
+              {
+                  return $this->amount;
+              }
+          }
+    selector: 'class#Money'
+    use: prepend
+    code: [[kind, trait-use, Comparable]]
+    expect:
+      files:
+        src/Money.php: |
+          <?php
+          namespace App;
+
+          class Money
+          {
+              use Comparable;
+              private int $amount = 0;
+
+              public function amount(): int
+              {
+                  return $this->amount;
+              }
+          }
+      find:
+        - selector: 'class#Money/trait-use'
+          count: 1
+        - selector: 'class#Money[uses~=Comparable]'
+          count: 1
+
+  - id: use-append-param
+    spec: '03 §13.4'
+    note: 'Rola params podana jawnie: rolą domyślną append() na funkcji jest body.'
+    workspace:
+      files:
+        a.php: |
+          <?php
+          function sum(int $a)
+          {
+              return $a;
+          }
+    selector: 'function#sum'
+    use: append
+    code: [[param, b, { type: int, default: '0' }]]
+    role: params
+    expect:
+      files:
+        a.php: |
+          <?php
+          function sum(int $a, int $b = 0)
+          {
+              return $a;
+          }
+      find:
+        - selector: 'function#sum/param#b[type=int]'
+          count: 1
+        - selector: 'function#sum[params=2]'
+          count: 1
+
+  - id: use-prepend-param
+    spec: '03 §13.4'
+    workspace:
+      files:
+        a.php: |
+          <?php
+          function sum(int $a)
+          {
+              return $a;
+          }
+    selector: 'function#sum'
+    use: prepend
+    code: [[param, first, { type: string }]]
+    role: params
+    expect:
+      files:
+        a.php: |
+          <?php
+          function sum(string $first, int $a)
+          {
+              return $a;
+          }
+      find:
+        - selector: 'function#sum/param#first:nth(1)'
+          count: 1
+
+  - id: use-append-enum-case
+    spec: '03 §13.4'
+    workspace:
+      languages:
+        php: '8.1'
+      files:
+        a.php: |
+          <?php
+          enum Status: string
+          {
+              case On = 'on';
+          }
+    selector: 'enum#Status'
+    use: append
+    code: [[enumCase, 'Off', { value: "'off'" }]]
+    expect:
+      files:
+        a.php: |
+          <?php
+          enum Status: string
+          {
+              case On = 'on';
+              case Off = 'off';
+          }
+      find:
+        - selector: 'enum#Status/enum-case#Off'
+          count: 1
+
+  - id: use-append-class-to-namespace
+    spec: '03 §13.4'
+    note: 'Wcięcie wstawianego tekstu wynika z miejsca wstawienia (13.5, reguła 4): klasa w namespace z klamrami dostaje jeden poziom wcięcia.'
+    workspace:
+      files:
+        a.php: |
+          <?php
+          namespace App {
+              class A
+              {
+              }
+          }
+    selector: 'namespace#App'
+    use: append
+    code: [[class, B], [addFlag, final], [method, x], [addFlag, public]]
+    expect:
+      files:
+        a.php: |
+          <?php
+          namespace App {
+              class A
+              {
+              }
+              final class B
+              {
+                  public function x()
+                  {
+                  }
+              }
+          }
+      find:
+        - selector: 'namespace#App/class#B.final/method#x.public'
+          count: 1
+
+  - id: use-append-method-nested-indent
+    spec: '03 §13.4'
+    workspace:
+      files:
+        a.php: |
+          <?php
+          namespace App {
+              class A
+              {
+              }
+          }
+    selector: 'class#A'
+    use: append
+    code: [[method, run], [addFlag, public], [append, "if ($x) {\n    go();\n}"]]
+    expect:
+      files:
+        a.php: |
+          <?php
+          namespace App {
+              class A
+              {
+                  public function run()
+                  {
+                      if ($x) {
+                          go();
+                      }
+                  }
+              }
+          }
+      find:
+        - selector: 'class#A/method#run//if'
+          count: 1
+
+  - id: use-append-to-empty-class
+    spec: '03 §13.4'
+    workspace:
+      files:
+        a.php: |
+          <?php
+          class A
+          {
+          }
+    selector: 'class#A'
+    use: append
+    code: [[method, x], [addFlag, public]]
+    expect:
+      files:
+        a.php: |
+          <?php
+          class A
+          {
+              public function x()
+              {
+              }
+          }
+      find:
+        - selector: 'class#A/method#x.public'
+          count: 1
+
+  - id: use-append-with-doc
+    spec: '03 §13.4'
+    workspace:
+      files:
+        a.php: |
+          <?php
+          class A
+          {
+          }
+    selector: 'class#A'
+    use: append
+    code: [[method, x], [addFlag, public], [append, "/**\n * Opis.\n */", doc]]
+    expect:
+      files:
+        a.php: |
+          <?php
+          class A
+          {
+              /**
+               * Opis.
+               */
+              public function x()
+              {
+              }
+          }
+      find:
+        - selector: 'class#A/method#x>@doc'
+          count: 1
+
+  - id: use-append-tab-indented-file
+    spec: '03 §13.4'
+    note: 'Fragment drukuje się jednostką wcięcia pliku docelowego (tabulator): 13.5 reguła 7.'
+    workspace:
+      files:
+        a.php: |
+          <?php
+          class A
+          {
+          	public function x()
+          	{
+          		return 1;
+          	}
+          }
+    selector: 'class#A'
+    use: append
+    code: [[method, 'y'], [addFlag, public], [append, 'return 2;']]
+    expect:
+      files:
+        a.php: |
+          <?php
+          class A
+          {
+          	public function x()
+          	{
+          		return 1;
+          	}
+          	public function y()
+          	{
+          		return 2;
+          	}
+          }
+      find:
+        - selector: 'class#A/method#y'
+          count: 1
+
+  - id: use-append-two-space-indented-file
+    spec: '03 §13.4'
+    note: 'Jednostka wcięcia pliku: 2 spacje.'
+    workspace:
+      files:
+        a.php: |
+          <?php
+          class A
+          {
+            public function x()
+            {
+              return 1;
+            }
+          }
+    selector: 'class#A'
+    use: append
+    code: [[method, 'y'], [addFlag, public], [append, 'return 2;']]
+    expect:
+      files:
+        a.php: |
+          <?php
+          class A
+          {
+            public function x()
+            {
+              return 1;
+            }
+            public function y()
+            {
+              return 2;
+            }
+          }
+      find:
+        - selector: 'class#A/method#y'
+          count: 1
+
+  # --- before, after, replaceWith ----------------------------------------------------------
+  - id: use-before-method
+    spec: '03 §13.4'
+    workspace:
+      files:
+        src/Money.php: |
+          <?php
+          namespace App;
+
+          class Money
+          {
+              private int $amount = 0;
+
+              public function amount(): int
+              {
+                  return $this->amount;
+              }
+          }
+    selector: 'method#amount'
+    use: before
+    code: [[method, of, { returns: self }], [addFlag, public, static], [append, 'return new self();']]
+    expect:
+      files:
+        src/Money.php: |
+          <?php
+          namespace App;
+
+          class Money
+          {
+              private int $amount = 0;
+
+              public static function of(): self
+              {
+                  return new self();
+              }
+              public function amount(): int
+              {
+                  return $this->amount;
+              }
+          }
+      find:
+        - selector: 'method#of + method#amount'
+          count: 1
+
+  - id: use-after-method
+    spec: '03 §13.4'
+    workspace:
+      files:
+        src/Money.php: |
+          <?php
+          namespace App;
+
+          class Money
+          {
+              private int $amount = 0;
+
+              public function amount(): int
+              {
+                  return $this->amount;
+              }
+          }
+    selector: 'method#amount'
+    use: after
+    code: [[method, of, { returns: self }], [addFlag, public, static], [append, 'return new self();']]
+    expect:
+      files:
+        src/Money.php: |
+          <?php
+          namespace App;
+
+          class Money
+          {
+              private int $amount = 0;
+
+              public function amount(): int
+              {
+                  return $this->amount;
+              }
+              public static function of(): self
+              {
+                  return new self();
+              }
+          }
+      find:
+        - selector: 'method#amount + method#of'
+          count: 1
+
+  - id: use-after-class
+    spec: '03 §13.4'
+    workspace:
+      files:
+        a.php: |
+          <?php
+          class A
+          {
+          }
+    selector: 'class#A'
+    use: after
+    code: [[interface, HasName], [method, name, { returns: string }], [addFlag, public]]
+    expect:
+      files:
+        a.php: |
+          <?php
+          class A
+          {
+          }
+          interface HasName
+          {
+              public function name(): string;
+          }
+      find:
+        - selector: 'class#A + interface#HasName/method#name[returns=string]'
+          count: 1
+
+  - id: use-before-class-function
+    spec: '03 §13.4'
+    workspace:
+      files:
+        a.php: |
+          <?php
+          class A
+          {
+          }
+    selector: 'class#A'
+    use: before
+    code: [[function, helper, { returns: void }]]
+    expect:
+      files:
+        a.php: |
+          <?php
+          function helper(): void
+          {
+          }
+          class A
+          {
+          }
+      find:
+        - selector: 'function#helper[returns=void] + class#A'
+          count: 1
+
+  - id: use-after-import
+    spec: '03 §13.4'
+    workspace:
+      files:
+        a.php: |
+          <?php
+          namespace App;
+
+          use App\Support\Arr;
+
+          class A
+          {
+          }
+    selector: 'use-group'
+    use: after
+    code: [[import, App\Support\Str, { alias: S }]]
+    expect:
+      files:
+        a.php: |
+          <?php
+          namespace App;
+
+          use App\Support\Arr;
+          use App\Support\Str as S;
+
+          class A
+          {
+          }
+      find:
+        - selector: 'import[fqn="App\Support\Str"][alias=S]'
+          count: 1
+
+  - id: use-replace-method
+    spec: '03 §13.4'
+    workspace:
+      files:
+        src/Money.php: |
+          <?php
+          namespace App;
+
+          class Money
+          {
+              private int $amount = 0;
+
+              public function amount(): int
+              {
+                  return $this->amount;
+              }
+          }
+    selector: 'method#amount'
+    use: replaceWith
+    code: [[method, value, { returns: int }], [addFlag, public], [append, 'return $this->amount;']]
+    expect:
+      files:
+        src/Money.php: |
+          <?php
+          namespace App;
+
+          class Money
+          {
+              private int $amount = 0;
+
+              public function value(): int
+              {
+                  return $this->amount;
+              }
+          }
+      find:
+        - selector: 'class#Money/method#value.public[returns=int]'
+          count: 1
+        - selector: 'method#amount'
+          count: 0
+
+  - id: use-replace-param
+    spec: '03 §13.4'
+    workspace:
+      files:
+        a.php: |
+          <?php
+          function sum(int $a, int $b) {}
+    selector: 'function#sum/param#b'
+    use: replaceWith
+    code: [[param, rest, { type: int }], [addFlag, variadic]]
+    expect:
+      files:
+        a.php: |
+          <?php
+          function sum(int $a, int ...$rest) {}
+      find:
+        - selector: 'function#sum/param#rest.variadic[type=int]'
+          count: 1
+
+  - id: use-replace-class
+    spec: '03 §13.4'
+    workspace:
+      files:
+        a.php: |
+          <?php
+          class Old {}
+
+          function keep() {}
+    selector: 'class#Old'
+    use: replaceWith
+    code: [[class, Fresh, { implements: [Countable] }], [addFlag, final]]
+    expect:
+      files:
+        a.php: |
+          <?php
+          final class Fresh implements Countable
+          {
+          }
+
+          function keep() {}
+      find:
+        - selector: 'class#Fresh.final[implements~=Countable]'
+          count: 1
+        - selector: 'function#keep'
+          count: 1
+
+  # --- kilka dopasowań, CRLF, kopia fragmentu ----------------------------------------------
+  - id: use-each-match-gets-own-print
+    spec: '03 §13.4'
+    note: 'Fragment drukuje się osobno dla każdego dopasowania.'
+    workspace:
+      files:
+        a.php: |
+          <?php
+          class A
+          {
+              public function x()
+              {
+              }
+          }
+
+          class B
+          {
+              public function x()
+              {
+              }
+          }
+    selector: 'class'
+    use: append
+    code: [[method, 'y'], [addFlag, public]]
+    expect:
+      files:
+        a.php: |
+          <?php
+          class A
+          {
+              public function x()
+              {
+              }
+              public function y()
+              {
+              }
+          }
+
+          class B
+          {
+              public function x()
+              {
+              }
+              public function y()
+              {
+              }
+          }
+      find:
+        - selector: 'class/method#y.public'
+          count: 2
+
+  - id: use-two-files
+    spec: '03 §13.4'
+    workspace:
+      files:
+        a.php: |
+          <?php
+          class A
+          {
+          }
+        b.php: |
+          <?php
+          class B
+          {
+          }
+    selector: 'class'
+    use: append
+    code: [[const, V, { value: '1' }]]
+    expect:
+      files:
+        a.php: |
+          <?php
+          class A
+          {
+              const V = 1;
+          }
+        b.php: |
+          <?php
+          class B
+          {
+              const V = 1;
+          }
+      find:
+        - selector: 'class/const#V'
+          count: 2
+
+  - id: use-crlf-file
+    spec: '03 §13.4, §5.1'
+    note: 'Tekst wydruku dostaje znak końca linii pliku, tak jak tekst podany napisem.'
+    workspace:
+      eol: crlf
+      files:
+        a.php: |
+          <?php
+          class A
+          {
+              public function x()
+              {
+              }
+          }
+    selector: 'class#A'
+    use: append
+    code: [[method, 'y'], [addFlag, public], [append, "a();\nb();"]]
+    expect:
+      files:
+        a.php: |
+          <?php
+          class A
+          {
+              public function x()
+              {
+              }
+              public function y()
+              {
+                  a();
+                  b();
+              }
+          }
+      find:
+        - selector: 'class#A/method#y'
+          count: 1
+
+  - id: use-rule4-fragment-copied-at-directive
+    spec: '03 §13.3 reguła 4'
+    note: 'Dyrektywa kopiuje fragment: flaga dodana po wywołaniu append(), a przed zatwierdzeniem, nie trafia do pliku.'
+    workspace:
+      files:
+        a.php: |
+          <?php
+          class A
+          {
+          }
+    fragments:
+      m: [[method, x], [addFlag, public]]
+    steps:
+      - selector: 'class#A'
+        use: append
+        code: { ref: m }
+        commit: false
+      - extend: m
+        calls: [[addFlag, static]]
+    expect:
+      files:
+        a.php: |
+          <?php
+          class A
+          {
+              public function x()
+              {
+              }
+          }
+      find:
+        - selector: 'class#A/method#x.public'
+          count: 1
+        - selector: 'method.static'
+          count: 0
+
+  - id: use-fragment-reused-after-change
+    spec: '03 §13.3 reguła 4'
+    note: 'Ten sam fragment użyty drugi raz niesie zmianę wprowadzoną między użyciami.'
+    workspace:
+      files:
+        a.php: |
+          <?php
+          class A
+          {
+          }
+
+          class B
+          {
+          }
+    fragments:
+      m: [[method, x], [addFlag, public]]
+    steps:
+      - selector: 'class#A'
+        use: append
+        code: { ref: m }
+      - extend: m
+        calls: [[addFlag, static]]
+      - selector: 'class#B'
+        use: append
+        code: { ref: m }
+    expect:
+      files:
+        a.php: |
+          <?php
+          class A
+          {
+              public function x()
+              {
+              }
+          }
+
+          class B
+          {
+              public static function x()
+              {
+              }
+          }
+      find:
+        - selector: 'class#A/method#x:not(.static)'
+          count: 1
+        - selector: 'class#B/method#x.static'
+          count: 1
+
+  - id: use-rule2-fragment-from-root
+    spec: '03 §13.3 reguła 2'
+    note: 'Łańcuch kończy się na parametrze; dyrektywa bierze fragment od korzenia.'
+    workspace:
+      files:
+        a.php: |
+          <?php
+          namespace App {
+          }
+    selector: 'namespace#App'
+    use: append
+    code: [[class, A], [method, x], [param, a, { type: int }]]
+    expect:
+      files:
+        a.php: |
+          <?php
+          namespace App {
+              class A
+              {
+                  function x(int $a)
+                  {
+                  }
+              }
+          }
+      find:
+        - selector: 'namespace#App/class#A/method#x/param#a[type=int]'
+          count: 1
+
+  - id: use-fragment-and-directive-in-one-commit
+    spec: '03 §13.4'
+    note: 'Dwie dyrektywy z fragmentami w jednym zatwierdzeniu, bez konfliktu edycji.'
+    workspace:
+      files:
+        a.php: |
+          <?php
+          class A
+          {
+              public function x()
+              {
+              }
+          }
+    steps:
+      - selector: 'class#A'
+        use: append
+        code: [[method, 'y']]
+        commit: false
+      - selector: 'class#A'
+        use: before
+        code: [[function, f]]
+    expect:
+      files:
+        a.php: |
+          <?php
+          function f()
+          {
+          }
+          class A
+          {
+              public function x()
+              {
+              }
+              function y()
+              {
+              }
+          }
+      find:
+        - selector: 'function#f + class#A/method#y'
+          count: 1
+
+  # --- błędy użycia ------------------------------------------------------------------------
+  - id: use-err-version-enum-in-80
+    spec: '03 §13.4, §6.3'
+    workspace:
+      languages:
+        php: '8.0'
+      files:
+        a.php: |
+          <?php
+          namespace App {
+          }
+    selector: 'namespace#App'
+    use: append
+    code: [[enum, Status], [enumCase, 'On']]
+    expect:
+      error: { code: version, step: 1 }
+      unchanged:
+        - a.php
+
+  - id: use-version-enum-in-81-accepted
+    spec: '03 §13.4, §6.3'
+    workspace:
+      languages:
+        php: '8.1'
+      files:
+        a.php: |
+          <?php
+          namespace App {
+          }
+    selector: 'namespace#App'
+    use: append
+    code: [[enum, Status], [enumCase, 'On']]
+    expect:
+      files:
+        a.php: |
+          <?php
+          namespace App {
+              enum Status
+              {
+                  case On;
+              }
+          }
+      find:
+        - selector: 'namespace#App/enum#Status/enum-case#On'
+          count: 1
+
+  - id: use-err-version-readonly-property-in-80
+    spec: '03 §13.4, §6.3'
+    workspace:
+      languages:
+        php: '8.0'
+      files:
+        a.php: |
+          <?php
+          class A
+          {
+          }
+    selector: 'class#A'
+    use: append
+    code: [[property, 'n', { type: int }], [addFlag, public, readonly]]
+    expect:
+      error: { code: version, step: 1 }
+      unchanged:
+        - a.php
+
+  - id: use-err-version-typed-const-in-82
+    spec: '03 §13.4, §6.3'
+    workspace:
+      languages:
+        php: '8.2'
+      files:
+        a.php: |
+          <?php
+          class A
+          {
+          }
+    selector: 'class#A'
+    use: append
+    code: [[const, 'N', { type: int, value: '1' }]]
+    expect:
+      error: { code: version, step: 1 }
+      unchanged:
+        - a.php
+
+  - id: use-version-typed-const-in-83-accepted
+    spec: '03 §13.4, §6.3'
+    workspace:
+      languages:
+        php: '8.3'
+      files:
+        a.php: |
+          <?php
+          class A
+          {
+          }
+    selector: 'class#A'
+    use: append
+    code: [[const, 'N', { type: int, value: '1' }]]
+    expect:
+      files:
+        a.php: |
+          <?php
+          class A
+          {
+              const int N = 1;
+          }
+      find:
+        - selector: 'class#A/const#N[type=int]'
+          count: 1
+
+  - id: use-err-version-readonly-class-in-81
+    spec: '03 §13.4, §6.3'
+    workspace:
+      languages:
+        php: '8.1'
+      files:
+        a.php: |
+          <?php
+          class A
+          {
+          }
+    selector: 'class#A'
+    use: after
+    code: [[class, P], [addFlag, readonly]]
+    expect:
+      error: { code: version, step: 1 }
+      unchanged:
+        - a.php
+
+  - id: use-err-syntax-body-text
+    spec: '03 §13.4, §5.3'
+    note: 'Tekst z append(tekst) jest sprawdzany dopiero przy zatwierdzeniu (13.3, reguła 3).'
+    workspace:
+      files:
+        a.php: |
+          <?php
+          class A
+          {
+          }
+    selector: 'class#A'
+    use: append
+    code: [[method, x], [append, 'return (;']]
+    expect:
+      error: { code: syntax-after-edit, step: 1 }
+      unchanged:
+        - a.php
+
+  - id: use-err-syntax-bad-type
+    spec: '03 §13.5 reguła 5'
+    workspace:
+      files:
+        a.php: |
+          <?php
+          class A
+          {
+          }
+    selector: 'class#A'
+    use: append
+    code: [[method, x], [param, a, { type: list<string> }]]
+    expect:
+      error: { code: syntax-after-edit, step: 1 }
+      unchanged:
+        - a.php
+
+  - id: use-err-method-fragment-in-function-body
+    spec: '03 §13.4, §4.1'
+    note: 'Dyrektywa nie sprawdza, czy rodzaj fragmentu pasuje do roli: wstawia wydruk jak tekst (13.4), a metodę z modyfikatorem w ciele funkcji odrzuca parsowanie wyniku.'
+    workspace:
+      files:
+        a.php: |
+          <?php
+          function f()
+          {
+              return 1;
+          }
+    selector: 'function#f'
+    use: append
+    code: [[method, x], [addFlag, public]]
+    expect:
+      error: { code: syntax-after-edit, step: 1 }
+      unchanged:
+        - a.php
+
+  - id: use-rule4-fragment-copied-at-append-to-fragment
+    spec: '03 §13.3 reguła 4'
+    note: 'append() innego fragmentu kopiuje przekazany fragment: flaga dodana metodzie po dołączeniu jej do klasy nie trafia do klasy. Wstawiany jest korzeń fragmentu c (klasa), a fragment m pozostaje samodzielną metodą.'
+    workspace:
+      files:
+        a.php: |
+          <?php
+          class A
+          {
+          }
+    fragments:
+      m: [[method, x], [addFlag, public]]
+      c: [[class, B]]
+    steps:
+      - extend: c
+        calls: [[append, { ref: m }]]
+      - extend: m
+        calls: [[addFlag, static]]
+      - create: b.php
+        items: [{ ref: c }]
+      - selector: 'class#A'
+        use: append
+        code: { ref: m }
+    expect:
+      files:
+        a.php: |
+          <?php
+          class A
+          {
+              public static function x()
+              {
+              }
+          }
+        b.php: |
+          <?php
+
+          class B
+          {
+              public function x()
+              {
+              }
+          }
+      find:
+        - selector: 'class#B/method#x.public'
+          count: 1
+        - selector: 'class#B/method.static'
+          count: 0
+        - selector: 'class#A/method#x.static'
+          count: 1
+
+  - id: use-append-signature-wrapped-by-insertion-indent
+    spec: '03 §13.5'
+    note: "Próg 120 znaków liczy się z wcięciem miejsca wstawienia: linia sygnatury ma osobno 116 znaków, a z wcięciem 8 spacji przekracza próg."
+    workspace:
+      files:
+        a.php: |
+          <?php
+          namespace App {
+              class A
+              {
+              }
+          }
+    selector: 'class#A'
+    use: append
+    code: [["method","mmmmmmmmmmmmmmmmmmm"],["addFlag","public"],["param","alphaParameter",{"type":"int"}],["param","betaParameter",{"type":"string"}],["param","gammaParameter",{"type":"float","default":"1.0"}],["param","d",{"type":"int"}]]
+    expect:
+      files:
+        a.php: |
+          <?php
+          namespace App {
+              class A
+              {
+                  public function mmmmmmmmmmmmmmmmmmm(
+                      int $alphaParameter,
+                      string $betaParameter,
+                      float $gammaParameter = 1.0,
+                      int $d,
+                  ) {
+                  }
+              }
+          }
+      find:
+        - selector: 'class#A/method[params=4]'
+          count: 1
+
+  - id: use-append-signature-not-wrapped-at-smaller-indent
+    spec: '03 §13.5'
+    note: "Ten sam fragment w klasie bez przestrzeni nazw: linia z wcięciem 4 spacji mieści się w progu."
+    workspace:
+      files:
+        a.php: |
+          <?php
+          class A
+          {
+          }
+    selector: 'class#A'
+    use: append
+    code: [["method","mmmmmmmmmmmmmmmmmmm"],["addFlag","public"],["param","alphaParameter",{"type":"int"}],["param","betaParameter",{"type":"string"}],["param","gammaParameter",{"type":"float","default":"1.0"}],["param","d",{"type":"int"}]]
+    expect:
+      files:
+        a.php: |
+          <?php
+          class A
+          {
+              public function mmmmmmmmmmmmmmmmmmm(int $alphaParameter, string $betaParameter, float $gammaParameter = 1.0, int $d)
+              {
+              }
+          }
+      find:
+        - selector: 'class#A/method[params=4]'
+          count: 1
+
+  - id: use-append-class-to-unbraced-namespace
+    spec: '03 §4.1, §13.4'
+    note: 'Ciałem namespace bez klamr są instrukcje do końca pliku (03 §4.1).'
+    workspace:
+      files:
+        a.php: |
+          <?php
+          namespace App;
+
+          use X\Y;
+
+          class A
+          {
+          }
+    selector: 'namespace#App'
+    use: append
+    code: [[class, B], [addFlag, final]]
+    expect:
+      files:
+        a.php: |
+          <?php
+          namespace App;
+
+          use X\Y;
+
+          class A
+          {
+          }
+          final class B
+          {
+          }
+      find:
+        - selector: 'namespace#App/class#B.final'
+          count: 1
+
+  - id: use-prepend-class-to-unbraced-namespace
+    spec: '03 §4.1, §13.4'
+    workspace:
+      files:
+        a.php: |
+          <?php
+          namespace App;
+
+          class A
+          {
+          }
+    selector: 'namespace#App'
+    use: prepend
+    code: [[class, B], [addFlag, final]]
+    expect:
+      files:
+        a.php: |
+          <?php
+          namespace App;
+
+          final class B
+          {
+          }
+          class A
+          {
+          }
+      find:
+        - selector: 'namespace#App/class#B.final'
+          count: 1
+
+  - id: use-append-class-to-empty-unbraced-namespace
+    spec: '03 §4.1, §13.4'
+    note: 'Pusta przestrzeń nazw bez klamr: fragment trafia po deklaracji, po pustej linii.'
+    workspace:
+      files:
+        a.php: |
+          <?php
+          namespace App;
+    selector: 'namespace#App'
+    use: append
+    code: [[class, B], [addFlag, final]]
+    expect:
+      files:
+        a.php: |
+          <?php
+          namespace App;
+
+          final class B
+          {
+          }
+      find:
+        - selector: 'namespace#App/class#B.final'
+          count: 1

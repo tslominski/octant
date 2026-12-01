@@ -1,0 +1,6 @@
+{
+    "name": "fixture/versions",
+    "require": {
+        "php": "^8.1"
+    }
+}

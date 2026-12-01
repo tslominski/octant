@@ -1,0 +1,255 @@
+suite: match
+workspace:
+  languages: {php: '8.2'}
+  files:
+    l.php: |-
+      <?php
+      function a(): int
+      {
+          // TODO: remove
+          $x = 1;   
+
+          return $x; // FIXME later
+      }
+
+      function b(): void
+      {
+          if (a() > 0) {
+              a();
+          }
+      }
+      $last = a();
+    notes.txt: |
+      first note
+      TODO: second
+cases:
+  - id: line-matches-regex-in-file
+    spec: '02 §6.5'
+    selector: '"l.php"/line:matches(r"TODO|FIXME")'
+    equivalent: ['"l.php"//line:matches(r"TODO|FIXME")', 'file#"l.php"/line:matches(r"TODO|FIXME")']
+    hits:
+      - {file: l.php, line: 4, kind: line, text: '    // TODO: remove'}
+      - {file: l.php, line: 7, kind: line, text: '    return $x; // FIXME later'}
+
+  - id: line-first-step-all-files
+    spec: '02 §2.1, §2.4, §6.5'
+    note: 'Plik w języku bez wtyczki nie ma węzłów kodu, ale ma węzły line (02 §2.1).'
+    selector: 'line:matches(r"TODO|FIXME")'
+    hits:
+      - {file: l.php, line: 4, kind: line, text: '    // TODO: remove'}
+      - {file: l.php, line: 7, kind: line, text: '    return $x; // FIXME later'}
+      - {file: notes.txt, line: 2, kind: line, text: 'TODO: second'}
+
+  - id: line-trailing-whitespace
+    spec: '02 §6.5'
+    selector: '"l.php"/line:matches(r"\s+$")'
+    hits:
+      - {file: l.php, line: 5, kind: line, text: '    $x = 1;   '}
+
+  - id: line-empty-lines
+    spec: '02 §2.4'
+    selector: '"l.php"/line:matches(r"^$")'
+    hits:
+      - {file: l.php, line: 6, kind: line, text: ''}
+      - {file: l.php, line: 9, kind: line, text: ''}
+
+  - id: line-contains
+    spec: '02 §3.6'
+    selector: '"l.php"/line:contains("a()")'
+    hits:
+      - {file: l.php, line: 2, kind: line, text: 'function a(): int'}
+      - {file: l.php, line: 12, kind: line, text: '    if (a() > 0) {'}
+      - {file: l.php, line: 13, kind: line, text: '        a();'}
+      - {file: l.php, line: 16, kind: line, text: '$last = a();'}
+
+  - id: line-nth-first
+    spec: '02 §3.6'
+    selector: '"l.php"/line:nth(1)'
+    equivalent: ['"l.php"/line:first', '"l.php"/line[line=1]']
+    hits:
+      - {file: l.php, line: 1, kind: line, text: '<?php'}
+
+  - id: line-last-without-eol
+    spec: '02 §2.4'
+    selector: '"l.php"/line:last'
+    equivalent: ['"l.php"/line:nth(-1)', '"l.php"/line:line(16)']
+    hits:
+      - {file: l.php, line: 16, kind: line, text: '$last = a();'}
+
+  - id: line-last-with-eol
+    spec: '02 §2.4'
+    note: 'Znak końca linii na końcu pliku nie tworzy dodatkowej pustej linii: notes.txt ma 2 linie (02 §2.6, atrybut lines).'
+    selector: '"notes.txt"/line:last'
+    hits:
+      - {file: notes.txt, line: 2, kind: line, text: 'TODO: second'}
+
+  - id: line-all-of-text-file
+    spec: '02 §2.4'
+    selector: '"notes.txt"//line'
+    equivalent: ['"notes.txt"/line']
+    hits:
+      - {file: notes.txt, line: 1, kind: line, text: 'first note'}
+      - {file: notes.txt, line: 2, kind: line, text: 'TODO: second'}
+
+  - id: line-lines-range
+    spec: '02 §3.6'
+    selector: '"l.php"/line:lines(12..14)'
+    hits:
+      - {file: l.php, line: 12, kind: line, text: '    if (a() > 0) {'}
+      - {file: l.php, line: 13, kind: line, text: '        a();'}
+      - {file: l.php, line: 14, kind: line, text: '    }'}
+
+  - id: line-attr-line
+    spec: '02 §2.6'
+    selector: '"l.php"/line[line>=15]'
+    hits:
+      - {file: l.php, line: 15, kind: line, text: '}'}
+      - {file: l.php, line: 16, kind: line, text: '$last = a();'}
+
+  - id: pos-line-statements-covering
+    spec: '02 §3.6, §6.5'
+    selector: 'function#b/statement:line(13)'
+    hits:
+      - {file: l.php, line: 12, endLine: 14, kind: if, head: 'if (a() > 0) {'}
+      - {file: l.php, line: 13, kind: expression-statement, text: 'a();'}
+
+  - id: pos-line-edge-of-range
+    spec: '02 §3.6'
+    selector: 'function:line(8)'
+    hits:
+      - {file: l.php, line: 2, endLine: 8, kind: function, name: a, head: 'function a(): int'}
+
+  - id: pos-line-between-nodes
+    spec: '02 §3.6'
+    selector: 'function:line(9)'
+    hits: []
+
+  - id: pos-lines-calls-inside
+    spec: '02 §3.6'
+    selector: '"l.php"//call:lines(12..14)'
+    hits:
+      - {file: l.php, line: 12, kind: call, name: a, text: 'a()'}
+      - {file: l.php, line: 13, kind: call, name: a, text: 'a()'}
+
+  - id: pos-lines-whole-node-required
+    spec: '02 §3.6'
+    selector: 'function:lines(10..14)'
+    hits: []
+
+  - id: pos-lines-exact-range
+    spec: '02 §3.6'
+    selector: 'function:lines(10..15)'
+    hits:
+      - {file: l.php, line: 10, endLine: 15, kind: function, name: b, head: 'function b(): void'}
+
+  - id: pos-lines-statements-in-range
+    spec: '02 §3.6; 03 §10.3'
+    note: 'Komentarz // FIXME later daje w php-parser węzeł Stmt\Nop w linii 7; Stmt\Nop nie tworzy węzła, więc nie jest instrukcją.'
+    selector: '"l.php"//statement:lines(3..8)'
+    hits:
+      - {file: l.php, line: 5, kind: expression-statement, text: '$x = 1;'}
+      - {file: l.php, line: 7, kind: return, text: 'return $x;'}
+
+  - id: attr-lines-count
+    spec: '02 §2.6'
+    selector: 'function[lines=6]'
+    hits:
+      - {file: l.php, line: 10, endLine: 15, kind: function, name: b, head: 'function b(): void'}
+
+  - id: attr-lines-count-at-least
+    spec: '02 §2.6, §3.4'
+    selector: 'function[lines>=7]'
+    hits:
+      - {file: l.php, line: 2, endLine: 8, kind: function, name: a, head: 'function a(): int'}
+
+  - id: attr-line-start
+    spec: '02 §2.6'
+    selector: 'function[line=10]'
+    hits:
+      - {file: l.php, line: 10, kind: function, name: b, head: 'function b(): void'}
+
+  - id: attr-lines-on-statement
+    spec: '02 §2.6'
+    selector: 'if[lines=3], return[lines=1]'
+    hits:
+      - {file: l.php, line: 7, kind: return, text: 'return $x;', via: 1}
+      - {file: l.php, line: 12, endLine: 14, kind: if, head: 'if (a() > 0) {', via: 0}
+
+  - id: attr-lines-on-file
+    spec: '02 §2.6'
+    selector: 'file[lines>2]'
+    hits:
+      - {file: l.php, kind: file}
+
+  - id: attr-lines-on-text-file
+    spec: '02 §2.6'
+    selector: 'file[lines=2]'
+    hits:
+      - {file: notes.txt, kind: file}
+
+  - id: nth-file-children-ignores-line-nodes
+    spec: '02 §2.8; 03 §8.3'
+    note: 'Węzły line są dziećmi pliku w roli lines, instrukcje najwyższego poziomu w roli body; :nth() liczy w obrębie roli.'
+    selector: 'file:has(/line:contains("FIXME"))>function:nth(2)'
+    equivalent: ['"l.php">function:nth(2)']
+    hits:
+      - {file: l.php, line: 10, endLine: 15, kind: function, name: b, head: 'function b(): void'}
+
+  - id: nth-file-children-third
+    spec: '02 §2.8; 03 §8.3'
+    selector: 'file:has(/line)>expression-statement:nth(3)'
+    hits:
+      - {file: l.php, line: 16, kind: expression-statement, text: '$last = a();'}
+
+  - id: nop-comment-is-not-last-statement
+    spec: '02 §2.8; 03 §10.3'
+    selector: 'function#a>@body:last'
+    equivalent: ['function#a>@body:nth(2)', 'function#a>expression-statement + *']
+    note: 'Komentarze nie należą do listy roli body, więc ostatnią instrukcją jest return.'
+    hits:
+      - {file: l.php, line: 7, kind: return, text: 'return $x;'}
+
+  - id: comments-role
+    spec: '02 §2.8'
+    selector: 'function#a>@comments'
+    equivalent: ['function#a>comment', '"l.php"//comment']
+    note: 'Komentarz inny niż dokumentujący jest dzieckiem najbliższego węzła obejmującego jego zakres, tu funkcji a, w roli comments.'
+    hits:
+      - {file: l.php, line: 4, kind: comment, text: '// TODO: remove'}
+      - {file: l.php, line: 7, kind: comment, text: '// FIXME later'}
+
+  - id: comments-role-own-numbering
+    spec: '02 §2.8'
+    selector: 'function#a>comment:nth(2)'
+    equivalent: ['function#a>comment:last', 'function#a>comment + comment']
+    hits:
+      - {file: l.php, line: 7, kind: comment, text: '// FIXME later'}
+
+  - id: comment-is-not-sibling-of-statement
+    spec: '02 §2.8'
+    selector: 'function#a>comment ~ statement, function#a>statement ~ comment'
+    hits: []
+
+  - id: line-nodes-not-matched-by-star
+    spec: '02 §2.4'
+    selector: '"notes.txt"//*, "notes.txt"/line:first'
+    note: 'Węzły line istnieją niezależnie od tekstu selektora, ale dopasowuje je tylko krok rodzaju line: część pierwsza listy nie daje niczego, część druga daje linię 1.'
+    hits:
+      - {file: 'notes.txt', line: 1, kind: line, text: 'first note', via: 1}
+
+  - id: line-nodes-do-not-count-in-empty
+    spec: '02 §2.4, §3.6'
+    selector: 'file:empty, "notes.txt"/line:last'
+    note: 'Wynik listy jest sumą wyników części: obecność kroku line w drugiej części nie zmienia wyniku file:empty.'
+    hits:
+      - {file: 'notes.txt', kind: file, via: 0}
+      - {file: 'notes.txt', line: 2, kind: line, text: 'TODO: second', via: 1}
+
+  - id: file-body-role
+    spec: '02 §2.8'
+    selector: 'file>@body'
+    note: 'Instrukcje najwyższego poziomu pliku zajmują rolę body.'
+    hits:
+      - {file: 'l.php', line: 2, kind: function, name: 'a', head: 'function a(): int'}
+      - {file: 'l.php', line: 10, kind: function, name: 'b', head: 'function b(): void'}
+      - {file: 'l.php', line: 16, kind: expression-statement, text: '$last = a();'}

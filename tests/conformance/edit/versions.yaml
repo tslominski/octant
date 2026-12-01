@@ -1,0 +1,418 @@
+suite: edit
+# Kontrola wersji języka przy modyfikacji (dokument 03, rozdział 6.3, wiersz „modyfikacja”).
+# Każda para: wersja minimalna pliku, która konstrukcji nie ma (błąd version), i pierwsza wersja, która ją ma.
+cases:
+  - id: ver-readonly-class-81-rejected
+    spec: '03 §6.3'
+    workspace: {languages: {php: '8.1'}, files: {a.php: "<?php\nclass Point {}\n"}}
+    selector: 'class#Point'
+    do: [{addFlag: readonly}]
+    expect: {error: {code: version, step: 1}, unchanged: [a.php]}
+
+  - id: ver-readonly-class-82-accepted
+    spec: '03 §6.3'
+    workspace: {languages: {php: '8.2'}, files: {a.php: "<?php\nclass Point {}\n"}}
+    selector: 'class#Point'
+    do: [{addFlag: readonly}]
+    expect: {files: {a.php: "<?php\nreadonly class Point {}\n"}}
+
+  - id: ver-readonly-property-80-rejected
+    spec: '03 §6.3'
+    workspace: {languages: {php: '8.0'}, files: {a.php: "<?php\nclass A {\n    public int $n;\n}\n"}}
+    selector: 'property#n'
+    do: [{addFlag: readonly}]
+    expect: {error: {code: version, step: 1}, unchanged: [a.php]}
+
+  - id: ver-readonly-property-81-accepted
+    spec: '03 §6.3'
+    workspace: {languages: {php: '8.1'}, files: {a.php: "<?php\nclass A {\n    public int $n;\n}\n"}}
+    selector: 'property#n'
+    do: [{addFlag: readonly}]
+    expect: {files: {a.php: "<?php\nclass A {\n    public readonly int $n;\n}\n"}}
+
+  - id: ver-union-type-74-rejected
+    spec: '03 §6.3'
+    workspace: {languages: {php: '7.4'}, files: {a.php: "<?php\nfunction f(int $a) {}\n"}}
+    selector: 'function#f/param'
+    do: [{attr: {type: 'int|string'}}]
+    expect: {error: {code: version, step: 1}, unchanged: [a.php]}
+
+  - id: ver-union-type-80-accepted
+    spec: '03 §6.3'
+    workspace: {languages: {php: '8.0'}, files: {a.php: "<?php\nfunction f(int $a) {}\n"}}
+    selector: 'function#f/param'
+    do: [{attr: {type: 'int|string'}}]
+    expect: {files: {a.php: "<?php\nfunction f(int|string $a) {}\n"}}
+
+  - id: ver-mixed-type-74-rejected
+    spec: '03 §6.3'
+    workspace: {languages: {php: '7.4'}, files: {a.php: "<?php\nfunction f($a) {}\n"}}
+    selector: 'function#f/param'
+    do: [{attr: {type: mixed}}]
+    expect: {error: {code: version, step: 1}, unchanged: [a.php]}
+
+  - id: ver-mixed-type-80-accepted
+    spec: '03 §6.3'
+    workspace: {languages: {php: '8.0'}, files: {a.php: "<?php\nfunction f($a) {}\n"}}
+    selector: 'function#f/param'
+    do: [{attr: {type: mixed}}]
+    expect: {files: {a.php: "<?php\nfunction f(mixed $a) {}\n"}}
+
+  - id: ver-static-return-74-rejected
+    spec: '03 §6.3'
+    workspace: {languages: {php: '7.4'}, files: {a.php: "<?php\nclass A {\n    public function me() { return $this; }\n}\n"}}
+    selector: 'method#me'
+    do: [{attr: {returns: static}}]
+    expect: {error: {code: version, step: 1}, unchanged: [a.php]}
+
+  - id: ver-static-return-80-accepted
+    spec: '03 §6.3'
+    workspace: {languages: {php: '8.0'}, files: {a.php: "<?php\nclass A {\n    public function me() { return $this; }\n}\n"}}
+    selector: 'method#me'
+    do: [{attr: {returns: static}}]
+    expect: {files: {a.php: "<?php\nclass A {\n    public function me(): static { return $this; }\n}\n"}}
+
+  - id: ver-never-return-80-rejected
+    spec: '03 §6.3'
+    workspace: {languages: {php: '8.0'}, files: {a.php: "<?php\nfunction stop() { exit(1); }\n"}}
+    selector: 'function#stop'
+    do: [{attr: {returns: never}}]
+    expect: {error: {code: version, step: 1}, unchanged: [a.php]}
+
+  - id: ver-never-return-81-accepted
+    spec: '03 §6.3'
+    workspace: {languages: {php: '8.1'}, files: {a.php: "<?php\nfunction stop() { exit(1); }\n"}}
+    selector: 'function#stop'
+    do: [{attr: {returns: never}}]
+    expect: {files: {a.php: "<?php\nfunction stop(): never { exit(1); }\n"}}
+
+  - id: ver-intersection-type-80-rejected
+    spec: '03 §6.3'
+    workspace: {languages: {php: '8.0'}, files: {a.php: "<?php\nfunction f($a) {}\n"}}
+    selector: 'function#f/param'
+    do: [{attr: {type: 'Countable&Traversable'}}]
+    expect: {error: {code: version, step: 1}, unchanged: [a.php]}
+
+  - id: ver-intersection-type-81-accepted
+    spec: '03 §6.3'
+    workspace: {languages: {php: '8.1'}, files: {a.php: "<?php\nfunction f($a) {}\n"}}
+    selector: 'function#f/param'
+    do: [{attr: {type: 'Countable&Traversable'}}]
+    expect: {files: {a.php: "<?php\nfunction f(Countable&Traversable $a) {}\n"}}
+
+  - id: ver-dnf-type-81-rejected
+    spec: '03 §6.3'
+    workspace: {languages: {php: '8.1'}, files: {a.php: "<?php\nfunction f($a) {}\n"}}
+    selector: 'function#f/param'
+    do: [{attr: {type: '(Countable&Traversable)|null'}}]
+    expect: {error: {code: version, step: 1}, unchanged: [a.php]}
+
+  - id: ver-dnf-type-82-accepted
+    spec: '03 §6.3'
+    workspace: {languages: {php: '8.2'}, files: {a.php: "<?php\nfunction f($a) {}\n"}}
+    selector: 'function#f/param'
+    do: [{attr: {type: '(Countable&Traversable)|null'}}]
+    expect: {files: {a.php: "<?php\nfunction f((Countable&Traversable)|null $a) {}\n"}}
+
+  - id: ver-standalone-false-81-rejected
+    spec: '03 §6.3'
+    workspace: {languages: {php: '8.1'}, files: {a.php: "<?php\nfunction no() { return false; }\n"}}
+    selector: 'function#no'
+    do: [{attr: {returns: 'false'}}]
+    expect: {error: {code: version, step: 1}, unchanged: [a.php]}
+
+  - id: ver-standalone-false-82-accepted
+    spec: '03 §6.3'
+    workspace: {languages: {php: '8.2'}, files: {a.php: "<?php\nfunction no() { return false; }\n"}}
+    selector: 'function#no'
+    do: [{attr: {returns: 'false'}}]
+    expect: {files: {a.php: "<?php\nfunction no(): false { return false; }\n"}}
+
+  - id: ver-typed-property-73-rejected
+    spec: '03 §6.3'
+    workspace: {languages: {php: '7.3'}, files: {a.php: "<?php\nclass A {\n    public $n;\n}\n"}}
+    selector: 'property#n'
+    do: [{attr: {type: int}}]
+    expect: {error: {code: version, step: 1}, unchanged: [a.php]}
+
+  - id: ver-typed-property-74-accepted
+    spec: '03 §6.3'
+    workspace: {languages: {php: '7.4'}, files: {a.php: "<?php\nclass A {\n    public $n;\n}\n"}}
+    selector: 'property#n'
+    do: [{attr: {type: int}}]
+    expect: {files: {a.php: "<?php\nclass A {\n    public int $n;\n}\n"}}
+
+  - id: ver-final-const-80-rejected
+    spec: '03 §6.3'
+    workspace: {languages: {php: '8.0'}, files: {a.php: "<?php\nclass A {\n    public const X = 1;\n}\n"}}
+    selector: 'const#X'
+    do: [{addFlag: final}]
+    expect: {error: {code: version, step: 1}, unchanged: [a.php]}
+
+  - id: ver-final-const-81-accepted
+    spec: '03 §5.1, §6.3'
+    workspace: {languages: {php: '8.1'}, files: {a.php: "<?php\nclass A {\n    public const X = 1;\n}\n"}}
+    selector: 'const#X'
+    do: [{addFlag: final}]
+    expect: {files: {a.php: "<?php\nclass A {\n    final public const X = 1;\n}\n"}}
+
+  - id: ver-typed-const-82-rejected
+    spec: '03 §6.3'
+    workspace: {languages: {php: '8.2'}, files: {a.php: "<?php\nclass A {\n    public const X = 1;\n}\n"}}
+    selector: 'const#X'
+    do: [{attr: {type: int}}]
+    expect: {error: {code: version, step: 1}, unchanged: [a.php]}
+
+  - id: ver-typed-const-83-accepted
+    spec: '03 §5.1, §6.3'
+    workspace: {languages: {php: '8.3'}, files: {a.php: "<?php\nclass A {\n    public const X = 1;\n}\n"}}
+    selector: 'const#X'
+    do: [{attr: {type: int}}]
+    expect: {files: {a.php: "<?php\nclass A {\n    public const int X = 1;\n}\n"}}
+
+  - id: ver-override-path-rejects-only-legacy
+    spec: '03 §6.3'
+    note: 'wersja z nadpisania na glob; błąd w legacy/a.php zostawia src/a.php bez zmian (zatwierdzenie atomowe)'
+    workspace:
+      languages: {php: '8.2'}
+      overrides: [{paths: 'legacy/*', php: '7.4'}]
+      files:
+        src/a.php: "<?php\nfunction f($a) {}\n"
+        legacy/a.php: "<?php\nfunction f($a) {}\n"
+    selector: 'function#f/param'
+    do: [{attr: {type: mixed}}]
+    expect: {error: {code: version, step: 1}, unchanged: [src/a.php, legacy/a.php]}
+
+  - id: ver-override-path-accepts-other-files
+    spec: '03 §6.3'
+    workspace:
+      languages: {php: '8.2'}
+      overrides: [{paths: 'legacy/*', php: '7.4'}]
+      files:
+        src/a.php: "<?php\nfunction f($a) {}\n"
+        legacy/a.php: "<?php\nfunction f($a) {}\n"
+    selector: '"src/*.php"/function#f/param'
+    do: [{attr: {type: mixed}}]
+    expect: {files: {src/a.php: "<?php\nfunction f(mixed $a) {}\n"}, unchanged: [legacy/a.php]}
+
+  - id: ver-composer-minimum-version-rejects
+    spec: '03 §6.3'
+    note: 'wersja minimalna z require.php w composer.json ("^8.1" daje 8.1)'
+    workspace:
+      files:
+        composer.json: "{\"require\": {\"php\": \"^8.1\"}}\n"
+        src/Point.php: "<?php\nclass Point {}\n"
+    selector: 'class#Point'
+    do: [{addFlag: readonly}]
+    expect: {error: {code: version, step: 1}, unchanged: [src/Point.php]}
+
+  - id: ver-composer-minimum-version-accepts
+    spec: '03 §6.3'
+    note: 'wersja minimalna z require.php w composer.json ("^8.2" daje 8.2)'
+    workspace:
+      files:
+        composer.json: "{\"require\": {\"php\": \"^8.2\"}}\n"
+        src/Point.php: "<?php\nclass Point {}\n"
+    selector: 'class#Point'
+    do: [{addFlag: readonly}]
+    expect: {files: {src/Point.php: "<?php\nreadonly class Point {}\n"}}
+
+  - id: ver-inserted-text-construct-rejected
+    spec: '03 §5.3 pkt 5, §6.3'
+    note: 'funkcja strzałkowa w pliku PHP 7.3: niezależnie od tego, czy parser przyjmuje ją w trybie 7.3, flaga .arrow wstawionego węzła jest spoza wersji pliku'
+    workspace: {languages: {php: '7.3'}, files: {a.php: "<?php\n$f = make_callback();\n"}}
+    selector: 'make_callback()'
+    do: [{replaceWith: 'fn($x) => $x * 2'}]
+    expect: {error: {code: version, step: 1}, unchanged: [a.php]}
+
+  - id: ver-inserted-text-construct-accepted
+    spec: '03 §6.3'
+    workspace: {languages: {php: '7.4'}, files: {a.php: "<?php\n$f = make_callback();\n"}}
+    selector: 'make_callback()'
+    do: [{replaceWith: 'fn($x) => $x * 2'}]
+    expect: {files: {a.php: "<?php\n$f = fn($x) => $x * 2;\n"}}
+
+  # --- tekst, którego parser nie przyjmuje w wersji pliku (03 §5.3 pkt 5, drugi tor parsowania) ---
+  - id: ver-inserted-match-74-rejected
+    spec: '03 §5.3 pkt 5'
+    workspace: {languages: {php: '7.4'}, files: {a.php: "<?php\n$r = pick($x);\n"}}
+    selector: 'pick()'
+    do: [{replaceWith: 'match ($x) { default => 1 }'}]
+    expect: {error: {code: version, step: 1}, unchanged: [a.php]}
+
+  - id: ver-inserted-match-80-accepted
+    spec: '03 §5.3 pkt 5'
+    workspace: {languages: {php: '8.0'}, files: {a.php: "<?php\n$r = pick($x);\n"}}
+    selector: 'pick()'
+    do: [{replaceWith: 'match ($x) { default => 1 }'}]
+    expect: {files: {a.php: "<?php\n$r = match ($x) { default => 1 };\n"}}
+
+  - id: ver-inserted-enum-80-rejected
+    spec: '03 §5.3 pkt 5'
+    workspace: {languages: {php: '8.0'}, files: {a.php: "<?php\nclass A {}\n"}}
+    selector: 'class#A'
+    do: [{after: 'enum Suit { case Hearts; }'}]
+    expect: {error: {code: version, step: 1}, unchanged: [a.php]}
+
+  - id: ver-inserted-enum-81-accepted
+    spec: '03 §5.3 pkt 5'
+    workspace: {languages: {php: '8.1'}, files: {a.php: "<?php\nclass A {}\n"}}
+    selector: 'class#A'
+    do: [{after: 'enum Suit { case Hearts; }'}]
+    expect: {files: {a.php: "<?php\nclass A {}\nenum Suit { case Hearts; }\n"}}
+
+  - id: ver-inserted-broken-text-is-syntax-error
+    spec: '03 §5.3 pkt 5'
+    note: 'tekst nie parsuje się także w najnowszej wersji: syntax-after-edit, nie version'
+    workspace: {languages: {php: '7.4'}, files: {a.php: "<?php\n$r = pick($x);\n"}}
+    selector: 'pick()'
+    do: [{replaceWith: 'match ($x) { default => }'}]
+    expect: {error: {code: syntax-after-edit, step: 1}, unchanged: [a.php]}
+
+  # --- konstrukcje, które parser przyjmuje w starszej wersji ---
+  - id: ver-promoted-param-74-rejected
+    spec: '03 §6.3'
+    workspace: {languages: {php: '7.4'}, files: {a.php: "<?php\nclass A {\n    public function __construct($y) {}\n}\n"}}
+    selector: 'method#__construct/param#y'
+    do: [{before: 'private int $x'}]
+    expect: {error: {code: version, step: 1}, unchanged: [a.php]}
+
+  - id: ver-promoted-param-80-accepted
+    spec: '03 §6.3'
+    workspace: {languages: {php: '8.0'}, files: {a.php: "<?php\nclass A {\n    public function __construct($y) {}\n}\n"}}
+    selector: 'method#__construct/param#y'
+    do: [{before: 'private int $x'}]
+    expect: {files: {a.php: "<?php\nclass A {\n    public function __construct(private int $x, $y) {}\n}\n"}}
+
+  - id: ver-named-argument-74-rejected
+    spec: '03 §6.3'
+    workspace: {languages: {php: '7.4'}, files: {a.php: "<?php\nrun($job);\n"}}
+    selector: 'run()'
+    do: [{append: 'retry: 3'}]
+    expect: {error: {code: version, step: 1}, unchanged: [a.php]}
+
+  - id: ver-named-argument-80-accepted
+    spec: '03 §6.3'
+    workspace: {languages: {php: '8.0'}, files: {a.php: "<?php\nrun($job);\n"}}
+    selector: 'run()'
+    do: [{append: 'retry: 3'}]
+    expect: {files: {a.php: "<?php\nrun($job, retry: 3);\n"}}
+
+  - id: ver-nullsafe-call-74-rejected
+    spec: '03 §6.3'
+    workspace: {languages: {php: '7.4'}, files: {a.php: "<?php\n$n = $user->name();\n"}}
+    selector: 'call.method#name'
+    do: [{replaceWith: '{{@receiver}}?->name()'}]
+    expect: {error: {code: version, step: 1}, unchanged: [a.php]}
+
+  - id: ver-nullsafe-call-80-accepted
+    spec: '03 §6.3'
+    workspace: {languages: {php: '8.0'}, files: {a.php: "<?php\n$n = $user->name();\n"}}
+    selector: 'call.method#name'
+    do: [{replaceWith: '{{@receiver}}?->name()'}]
+    expect: {files: {a.php: "<?php\n$n = $user?->name();\n"}}
+
+  - id: ver-standalone-true-81-rejected
+    spec: '03 §6.2, §6.3'
+    workspace: {languages: {php: '8.1'}, files: {a.php: "<?php\nfunction yes() { return true; }\n"}}
+    selector: 'function#yes'
+    do: [{attr: {returns: 'true'}}]
+    expect: {error: {code: version, step: 1}, unchanged: [a.php]}
+
+  - id: ver-standalone-true-82-accepted
+    spec: '03 §6.2, §6.3'
+    workspace: {languages: {php: '8.2'}, files: {a.php: "<?php\nfunction yes() { return true; }\n"}}
+    selector: 'function#yes'
+    do: [{attr: {returns: 'true'}}]
+    expect: {files: {a.php: "<?php\nfunction yes(): true { return true; }\n"}}
+
+  - id: ver-standalone-null-81-rejected
+    spec: '03 §6.2, §6.3'
+    workspace: {languages: {php: '8.1'}, files: {a.php: "<?php\nfunction none() { return null; }\n"}}
+    selector: 'function#none'
+    do: [{attr: {returns: 'null'}}]
+    expect: {error: {code: version, step: 1}, unchanged: [a.php]}
+
+  - id: ver-standalone-null-82-accepted
+    spec: '03 §6.2, §6.3'
+    workspace: {languages: {php: '8.2'}, files: {a.php: "<?php\nfunction none() { return null; }\n"}}
+    selector: 'function#none'
+    do: [{attr: {returns: 'null'}}]
+    expect: {files: {a.php: "<?php\nfunction none(): null { return null; }\n"}}
+
+  # --- źródła wersji (03 §6.3, lista źródeł) ---
+  - id: ver-composer-platform-before-require-rejects
+    spec: '03 §6.3 pkt 4'
+    workspace:
+      files:
+        composer.json: "{\"require\": {\"php\": \"^8.2\"}, \"config\": {\"platform\": {\"php\": \"8.1.12\"}}}\n"
+        src/Point.php: "<?php\nclass Point {}\n"
+    selector: 'class#Point'
+    do: [{addFlag: readonly}]
+    expect: {error: {code: version, step: 1}, unchanged: [src/Point.php]}
+
+  - id: ver-composer-platform-before-require-accepts
+    spec: '03 §6.3 pkt 4'
+    workspace:
+      files:
+        composer.json: "{\"require\": {\"php\": \"^8.0\"}, \"config\": {\"platform\": {\"php\": \"8.2.4\"}}}\n"
+        src/Point.php: "<?php\nclass Point {}\n"
+    selector: 'class#Point'
+    do: [{addFlag: readonly}]
+    expect: {files: {src/Point.php: "<?php\nreadonly class Point {}\n"}}
+
+  - id: ver-composer-alternative-range-minimum-rejects
+    spec: '03 §6.3'
+    workspace:
+      files:
+        composer.json: "{\"require\": {\"php\": \"^7.4 || ^8.0\"}}\n"
+        src/f.php: "<?php\nfunction f(int $a) {}\n"
+    selector: 'function#f/param'
+    do: [{attr: {type: 'int|string'}}]
+    expect: {error: {code: version, step: 1}, unchanged: [src/f.php]}
+
+  - id: ver-composer-alternative-range-minimum-accepts
+    spec: '03 §6.3'
+    workspace:
+      files:
+        composer.json: "{\"require\": {\"php\": \"^7.4 || ^8.0\"}}\n"
+        src/A.php: "<?php\nclass A {\n    public $n;\n}\n"
+    selector: 'property#n'
+    do: [{attr: {type: int}}]
+    expect: {files: {src/A.php: "<?php\nclass A {\n    public int $n;\n}\n"}}
+
+  - id: ver-nearest-manifest-in-vendor-rejects
+    spec: '03 §6.3 pkt 4'
+    note: 'pakiet w vendor ma własny composer.json (^7.4); błąd w jego pliku zostawia src/f.php bez zmian'
+    workspace:
+      files:
+        composer.json: "{\"require\": {\"php\": \"^8.2\"}}\n"
+        src/f.php: "<?php\nfunction f($a) {}\n"
+        vendor/acme/lib/composer.json: "{\"require\": {\"php\": \"^7.4\"}}\n"
+        vendor/acme/lib/src/f.php: "<?php\nfunction f($a) {}\n"
+    selector: 'function#f/param'
+    do: [{attr: {type: mixed}}]
+    expect: {error: {code: version, step: 1}, unchanged: [src/f.php, vendor/acme/lib/src/f.php]}
+
+  - id: ver-nearest-manifest-root-file-accepted
+    spec: '03 §6.3 pkt 4'
+    workspace:
+      files:
+        composer.json: "{\"require\": {\"php\": \"^8.2\"}}\n"
+        src/f.php: "<?php\nfunction f($a) {}\n"
+        vendor/acme/lib/composer.json: "{\"require\": {\"php\": \"^7.4\"}}\n"
+        vendor/acme/lib/src/f.php: "<?php\nfunction f($a) {}\n"
+    selector: '"src/*.php"/function#f/param'
+    do: [{attr: {type: mixed}}]
+    expect: {files: {src/f.php: "<?php\nfunction f(mixed $a) {}\n"}, unchanged: [vendor/acme/lib/src/f.php]}
+
+  - id: ver-workspace-override-before-manifest
+    spec: '03 §6.3 pkt 2'
+    workspace:
+      languages: {php: '8.2'}
+      files:
+        composer.json: "{\"require\": {\"php\": \"^8.1\"}}\n"
+        src/Point.php: "<?php\nclass Point {}\n"
+    selector: 'class#Point'
+    do: [{addFlag: readonly}]
+    expect: {files: {src/Point.php: "<?php\nreadonly class Point {}\n"}}

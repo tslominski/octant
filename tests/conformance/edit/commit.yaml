@@ -1,0 +1,367 @@
+suite: edit
+# Zbiór zmian i algorytm zatwierdzenia (dokument 03, rozdziały 4.3 i 5.3).
+cases:
+  - id: commit-identical-edits-collapse
+    spec: '03 §5.3 pkt 2'
+    workspace: {files: {a.php: "<?php\nold_name(1);\n"}}
+    selector: 'old_name()'
+    do: [{rename: new_name}, {rename: new_name}]
+    expect: {files: {a.php: "<?php\nnew_name(1);\n"}}
+
+  - id: commit-same-range-different-text-conflict
+    spec: '03 §5.3 pkt 2'
+    workspace: {files: {a.php: "<?php\nold_name(1);\n"}}
+    selector: 'old_name()'
+    do: [{rename: first_name}, {rename: second_name}]
+    expect: {error: {code: edit-conflict, step: 1}, unchanged: [a.php]}
+
+  - id: commit-same-node-replace-different-text-conflict
+    spec: '03 §5.3 pkt 2'
+    workspace: {files: {a.php: "<?php\n$a = compute();\n"}}
+    selector: 'compute()'
+    do: [{replaceWith: 'one()'}, {replaceWith: 'two()'}]
+    expect: {error: {code: edit-conflict, step: 1}, unchanged: [a.php]}
+
+  - id: commit-adjacent-removals-merge
+    spec: '03 §5.1'
+    workspace: {files: {a.php: "<?php\nfunction f($a, $b, $c, $d) {}\n"}}
+    selector: 'function#f/param#b, function#f/param#c'
+    do: [{remove: true}]
+    expect: {files: {a.php: "<?php\nfunction f($a, $d) {}\n"}}
+
+  - id: commit-overlapping-removals-merge-all-params
+    spec: '03 §5.1'
+    workspace: {files: {a.php: "<?php\nfunction f($a, $b) {}\n"}}
+    selector: 'function#f/param'
+    do: [{remove: true}]
+    expect: {files: {a.php: "<?php\nfunction f() {}\n"}}
+
+  - id: commit-removal-inside-removal-skipped
+    spec: '03 §5.3 pkt 2'
+    workspace:
+      files:
+        a.php: |
+          <?php
+          function dead() {
+              a();
+              b();
+          }
+          function live() {}
+    selector: 'function#dead, function#dead/expression-statement'
+    do: [{remove: true}]
+    expect:
+      files:
+        a.php: |
+          <?php
+          function live() {}
+      skipped: 2
+
+  - id: commit-touching-removals-merge
+    spec: '03 §5.3 pkt 2'
+    workspace: {files: {a.php: "<?php\nfunction f() {\n    a();\n    b();\n    c();\n}\n"}}
+    selector: 'expression-statement:has(>a()), expression-statement:has(>b())'
+    do: [{remove: true}]
+    expect: {files: {a.php: "<?php\nfunction f() {\n    c();\n}\n"}, skipped: 0}
+
+  - id: commit-remove-list-suffix
+    spec: '03 §5.1'
+    workspace: {files: {a.php: "<?php\nfunction f($a, $b, $c) {}\n"}}
+    selector: 'function#f/param#b, function#f/param#c'
+    do: [{remove: true}]
+    expect: {files: {a.php: "<?php\nfunction f($a) {}\n"}}
+
+  - id: commit-remove-list-suffix-args
+    spec: '03 §5.1'
+    workspace: {files: {a.php: "<?php\nrun(1, 2, 3);\n"}}
+    selector: 'run()>arg:nth(2), run()>arg:nth(3)'
+    do: [{remove: true}]
+    expect: {files: {a.php: "<?php\nrun(1);\n"}}
+
+  - id: commit-remove-list-two-runs
+    spec: '03 §5.1'
+    workspace: {files: {a.php: "<?php\nfunction f($a, $b, $c, $d) {}\n"}}
+    selector: 'function#f/param#a, function#f/param#d'
+    do: [{remove: true}]
+    expect: {files: {a.php: "<?php\nfunction f($b, $c) {}\n"}}
+
+  - id: commit-remove-import-list-suffix
+    spec: '03 §5.1'
+    workspace: {files: {a.php: "<?php\nuse A\\One, A\\Two, A\\Three;\n"}}
+    selector: 'import#Two, import#Three'
+    do: [{remove: true}]
+    expect: {files: {a.php: "<?php\nuse A\\One;\n"}}
+
+  - id: commit-remove-all-group-positions
+    spec: '03 §5.1'
+    workspace: {files: {a.php: "<?php\nclass A {\n    public $a, $b;\n    public $c;\n}\n"}}
+    selector: 'property#a, property#b'
+    do: [{remove: true}]
+    expect: {files: {a.php: "<?php\nclass A {\n    public $c;\n}\n"}}
+
+  - id: commit-insert-at-range-start-kept
+    spec: '03 §5.3 pkt 2'
+    workspace: {files: {a.php: "<?php\nrun(1, 2);\n"}}
+    selector: 'run()>arg:nth(2)'
+    do: [{before: '9'}, {replaceWith: '3'}]
+    expect: {files: {a.php: "<?php\nrun(1, 9, 3);\n"}}
+
+  - id: commit-insert-at-range-end-kept
+    spec: '03 §5.3 pkt 2'
+    workspace: {files: {a.php: "<?php\nrun(1, 2);\n"}}
+    selector: 'run()>arg:nth(1)'
+    do: [{replaceWith: '0'}, {after: '9'}]
+    expect: {files: {a.php: "<?php\nrun(0, 9, 2);\n"}}
+
+  - id: commit-before-and-replace-statement
+    spec: '03 §5.3 pkt 2'
+    workspace: {files: {a.php: "<?php\nfunction f() {\n    b();\n}\n"}}
+    selector: 'expression-statement:has(>b())'
+    do: [{before: 'a();'}, {replaceWith: 'c();'}]
+    expect: {files: {a.php: "<?php\nfunction f() {\n    a();\n    c();\n}\n"}}
+
+  - id: commit-inner-edit-inside-replaced-range-skipped
+    spec: '03 §5.3 pkt 2'
+    workspace: {files: {a.php: "<?php\n$r = outer(inner(1));\n"}}
+    selector: 'outer(), outer()//inner()'
+    do: [{text: 'X'}]
+    expect: {files: {a.php: "<?php\n$r = X;\n"}, skipped: 1}
+
+  - id: commit-insert-inside-removed-range-skipped
+    spec: '03 §5.1, §5.3 pkt 2'
+    workspace: {files: {a.php: "<?php\nfunction f($a, $b, $c) {}\n"}}
+    selector: 'function#f/param#b'
+    do: [{remove: true}, {after: '$x'}]
+    expect: {files: {a.php: "<?php\nfunction f($a, $c) {}\n"}, skipped: 1}
+
+  - id: commit-replace-inside-removed-range-skipped
+    spec: '03 §5.3 pkt 2'
+    workspace: {files: {a.php: "<?php\nfunction f($a, $b, $c) {}\n"}}
+    selector: 'function#f/param#b'
+    do: [{rename: z}, {remove: true}]
+    expect: {files: {a.php: "<?php\nfunction f($a, $c) {}\n"}, skipped: 1}
+
+  - id: commit-insertions-same-point-before-order
+    spec: '03 §5.3 pkt 2'
+    workspace: {files: {a.php: "<?php\nfunction f() {\n    z();\n}\n"}}
+    selector: 'expression-statement:has(>z())'
+    do: [{before: 'a();'}, {before: 'b();'}]
+    expect: {files: {a.php: "<?php\nfunction f() {\n    a();\n    b();\n    z();\n}\n"}}
+
+  - id: commit-insertions-same-point-after-order
+    spec: '03 §5.3 pkt 2'
+    workspace: {files: {a.php: "<?php\nfunction f() {\n    z();\n}\n"}}
+    selector: 'expression-statement:has(>z())'
+    do: [{after: 'a();'}, {after: 'b();'}]
+    expect: {files: {a.php: "<?php\nfunction f() {\n    z();\n    a();\n    b();\n}\n"}}
+
+  - id: commit-before-and-after-same-node
+    spec: '03 §5.3'
+    workspace: {files: {a.php: "<?php\nfunction f() {\n    m();\n}\n"}}
+    selector: 'expression-statement:has(>m())'
+    do: [{before: 'a();'}, {after: 'z();'}]
+    expect: {files: {a.php: "<?php\nfunction f() {\n    a();\n    m();\n    z();\n}\n"}}
+
+  - id: commit-list-insertions-same-point-order
+    spec: '03 §5.3 pkt 2'
+    workspace: {files: {a.php: "<?php\nrun($z);\n"}}
+    selector: 'run()>arg'
+    do: [{before: '$a'}, {before: '$b'}]
+    expect: {files: {a.php: "<?php\nrun($a, $b, $z);\n"}}
+
+  - id: commit-two-directives-same-snapshot
+    spec: '03 §4.3'
+    note: 'obie dyrektywy liczą zakresy na tej samej migawce'
+    workspace: {files: {a.php: "<?php\nclass Foo {\n    public function create() {}\n}\n"}}
+    selector: 'class#Foo/method#create'
+    do: [{rename: make}, {addFlag: static}]
+    expect: {files: {a.php: "<?php\nclass Foo {\n    public static function make() {}\n}\n"}}
+
+  - id: commit-dependent-steps
+    spec: '03 §4.3'
+    workspace: {files: {a.php: "<?php\nclass Foo {\n    public function create() {}\n}\n"}}
+    steps:
+      - selector: 'class#Foo/method#create'
+        do: [{rename: make}]
+      - selector: 'class#Foo/method#make'
+        do: [{addFlag: static}]
+    expect: {files: {a.php: "<?php\nclass Foo {\n    public static function make() {}\n}\n"}}
+
+  - id: commit-second-step-sees-new-snapshot
+    spec: '03 §4.3'
+    workspace: {files: {a.php: "<?php\nfunction a() {}\nfunction b() {}\n"}}
+    steps:
+      - selector: 'function#a'
+        do: [{rename: c}]
+      - selector: 'function#a, function#c'
+        do: [{rename: e}]
+    expect: {files: {a.php: "<?php\nfunction e() {}\nfunction b() {}\n"}}
+
+  - id: commit-old-name-gone-after-commit
+    spec: '03 §4.3'
+    workspace: {files: {a.php: "<?php\nfunction a() {}\nfunction b() {}\n"}}
+    steps:
+      - selector: 'function#a'
+        do: [{rename: c}]
+      - selector: 'function#a'
+        do: [{rename: d}]
+      - selector: 'function#c'
+        do: [{attr: {returns: void}}]
+    expect: {files: {a.php: "<?php\nfunction c(): void {}\nfunction b() {}\n"}}
+
+  - id: commit-no-hits-file-identical
+    spec: '03 §11 etap 5'
+    workspace: {files: {a.php: "<?php\n\nfunction  keep( $a ){ return  $a ;}\n"}}
+    selector: 'function#missing'
+    do: [{remove: true}]
+    expect: {unchanged: [a.php]}
+
+  - id: commit-syntax-error-rejected
+    spec: '03 §5.3 pkt 5'
+    workspace: {files: {a.php: "<?php\n$a = compute(1);\n"}}
+    selector: 'compute()'
+    do: [{text: 'compute(1'}]
+    expect: {error: {code: syntax-after-edit, step: 1}, unchanged: [a.php]}
+
+  - id: commit-atomic-across-files
+    spec: '03 §5.3'
+    note: 'nazwa "list" jest dozwolona dla metody i niedozwolona dla funkcji; błąd w b.php zostawia a.php bez zmian'
+    workspace:
+      files:
+        a.php: "<?php\nclass A {\n    public function items() {}\n}\n"
+        b.php: "<?php\nfunction items() {}\n"
+    selector: 'function-like#items'
+    do: [{rename: list}]
+    expect: {error: {code: syntax-after-edit, step: 1}, unchanged: [a.php, b.php]}
+
+  - id: commit-failed-step-keeps-earlier-commit
+    spec: '03 §5.3'
+    note: 'błąd w kroku 2 nie cofa migawki z kroku 1'
+    workspace: {files: {a.php: "<?php\nfunction a() {}\n"}}
+    steps:
+      - selector: 'function#a'
+        do: [{rename: b}]
+      - selector: 'function#b'
+        do: [{rename: list}]
+    expect: {error: {code: syntax-after-edit, step: 2}, files: {a.php: "<?php\nfunction b() {}\n"}}
+
+  - id: commit-multiple-hits-one-file
+    spec: '03 §5.3 pkt 3'
+    workspace: {files: {a.php: "<?php\n$a = f(1) + f(22) + f(333);\n$b = f(4);\n"}}
+    selector: 'f()'
+    do: [{rename: much_longer_name}]
+    expect: {files: {a.php: "<?php\n$a = much_longer_name(1) + much_longer_name(22) + much_longer_name(333);\n$b = much_longer_name(4);\n"}}
+
+  - id: commit-multiple-files
+    spec: '03 §5.3'
+    workspace:
+      files:
+        src/a.php: "<?php\nold(1);\n"
+        src/sub/b.php: "<?php\nfunction g() { return old(2); }\n"
+        src/c.php: "<?php\nother(3);\n"
+    selector: 'old()'
+    do: [{rename: fresh}]
+    expect:
+      files:
+        src/a.php: "<?php\nfresh(1);\n"
+        src/sub/b.php: "<?php\nfunction g() { return fresh(2); }\n"
+      unchanged: [src/c.php]
+
+  - id: commit-multibyte-before-edit
+    spec: '03 §5.1'
+    workspace: {files: {a.php: "<?php\n$s = 'zażółć gęślą jaźń'; old($s);\n"}}
+    selector: 'old()'
+    do: [{rename: fresh}]
+    expect: {files: {a.php: "<?php\n$s = 'zażółć gęślą jaźń'; fresh($s);\n"}}
+
+  - id: commit-no-trailing-newline-kept
+    spec: '03 §5.1'
+    workspace: {files: {a.php: "<?php\nold(1);"}}
+    selector: 'old()'
+    do: [{rename: fresh}]
+    expect: {files: {a.php: "<?php\nfresh(1);"}}
+
+  - id: commit-crlf-replace
+    spec: '03 §4.4, §5.1'
+    workspace: {eol: crlf, files: {a.php: "<?php\nfunction f(int $a) {\n    return $a;\n}\n"}}
+    selector: 'function#f/param'
+    do: [{attr: {type: float}}]
+    expect: {files: {a.php: "<?php\nfunction f(float $a) {\n    return $a;\n}\n"}}
+
+  - id: commit-crlf-insert-line
+    spec: '03 §5.1'
+    workspace: {eol: crlf, files: {a.php: "<?php\nfunction f() {\n    a();\n    b();\n}\n"}}
+    selector: 'expression-statement:has(>a())'
+    do: [{after: 'log_it();'}]
+    expect: {files: {a.php: "<?php\nfunction f() {\n    a();\n    log_it();\n    b();\n}\n"}}
+
+  - id: commit-crlf-multiline-text
+    spec: '03 §5.1'
+    workspace: {eol: crlf, files: {a.php: "<?php\nfunction f() {\n    a();\n}\n"}}
+    selector: 'expression-statement:has(>a())'
+    do:
+      - after: "if (failed()) {\n    stop();\n}"
+    expect: {files: {a.php: "<?php\nfunction f() {\n    a();\n    if (failed()) {\n        stop();\n    }\n}\n"}}
+
+  - id: commit-crlf-remove-line
+    spec: '03 §5.1'
+    workspace: {eol: crlf, files: {a.php: "<?php\nfunction f() {\n    a();\n    debug();\n    b();\n}\n"}}
+    selector: 'expression-statement:has(>debug())'
+    do: [{remove: true}]
+    expect: {files: {a.php: "<?php\nfunction f() {\n    a();\n    b();\n}\n"}}
+
+  - id: commit-bom-kept
+    spec: '03 §4.4, §5.1'
+    workspace: {bom: true, files: {a.php: "<?php\nold(1);\n"}}
+    selector: 'old()'
+    do: [{rename: fresh}]
+    expect: {files: {a.php: "<?php\nfresh(1);\n"}}
+
+  - id: commit-bom-crlf-kept
+    spec: '03 §4.4, §5.1'
+    workspace: {bom: true, eol: crlf, files: {a.php: "<?php\nclass A {}\n"}}
+    selector: 'class#A'
+    do: [{addFlag: final}]
+    expect: {files: {a.php: "<?php\nfinal class A {}\n"}}
+
+  - id: commit-identical-insertions-both-kept
+    spec: '03 §5.3 pkt 2'
+    workspace: {files: {a.php: "<?php\nfunction f() {\n    z();\n}\n"}}
+    selector: 'expression-statement:has(>z())'
+    do: [{before: 'a();'}, {before: 'a();'}]
+    expect: {files: {a.php: "<?php\nfunction f() {\n    a();\n    a();\n    z();\n}\n"}}
+
+  - id: commit-partial-overlap-conflict
+    spec: '03 §5.3 pkt 2, 02 §2.4'
+    note: 'linia 2 ma zakres bajtów [6, 23), instrukcja if zakres [14, 34): zakresy zachodzą częściowo'
+    workspace: {files: {a.php: "<?php\n$x = 1; if ($x) {\n    a();\n}\n"}}
+    selector: '"a.php"/line:nth(2), if'
+    do: [{text: 'Z'}]
+    expect: {error: {code: edit-conflict, step: 1}, unchanged: [a.php]}
+
+  - id: commit-before-kept-at-start-of-removed-line
+    spec: '03 §5.1, §5.3 pkt 2'
+    note: 'before() wstawia na początku linii kotwicy, czyli w punkcie początku usuwanych linii; wstawienie zostaje'
+    workspace: {files: {a.php: "<?php\nfunction f() {\n    b();\n}\n"}}
+    selector: 'expression-statement:has(>b())'
+    do: [{before: 'a();'}, {remove: true}]
+    expect: {files: {a.php: "<?php\nfunction f() {\n    a();\n}\n"}, skipped: 0}
+
+  - id: commit-file-changed-on-disk
+    spec: '03 §5.3 pkt 4'
+    workspace: {files: {a.php: "<?php\nold(1);\n"}}
+    steps:
+      - selector: 'old()'
+        do: [{rename: fresh}]
+        touch: {a.php: "<?php\nold(1);\nold(2);\n"}
+    expect: {error: {code: file-changed, step: 1}, unchanged: [a.php]}
+
+  - id: commit-stale-node-after-commit
+    spec: '03 §3.4, §4.3 pkt 3'
+    note: 'dyrektywa kroku 1 materializuje selekcję w migawce sprzed zatwierdzenia; ta sama selekcja po zatwierdzeniu zgłasza stale-node'
+    workspace: {files: {a.php: "<?php\nfunction a() {}\n"}}
+    steps:
+      - selector: 'function#a'
+        do: [{rename: b}]
+      - reuse: 1
+        do: [{rename: c}]
+    expect: {error: {code: stale-node, step: 2}, files: {a.php: "<?php\nfunction b() {}\n"}}

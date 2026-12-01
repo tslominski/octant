@@ -1,0 +1,315 @@
+suite: api
+# Odpowiedniki wariantu funkcyjnego i tekstowego (dokument 03, rozdział 3.3).
+cases:
+  - id: api-find
+    spec: '03 §3.3'
+    chain: [[find, 'class.final']]
+    selector: 'class.final'
+
+  - id: api-find-then-find
+    spec: '03 §3.3'
+    chain: [[find, 'method.static'], [find, 'iconv()']]
+    selector: 'method.static//iconv()'
+
+  - id: api-members
+    spec: '03 §3.3'
+    chain: [[find, 'class'], [members, 'method']]
+    selector: 'class/method'
+
+  - id: api-children
+    spec: '03 §3.3'
+    chain: [[find, 'if'], [children, 'assign@cond']]
+    selector: 'if>assign@cond'
+
+  - id: api-next
+    spec: '03 §3.3'
+    chain: [[find, 'return'], [next, 'statement']]
+    selector: 'return + statement'
+
+  - id: api-next-all
+    spec: '03 §3.3'
+    chain: [[find, 'return'], [nextAll, 'statement']]
+    selector: 'return ~ statement'
+
+  - id: api-find-multi-step-argument
+    spec: '03 §3.3'
+    chain: [[find, 'class.final'], [find, 'method/return']]
+    selector: 'class.final//method/return'
+
+  - id: api-kind-method-on-workspace
+    spec: '03 §3.3'
+    chain: [[class]]
+    selector: 'class'
+
+  - id: api-kind-method-with-name
+    spec: '03 §3.3'
+    chain: [[class, '*Factory']]
+    selector: 'class#*Factory'
+
+  - id: api-kind-method-on-selection-is-members
+    spec: '03 §3.3'
+    chain: [[class, '*Factory'], [method, create]]
+    selector: 'class#*Factory/method#create'
+
+  - id: api-kind-method-differs-from-find
+    spec: '03 §3.3'
+    chain: [[class], [method], [call, iconv]]
+    selector: 'class/method/call#iconv'
+
+  - id: api-file-class-method
+    spec: '03 §3.3'
+    chain: [[file, '*.php'], [class, '*Factory'], [is, final], [method, create], [is, static]]
+    selector: 'file#"*.php"/class.final#*Factory/method.static#create'
+
+  - id: api-function-param
+    spec: '03 §3.3'
+    chain: [[function, sum], [param], [where, type, '=', int]]
+    selector: 'function#sum/param[type="int"]'
+
+  - id: api-namespace-fqn-name
+    spec: '03 §3.3, 02 §3.3'
+    chain: [[namespace, 'App\Models'], [class]]
+    selector: 'namespace#App\Models/class'
+
+  - id: api-variable
+    spec: '03 §3.3, 02 §3.7'
+    chain: [[method], [is, static], [find, {q: [[variable, this]]}]]
+    selector: 'method.static//$this'
+
+  - id: api-named
+    spec: '03 §3.3'
+    chain: [[method], [named, 'get*']]
+    selector: 'method#get*'
+
+  - id: api-named-on-find
+    spec: '03 §3.3'
+    chain: [[find, 'class-like'], [named, '*Interface']]
+    selector: 'class-like#*Interface'
+
+  - id: api-is-single-flag
+    spec: '03 §3.3'
+    chain: [[method], [is, static]]
+    selector: 'method.static'
+
+  - id: api-is-two-calls-conjunction
+    spec: '03 §3.3'
+    chain: [[method], [is, public], [is, static]]
+    selector: 'method.public.static'
+
+  - id: api-is-many-flags-alternative
+    spec: '03 §3.3'
+    chain: [[class], [is, final, abstract]]
+    selector: 'class:is(.final, .abstract)'
+
+  - id: api-is-alternative-then-conjunction
+    spec: '03 §3.3'
+    chain: [[method], [is, public, protected], [is, static]]
+    selector: 'method:is(.public, .protected).static'
+
+  - id: api-where-number
+    spec: '03 §3.3'
+    chain: [[method], [where, lines, '>', 50]]
+    selector: 'method[lines>50]'
+
+  - id: api-where-string
+    spec: '03 §3.3'
+    note: 'where() z wartością typu napis daje wartość w cudzysłowie, z liczbą bez cudzysłowu.'
+    chain: [[method], [where, visibility, '=', private]]
+    selector: 'method[visibility="private"]'
+
+  - id: api-where-list-operator
+    spec: '03 §3.3'
+    chain: [[class], [where, implements, '~=', Countable]]
+    selector: 'class[implements~="Countable"]'
+
+  - id: api-where-relative-date
+    spec: '03 §3.3, 02 §3.4'
+    chain: [[file], [where, mtime, '>', '-7d']]
+    selector: 'file[mtime>"-7d"]'
+
+  - id: api-role
+    spec: '03 §3.3'
+    chain: [[find, 'if'], [children, 'assign'], [role, cond]]
+    selector: 'if>assign@cond'
+
+  - id: api-filter
+    spec: '03 §3.3'
+    chain: [[find, 'class-like'], [filter, 'class, trait']]
+    selector: 'class-like:is(class, trait)'
+
+  - id: api-not
+    spec: '03 §3.3'
+    chain: [[class], [not, '.final'], [not, '.abstract']]
+    selector: 'class:not(.final):not(.abstract)'
+
+  - id: api-has
+    spec: '03 §3.3'
+    chain: [[class], [has, '/method.static']]
+    selector: 'class:has(/method.static)'
+
+  - id: api-has-default-combinator
+    spec: '03 §3.3, 02 §3.6'
+    chain: [[method], [has, 'iconv()']]
+    selector: 'method:has(//iconv())'
+
+  - id: api-not-with-has
+    spec: '03 §3.3'
+    chain: [[find, 'if'], [not, ':has(>@else)']]
+    selector: 'if:not(:has(>@else))'
+
+  - id: api-in
+    spec: '03 §3.3'
+    chain: [[call, iconv], [in, 'method.static']]
+    selector: 'call#iconv:in(method.static)'
+
+  - id: api-as
+    spec: '03 §3.3'
+    chain: [[class], [as, c], [method], [is, static], [as, m], [find, 'iconv()']]
+    selector: 'class:as(c)/method.static:as(m)//iconv()'
+
+  - id: api-q-in-find
+    spec: '03 §3.3'
+    chain: [[find, {q: [[class, '*Factory'], [is, final]]}], [method, create]]
+    selector: 'class.final#*Factory/method#create'
+
+  - id: api-q-in-members
+    spec: '03 §3.3'
+    chain: [[class], [members, {q: [[method, create], [is, static]]}]]
+    selector: 'class/method.static#create'
+
+  - id: api-q-in-children
+    spec: '03 §3.3'
+    chain: [[find, 'if'], [children, {q: [[assign], [role, cond]]}]]
+    selector: 'if>assign@cond'
+
+  - id: api-q-in-has
+    spec: '03 §3.3'
+    chain: [[find, 'method.static'], [has, {q: [[call, iconv]]}]]
+    selector: 'method.static:has(//call#iconv)'
+
+  - id: api-q-multi-step-in-find
+    spec: '03 §3.3'
+    chain: [[file, '*.php'], [find, {q: [[class], [method, '__construct']]}]]
+    selector: 'file#"*.php"//class/method#__construct'
+
+  - id: api-combined
+    spec: '03 §3.3'
+    chain: [[file], [where, ext, '=', php], [class], [not, '.abstract'], [method], [is, public], [where, params, '>=', 5], [has, '/return']]
+    selector: 'file[ext="php"]/class:not(.abstract)/method.public[params>=5]:has(/return)'
+
+  # --- uzupełnienia -----------------------------------------------------------
+  - id: api-has-leading-child-combinator
+    spec: '03 §3.3, 02 §3.6'
+    chain: [[find, 'if'], [has, '>@else']]
+    selector: 'if:has(>@else)'
+
+  - id: api-find-leading-combinator-replaces-default
+    spec: '03 §3.3'
+    chain: [[find, 'if'], [find, '>block']]
+    selector: 'if>block'
+    note: 'Kombinator na początku argumentu find() zastępuje domyślny //.'
+
+  - id: api-find-explicit-descendant
+    spec: '03 §3.3'
+    chain: [[find, 'if'], [find, '//block']]
+    selector: 'if//block'
+
+  - id: api-members-leading-combinator-error
+    spec: '03 §3.3'
+    chain: [[find, 'if'], [members, '//block']]
+    error: {code: syntax}
+
+  - id: api-children-leading-combinator-error
+    spec: '03 §3.3'
+    chain: [[find, 'if'], [children, '>block']]
+    error: {code: syntax}
+
+  - id: api-members-first-on-workspace
+    spec: '03 §3.3'
+    chain: [[members, 'file']]
+    selector: '/file'
+
+  - id: api-children-first-on-workspace
+    spec: '03 §3.3'
+    chain: [[children, 'dir']]
+    selector: '>dir'
+
+  - id: api-kind-method-camel-case
+    spec: '03 §3.3'
+    chain: [[enum], [enumCase, Active]]
+    selector: 'enum/enum-case#Active'
+
+  - id: api-kind-method-camel-case-parent
+    spec: '03 §3.3'
+    chain: [[classLike], [functionLike]]
+    selector: 'class-like/function-like'
+
+  - id: api-kind-generic-method-prefixed
+    spec: '03 §3.3'
+    chain: [[file], [kind, 'declare']]
+    selector: 'file/declare'
+
+  - id: api-where-exists
+    spec: '03 §3.3'
+    chain: [[function], [where, returns]]
+    selector: 'function[returns]'
+
+  - id: api-where-string-with-space
+    spec: '03 §3.3'
+    chain: [[comment], [where, text, '*=', 'TODO x']]
+    selector: 'comment[text*="TODO x"]'
+
+  - id: api-where-string-trailing-backslash
+    spec: '03 §3.3, 02 §3.4'
+    chain: [[class], [where, fqn, '^=', 'App\Domain\']]
+    selector: 'class[fqn^="App\Domain\"]'
+
+  - id: api-where-number-as-string
+    spec: '03 §3.3'
+    chain: [[method], [where, lines, '>', '50']]
+    selector: 'method[lines>"50"]'
+
+  - id: api-q-in-filter
+    spec: '03 §3.3'
+    chain: [[find, 'class-like'], [filter, {q: [[class], [is, final]]}]]
+    selector: 'class-like:is(class.final)'
+
+  - id: api-q-in-not
+    spec: '03 §3.3'
+    chain: [[class], [not, {q: [[is, final]]}]]
+    selector: 'class:not(.final)'
+
+  - id: api-q-in-in
+    spec: '03 §3.3'
+    chain: [[call, iconv], [in, {q: [[method], [is, static]]}]]
+    selector: 'call#iconv:in(method.static)'
+
+  - id: api-has-string-with-as-error
+    spec: '03 §3.3, 02 §3.6'
+    chain: [[find, class], [has, 'method:as(m)']]
+    error: {code: as-nested}
+
+  - id: api-has-q-with-as-error
+    spec: '03 §3.3, 02 §3.6'
+    chain: [[class], [has, {q: [[method], [as, m]]}]]
+    error: {code: as-nested}
+
+  - id: api-not-q-with-as-error
+    spec: '03 §3.3, 02 §3.6'
+    chain: [[class], [not, {q: [[is, final], [as, c]]}]]
+    error: {code: as-nested}
+
+  - id: api-has-line-under-file
+    spec: '03 §3.3, 02 §2.4'
+    chain: [[file], [has, '/line']]
+    selector: 'file:has(/line)'
+
+  - id: api-children-line-error
+    spec: '03 §3.3, 02 §2.4'
+    chain: [[find, file], [children, line]]
+    error: {code: line-relation}
+
+  - id: api-as-is-string
+    spec: '03 §3.3, 02 §3.6'
+    chain: [[find, class], [as, c]]
+    selector: 'class:as("c")'

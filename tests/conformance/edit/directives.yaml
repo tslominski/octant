@@ -1,0 +1,1471 @@
+suite: edit
+# Dyrektywy z dokumentu 03, rozdział 4.1, i ich tłumaczenie na edycje tekstowe (rozdział 5.1).
+# Pole note oznacza rozstrzygnięcie przyjęte tam, gdzie specyfikacja nie podaje dokładnej postaci tekstu.
+# Sytuacje not-applicable: not-applicable.yaml; położenie wstawień, wcięcia, listy wieloliniowe: placement.yaml.
+cases:
+  # --- attr: type ------------------------------------------------------------
+  - id: edit-attr-type-replace
+    spec: '03 §4.1, §5.1'
+    workspace: {files: {a.php: "<?php\nfunction sum(int $a, int $b) {}\n"}}
+    selector: 'function#sum/param[type=int]'
+    do: [{attr: {type: float}}]
+    expect: {files: {a.php: "<?php\nfunction sum(float $a, float $b) {}\n"}}
+
+  - id: edit-attr-type-replace-only-matching
+    spec: '03 §5.1'
+    workspace: {files: {a.php: "<?php\nfunction sum(int $a, string $b, int $c) {}\n"}}
+    selector: 'function#sum/param[type=int]'
+    do: [{attr: {type: float}}]
+    expect: {files: {a.php: "<?php\nfunction sum(float $a, string $b, float $c) {}\n"}}
+
+  - id: edit-attr-type-replace-nullable
+    spec: '03 §5.1'
+    workspace: {files: {a.php: "<?php\nfunction f(?int $a) {}\n"}}
+    selector: 'function#f/param'
+    do: [{attr: {type: string}}]
+    expect: {files: {a.php: "<?php\nfunction f(string $a) {}\n"}}
+
+  - id: edit-attr-type-replace-union
+    spec: '03 §5.1'
+    workspace: {files: {a.php: "<?php\nfunction f(int|string $a) {}\n"}}
+    selector: 'function#f/param'
+    do: [{attr: {type: '?int'}}]
+    expect: {files: {a.php: "<?php\nfunction f(?int $a) {}\n"}}
+
+  - id: edit-attr-type-insert-before-variable
+    spec: '03 §5.1'
+    workspace: {files: {a.php: "<?php\nfunction f($a) {}\n"}}
+    selector: 'function#f/param'
+    do: [{attr: {type: float}}]
+    expect: {files: {a.php: "<?php\nfunction f(float $a) {}\n"}}
+
+  - id: edit-attr-type-insert-before-ref
+    spec: '03 §5.1'
+    workspace: {files: {a.php: "<?php\nfunction f(&$a) {}\n"}}
+    selector: 'function#f/param'
+    do: [{attr: {type: array}}]
+    expect: {files: {a.php: "<?php\nfunction f(array &$a) {}\n"}}
+
+  - id: edit-attr-type-insert-before-variadic
+    spec: '03 §5.1'
+    workspace: {files: {a.php: "<?php\nfunction f(...$rest) {}\n"}}
+    selector: 'function#f/param'
+    do: [{attr: {type: int}}]
+    expect: {files: {a.php: "<?php\nfunction f(int ...$rest) {}\n"}}
+
+  - id: edit-attr-type-insert-before-ref-variadic
+    spec: '03 §5.1'
+    workspace: {files: {a.php: "<?php\nfunction f(&...$rest) {}\n"}}
+    selector: 'function#f/param'
+    do: [{attr: {type: int}}]
+    expect: {files: {a.php: "<?php\nfunction f(int &...$rest) {}\n"}}
+
+  - id: edit-attr-type-insert-after-promotion-modifiers
+    spec: '03 §5.1'
+    workspace:
+      files:
+        a.php: |
+          <?php
+          class P {
+              public function __construct(private $x, protected $y = 1) {}
+          }
+    selector: 'method#__construct/param.promoted'
+    do: [{attr: {type: int}}]
+    expect:
+      files:
+        a.php: |
+          <?php
+          class P {
+              public function __construct(private int $x, protected int $y = 1) {}
+          }
+
+  - id: edit-attr-type-insert-only-untyped
+    spec: '03 §5.1'
+    workspace: {files: {a.php: "<?php\nfunction f(int $a, $b, $c) {}\n"}}
+    selector: 'function#f/param:not([type])'
+    do: [{attr: {type: mixed}}]
+    expect: {files: {a.php: "<?php\nfunction f(int $a, mixed $b, mixed $c) {}\n"}}
+
+  - id: edit-attr-type-null-removes
+    spec: '03 §5.1'
+    workspace: {files: {a.php: "<?php\nfunction f(int $a, ?string $b) {}\n"}}
+    selector: 'function#f/param'
+    do: [{attr: {type: null}}]
+    expect: {files: {a.php: "<?php\nfunction f($a, $b) {}\n"}}
+
+  - id: edit-attr-type-method-param
+    spec: '03 §5.1'
+    workspace:
+      files:
+        a.php: |
+          <?php
+          class Cart {
+              public function add(int $qty): void {}
+              public function drop(int $qty): void {}
+          }
+    selector: 'class#Cart/method#add/param'
+    do: [{attr: {type: float}}]
+    expect:
+      files:
+        a.php: |
+          <?php
+          class Cart {
+              public function add(float $qty): void {}
+              public function drop(int $qty): void {}
+          }
+
+  - id: edit-attr-type-property-replace
+    spec: '03 §4.1'
+    workspace: {files: {a.php: "<?php\nclass A {\n    private int $n = 0;\n}\n"}}
+    selector: 'property#n'
+    do: [{attr: {type: float}}]
+    expect: {files: {a.php: "<?php\nclass A {\n    private float $n = 0;\n}\n"}}
+
+  - id: edit-attr-type-property-insert
+    spec: '03 §5.1'
+    workspace: {files: {a.php: "<?php\nclass A {\n    public static $n = 0;\n}\n"}}
+    selector: 'property#n'
+    do: [{attr: {type: int}}]
+    expect: {files: {a.php: "<?php\nclass A {\n    public static int $n = 0;\n}\n"}}
+
+  # --- attr: returns -----------------------------------------------------------
+  - id: edit-attr-returns-replace
+    spec: '03 §4.1'
+    workspace: {files: {a.php: "<?php\nfunction f(): int { return 1; }\n"}}
+    selector: 'function#f'
+    do: [{attr: {returns: float}}]
+    expect: {files: {a.php: "<?php\nfunction f(): float { return 1; }\n"}}
+
+  - id: edit-attr-returns-insert
+    spec: '03 §5.1'
+    workspace: {files: {a.php: "<?php\nfunction f() { return 1; }\n"}}
+    selector: 'function#f'
+    do: [{attr: {returns: int}}]
+    expect: {files: {a.php: "<?php\nfunction f(): int { return 1; }\n"}}
+
+  - id: edit-attr-returns-insert-abstract-method
+    spec: '03 §5.1'
+    workspace: {files: {a.php: "<?php\ninterface Job {\n    public function run();\n}\n"}}
+    selector: 'interface#Job/method#run'
+    do: [{attr: {returns: void}}]
+    expect: {files: {a.php: "<?php\ninterface Job {\n    public function run(): void;\n}\n"}}
+
+  - id: edit-attr-returns-insert-closure-with-use
+    spec: '03 §5.1'
+    workspace: {files: {a.php: "<?php\n$f = function ($a) use ($b) { return $a + $b; };\n"}}
+    selector: 'closure'
+    do: [{attr: {returns: int}}]
+    expect: {files: {a.php: "<?php\n$f = function ($a) use ($b): int { return $a + $b; };\n"}}
+
+  - id: edit-attr-returns-insert-arrow
+    spec: '03 §5.1'
+    workspace: {files: {a.php: "<?php\n$f = fn($a) => $a * 2;\n"}}
+    selector: 'closure.arrow'
+    do: [{attr: {returns: int}}]
+    expect: {files: {a.php: "<?php\n$f = fn($a): int => $a * 2;\n"}}
+
+  - id: edit-attr-returns-null-removes
+    spec: '03 §5.1'
+    workspace: {files: {a.php: "<?php\nfunction f(): ?int { return 1; }\n"}}
+    selector: 'function#f'
+    do: [{attr: {returns: null}}]
+    expect: {files: {a.php: "<?php\nfunction f() { return 1; }\n"}}
+
+  - id: edit-attr-returns-only-untyped
+    spec: '03 §4.1'
+    workspace:
+      files:
+        a.php: |
+          <?php
+          function a() {}
+          function b(): int { return 1; }
+          function c() {}
+    selector: 'function:not([returns])'
+    do: [{attr: {returns: void}}]
+    expect:
+      files:
+        a.php: |
+          <?php
+          function a(): void {}
+          function b(): int { return 1; }
+          function c(): void {}
+
+  # --- attr: visibility ----------------------------------------------------------
+  - id: edit-attr-visibility-replace-method
+    spec: '03 §4.1'
+    workspace: {files: {a.php: "<?php\nclass A {\n    private function a() {}\n}\n"}}
+    selector: 'method#a'
+    do: [{attr: {visibility: public}}]
+    expect: {files: {a.php: "<?php\nclass A {\n    public function a() {}\n}\n"}}
+
+  - id: edit-attr-visibility-replace-static-method
+    spec: '03 §4.1'
+    workspace: {files: {a.php: "<?php\nclass A {\n    protected static function a() {}\n}\n"}}
+    selector: 'method#a'
+    do: [{attr: {visibility: private}}]
+    expect: {files: {a.php: "<?php\nclass A {\n    private static function a() {}\n}\n"}}
+
+  - id: edit-attr-visibility-insert-method
+    spec: '03 §5.1'
+    workspace: {files: {a.php: "<?php\nclass A {\n    function a() {}\n}\n"}}
+    selector: 'method#a'
+    do: [{attr: {visibility: protected}}]
+    expect: {files: {a.php: "<?php\nclass A {\n    protected function a() {}\n}\n"}}
+
+  - id: edit-attr-visibility-public-on-implicit-public-is-noop
+    spec: '03 §4.1, 02 §2.6'
+    workspace: {files: {a.php: "<?php\nclass A {\n    function a() {}\n}\n"}}
+    selector: 'method#a'
+    do: [{attr: {visibility: public}}]
+    expect: {unchanged: [a.php]}
+
+  - id: edit-addflag-public-on-implicit-public-is-noop
+    spec: '03 §4.1, 02 §2.6'
+    workspace: {files: {a.php: "<?php\nclass A {\n    function a() {}\n}\n"}}
+    selector: 'method#a'
+    do: [{addFlag: public}]
+    expect: {unchanged: [a.php]}
+
+  - id: edit-attr-visibility-replaces-var
+    spec: '03 §5.1'
+    workspace: {files: {a.php: "<?php\nclass A {\n    var $x;\n}\n"}}
+    selector: 'property#x'
+    do: [{attr: {visibility: private}}]
+    expect: {files: {a.php: "<?php\nclass A {\n    private $x;\n}\n"}}
+
+  - id: edit-attr-visibility-insert-before-static
+    spec: '03 §5.1'
+    workspace: {files: {a.php: "<?php\nclass A {\n    static function a() {}\n}\n"}}
+    selector: 'method#a'
+    do: [{attr: {visibility: protected}}]
+    expect: {files: {a.php: "<?php\nclass A {\n    protected static function a() {}\n}\n"}}
+
+  - id: edit-attr-visibility-insert-after-final
+    spec: '03 §5.1'
+    workspace: {files: {a.php: "<?php\nclass A {\n    final function a() {}\n}\n"}}
+    selector: 'method#a'
+    do: [{attr: {visibility: protected}}]
+    expect: {files: {a.php: "<?php\nclass A {\n    final protected function a() {}\n}\n"}}
+
+  - id: edit-attr-visibility-property
+    spec: '03 §4.1'
+    workspace: {files: {a.php: "<?php\nclass A {\n    private int $n = 0;\n}\n"}}
+    selector: 'property#n'
+    do: [{attr: {visibility: protected}}]
+    expect: {files: {a.php: "<?php\nclass A {\n    protected int $n = 0;\n}\n"}}
+
+  - id: edit-attr-visibility-const-insert
+    spec: '03 §5.1'
+    workspace: {files: {a.php: "<?php\nclass A {\n    const LIMIT = 10;\n}\n"}}
+    selector: 'class#A/const#LIMIT'
+    do: [{attr: {visibility: private}}]
+    expect: {files: {a.php: "<?php\nclass A {\n    private const LIMIT = 10;\n}\n"}}
+
+  - id: edit-attr-visibility-null-removes
+    spec: '03 §4.1, §5.1'
+    workspace: {files: {a.php: "<?php\nclass A {\n    public function a() {}\n}\n"}}
+    selector: 'method#a'
+    do: [{attr: {visibility: null}}]
+    expect: {files: {a.php: "<?php\nclass A {\n    function a() {}\n}\n"}}
+
+  # --- attr: default, value --------------------------------------------------------
+  - id: edit-attr-default-replace
+    spec: '03 §4.1'
+    workspace: {files: {a.php: "<?php\nfunction f(int $a = 1) {}\n"}}
+    selector: 'function#f/param'
+    do: [{attr: {default: '2'}}]
+    expect: {files: {a.php: "<?php\nfunction f(int $a = 2) {}\n"}}
+
+  - id: edit-attr-default-insert
+    spec: '03 §5.1'
+    workspace: {files: {a.php: "<?php\nfunction f(int $a, ?array $b) {}\n"}}
+    selector: 'function#f/param:last'
+    do: [{attr: {default: 'null'}}]
+    expect: {files: {a.php: "<?php\nfunction f(int $a, ?array $b = null) {}\n"}}
+
+  - id: edit-attr-default-null-removes
+    spec: '03 §5.1'
+    workspace: {files: {a.php: "<?php\nfunction f(int $a = 1, int $b = 2) {}\n"}}
+    selector: 'function#f/param'
+    do: [{attr: {default: null}}]
+    expect: {files: {a.php: "<?php\nfunction f(int $a, int $b) {}\n"}}
+
+  - id: edit-attr-default-property-insert
+    spec: '03 §4.1'
+    note: 'właściwość bez wartości domyślnej: wstawienie " = wartość" po zmiennej'
+    workspace: {files: {a.php: "<?php\nclass A {\n    public int $n;\n}\n"}}
+    selector: 'property#n'
+    do: [{attr: {default: '0'}}]
+    expect: {files: {a.php: "<?php\nclass A {\n    public int $n = 0;\n}\n"}}
+
+  - id: edit-attr-default-property-replace
+    spec: '03 §4.1'
+    workspace: {files: {a.php: "<?php\nclass A {\n    public array $items = array();\n}\n"}}
+    selector: 'property#items'
+    do: [{attr: {default: '[]'}}]
+    expect: {files: {a.php: "<?php\nclass A {\n    public array $items = [];\n}\n"}}
+
+  - id: edit-attr-value-const
+    spec: '03 §4.1'
+    workspace: {files: {a.php: "<?php\nclass A {\n    public const LIMIT = 10;\n}\n"}}
+    selector: 'const#LIMIT'
+    do: [{attr: {value: '20'}}]
+    expect: {files: {a.php: "<?php\nclass A {\n    public const LIMIT = 20;\n}\n"}}
+
+  - id: edit-attr-value-const-string-source-text
+    spec: '03 §4.1'
+    workspace: {files: {a.php: "<?php\nclass A {\n    const NAME = 'a';\n}\n"}}
+    selector: 'const#NAME'
+    do: [{attr: {value: "'b'"}}]
+    expect: {files: {a.php: "<?php\nclass A {\n    const NAME = 'b';\n}\n"}}
+
+  - id: edit-attr-default-source-text-expression
+    spec: '03 §4.1'
+    workspace: {files: {a.php: "<?php\nfunction f($sep = ',') {}\n"}}
+    selector: 'function#f/param'
+    do: [{attr: {default: 'PHP_EOL'}}]
+    expect: {files: {a.php: "<?php\nfunction f($sep = PHP_EOL) {}\n"}}
+
+  # --- addFlag, removeFlag, toggleFlag -----------------------------------------------
+  - id: edit-addflag-final-class
+    spec: '03 §5.1'
+    workspace: {files: {a.php: "<?php\nclass UserFactory {}\nfinal class OrderFactory {}\nclass Plain {}\n"}}
+    selector: 'class#*Factory:not(.final)'
+    do: [{addFlag: final}]
+    expect: {files: {a.php: "<?php\nfinal class UserFactory {}\nfinal class OrderFactory {}\nclass Plain {}\n"}}
+
+  - id: edit-addflag-abstract-class
+    spec: '03 §5.1'
+    workspace: {files: {a.php: "<?php\nclass Base {}\n"}}
+    selector: 'class#Base'
+    do: [{addFlag: abstract}]
+    expect: {files: {a.php: "<?php\nabstract class Base {}\n"}}
+
+  - id: edit-addflag-readonly-after-final-class
+    spec: '03 §5.1'
+    workspace: {languages: {php: '8.2'}, files: {a.php: "<?php\nfinal class Point {}\n"}}
+    selector: 'class#Point'
+    do: [{addFlag: readonly}]
+    expect: {files: {a.php: "<?php\nfinal readonly class Point {}\n"}}
+
+  - id: edit-addflag-final-before-readonly-class
+    spec: '03 §5.1'
+    workspace: {languages: {php: '8.2'}, files: {a.php: "<?php\nreadonly class Point {}\n"}}
+    selector: 'class#Point'
+    do: [{addFlag: final}]
+    expect: {files: {a.php: "<?php\nfinal readonly class Point {}\n"}}
+
+  - id: edit-addflag-static-method
+    spec: '03 §5.1'
+    workspace: {files: {a.php: "<?php\nclass A {\n    public function make() {}\n}\n"}}
+    selector: 'method#make'
+    do: [{addFlag: static}]
+    expect: {files: {a.php: "<?php\nclass A {\n    public static function make() {}\n}\n"}}
+
+  - id: edit-addflag-static-method-no-modifiers
+    spec: '03 §5.1'
+    workspace: {files: {a.php: "<?php\nclass A {\n    function make() {}\n}\n"}}
+    selector: 'method#make'
+    do: [{addFlag: static}]
+    expect: {files: {a.php: "<?php\nclass A {\n    static function make() {}\n}\n"}}
+
+  - id: edit-addflag-final-method
+    spec: '03 §5.1'
+    workspace: {files: {a.php: "<?php\nclass A {\n    public static function make() {}\n}\n"}}
+    selector: 'method#make'
+    do: [{addFlag: final}]
+    expect: {files: {a.php: "<?php\nclass A {\n    final public static function make() {}\n}\n"}}
+
+  - id: edit-addflag-readonly-property
+    spec: '03 §5.1'
+    workspace: {languages: {php: '8.1'}, files: {a.php: "<?php\nclass A {\n    public int $n;\n}\n"}}
+    selector: 'property#n'
+    do: [{addFlag: readonly}]
+    expect: {files: {a.php: "<?php\nclass A {\n    public readonly int $n;\n}\n"}}
+
+  - id: edit-addflag-static-property
+    spec: '03 §5.1'
+    workspace: {files: {a.php: "<?php\nclass A {\n    private int $count = 0;\n}\n"}}
+    selector: 'property#count'
+    do: [{addFlag: static}]
+    expect: {files: {a.php: "<?php\nclass A {\n    private static int $count = 0;\n}\n"}}
+
+  - id: edit-addflag-static-closure
+    spec: '03 §5.1'
+    workspace: {files: {a.php: "<?php\n$f = function ($a) { return $a; };\n$g = fn($a) => $a;\n"}}
+    selector: 'closure:not(.static)'
+    do: [{addFlag: static}]
+    expect: {files: {a.php: "<?php\n$f = static function ($a) { return $a; };\n$g = static fn($a) => $a;\n"}}
+
+  - id: edit-addflag-present-is-noop
+    spec: '03 §4.1'
+    workspace: {files: {a.php: "<?php\nfinal class A {}\n"}}
+    selector: 'class#A'
+    do: [{addFlag: final}]
+    expect: {unchanged: [a.php]}
+
+  - id: edit-removeflag-final-class
+    spec: '03 §5.1'
+    workspace: {files: {a.php: "<?php\nfinal class A {}\n"}}
+    selector: 'class.final'
+    do: [{removeFlag: final}]
+    expect: {files: {a.php: "<?php\nclass A {}\n"}}
+
+  - id: edit-removeflag-static-method
+    spec: '03 §5.1'
+    workspace: {files: {a.php: "<?php\nclass A {\n    public static function make() {}\n}\n"}}
+    selector: 'method.static'
+    do: [{removeFlag: static}]
+    expect: {files: {a.php: "<?php\nclass A {\n    public function make() {}\n}\n"}}
+
+  - id: edit-removeflag-final-first-modifier
+    spec: '03 §5.1'
+    workspace: {files: {a.php: "<?php\nclass A {\n    final protected function run() {}\n}\n"}}
+    selector: 'method.final'
+    do: [{removeFlag: final}]
+    expect: {files: {a.php: "<?php\nclass A {\n    protected function run() {}\n}\n"}}
+
+  - id: edit-removeflag-abstract-class
+    spec: '03 §5.1'
+    workspace: {files: {a.php: "<?php\nabstract class A {}\n"}}
+    selector: 'class.abstract'
+    do: [{removeFlag: abstract}]
+    expect: {files: {a.php: "<?php\nclass A {}\n"}}
+
+  - id: edit-removeflag-readonly-property
+    spec: '03 §5.1'
+    workspace: {languages: {php: '8.1'}, files: {a.php: "<?php\nclass A {\n    public readonly int $n;\n}\n"}}
+    selector: 'property.readonly'
+    do: [{removeFlag: readonly}]
+    expect: {files: {a.php: "<?php\nclass A {\n    public int $n;\n}\n"}}
+
+  - id: edit-removeflag-absent-is-noop
+    spec: '03 §4.1'
+    workspace: {files: {a.php: "<?php\nclass A {}\n"}}
+    selector: 'class#A'
+    do: [{removeFlag: final}]
+    expect: {unchanged: [a.php]}
+
+  - id: edit-toggleflag-final-class
+    spec: '03 §5.1'
+    workspace: {files: {a.php: "<?php\nfinal class A {}\nclass B {}\n"}}
+    selector: 'class'
+    do: [{toggleFlag: final}]
+    expect: {files: {a.php: "<?php\nclass A {}\nfinal class B {}\n"}}
+
+  - id: edit-toggleflag-static-method
+    spec: '03 §5.1'
+    workspace:
+      files:
+        a.php: |
+          <?php
+          class A {
+              public static function a() {}
+              public function b() {}
+          }
+    selector: 'class#A/method'
+    do: [{toggleFlag: static}]
+    expect:
+      files:
+        a.php: |
+          <?php
+          class A {
+              public function a() {}
+              public static function b() {}
+          }
+
+  # --- rename -------------------------------------------------------------------
+  - id: edit-rename-function-declaration
+    spec: '03 §4.1'
+    workspace: {files: {a.php: "<?php\nfunction sum($a) { return $a; }\necho sum(1);\n"}}
+    selector: 'function#sum'
+    do: [{rename: total}]
+    expect: {files: {a.php: "<?php\nfunction total($a) { return $a; }\necho sum(1);\n"}}
+
+  - id: edit-rename-function-call
+    spec: '03 §4.1'
+    workspace: {files: {a.php: "<?php\nfunction sum($a) { return $a; }\necho sum(1) + sum(2);\n"}}
+    selector: 'sum()'
+    do: [{rename: total}]
+    expect: {files: {a.php: "<?php\nfunction sum($a) { return $a; }\necho total(1) + total(2);\n"}}
+
+  - id: edit-rename-method-declaration
+    spec: '03 §4.1'
+    workspace:
+      files:
+        a.php: |
+          <?php
+          class Foo {
+              public function create() { return new self(); }
+              public function other() { return $this->create(); }
+          }
+    selector: 'class#Foo/method#create'
+    do: [{rename: make}]
+    expect:
+      files:
+        a.php: |
+          <?php
+          class Foo {
+              public function make() { return new self(); }
+              public function other() { return $this->create(); }
+          }
+
+  - id: edit-rename-method-call
+    spec: '03 §4.1'
+    workspace:
+      files:
+        a.php: |
+          <?php
+          class Repo {
+              public function save() {}
+              public function flush() { $this->save(); $this->other->save(); }
+          }
+    selector: 'call.method#save'
+    do: [{rename: persist}]
+    expect:
+      files:
+        a.php: |
+          <?php
+          class Repo {
+              public function save() {}
+              public function flush() { $this->persist(); $this->other->persist(); }
+          }
+
+  - id: edit-rename-class-declaration
+    spec: '03 §4.1'
+    workspace: {files: {a.php: "<?php\nclass Old {}\n$o = new Old();\n"}}
+    selector: 'class#Old'
+    do: [{rename: Fresh}]
+    expect: {files: {a.php: "<?php\nclass Fresh {}\n$o = new Old();\n"}}
+
+  - id: edit-rename-new-call
+    spec: '03 §4.1, 02 §6.7'
+    workspace: {files: {a.php: "<?php\n$d = new DateTime('now');\n$e = new DateTimeZone('UTC');\n"}}
+    selector: 'call.new#DateTime'
+    do: [{rename: DateTimeImmutable}]
+    expect: {files: {a.php: "<?php\n$d = new DateTimeImmutable('now');\n$e = new DateTimeZone('UTC');\n"}}
+
+  - id: edit-rename-variable-uses
+    spec: '03 §4.1, §5.1'
+    workspace:
+      files:
+        a.php: |
+          <?php
+          function f() {
+              $tmp = 1;
+              $other = 2;
+              return $tmp + $other;
+          }
+    selector: 'function#f//$tmp'
+    do: [{rename: total}]
+    expect:
+      files:
+        a.php: |
+          <?php
+          function f() {
+              $total = 1;
+              $other = 2;
+              return $total + $other;
+          }
+
+  - id: edit-rename-property-declaration
+    spec: '03 §4.1, §5.1'
+    workspace:
+      files:
+        a.php: |
+          <?php
+          class A {
+              private $old = 1;
+              public function get() { return $this->old; }
+          }
+    selector: 'property#old'
+    do: [{rename: fresh}]
+    expect:
+      files:
+        a.php: |
+          <?php
+          class A {
+              private $fresh = 1;
+              public function get() { return $this->old; }
+          }
+
+  - id: edit-rename-const-declaration
+    spec: '03 §4.1'
+    workspace: {files: {a.php: "<?php\nclass A {\n    const OLD = 1;\n    const KEEP = self::OLD;\n}\n"}}
+    selector: 'const#OLD'
+    do: [{rename: FRESH}]
+    expect: {files: {a.php: "<?php\nclass A {\n    const FRESH = 1;\n    const KEEP = self::OLD;\n}\n"}}
+
+  - id: edit-rename-enum-case
+    spec: '03 §4.1'
+    workspace: {languages: {php: '8.1'}, files: {a.php: "<?php\nenum Suit {\n    case hearts;\n    case Spades;\n}\n"}}
+    selector: 'enum#Suit/enum-case#hearts'
+    do: [{rename: Hearts}]
+    expect: {files: {a.php: "<?php\nenum Suit {\n    case Hearts;\n    case Spades;\n}\n"}}
+
+  - id: edit-rename-param-declaration
+    spec: '03 §4.1, §5.1'
+    workspace: {files: {a.php: "<?php\nfunction f(int $a) { return $a; }\n"}}
+    selector: 'function#f/param#a'
+    do: [{rename: amount}]
+    expect: {files: {a.php: "<?php\nfunction f(int $amount) { return $a; }\n"}}
+
+  - id: edit-rename-selector-list
+    spec: '03 §4.1'
+    workspace:
+      files:
+        a.php: |
+          <?php
+          class A {
+              public function a() {}
+              public function keep() {}
+          }
+          class B {
+              public function b() {}
+          }
+    selector: 'class#A/method#a, class#B/method#b'
+    do: [{rename: renamed}]
+    expect:
+      files:
+        a.php: |
+          <?php
+          class A {
+              public function renamed() {}
+              public function keep() {}
+          }
+          class B {
+              public function renamed() {}
+          }
+
+  - id: edit-rename-static-call
+    spec: '03 §5.1, 02 §2.6'
+    workspace: {files: {a.php: "<?php\n$u = User::find(1);\n$o = Order::find(2);\n"}}
+    selector: 'call.static[class=User]'
+    do: [{rename: load}]
+    expect: {files: {a.php: "<?php\n$u = User::load(1);\n$o = Order::find(2);\n"}}
+
+  - id: edit-rename-qualified-call
+    spec: '03 §5.1'
+    workspace: {files: {a.php: "<?php\n$r = \\App\\helper(1);\n"}}
+    selector: 'call.function'
+    do: [{rename: run}]
+    expect: {files: {a.php: "<?php\n$r = \\App\\run(1);\n"}}
+
+  - id: edit-rename-import-with-alias
+    spec: '03 §5.1'
+    workspace: {files: {a.php: "<?php\nuse App\\Support\\Str as S;\n"}}
+    selector: 'import'
+    do: [{rename: Text}]
+    expect: {files: {a.php: "<?php\nuse App\\Support\\Str as Text;\n"}}
+
+  - id: edit-rename-import-without-alias
+    spec: '03 §5.1'
+    workspace: {files: {a.php: "<?php\nuse App\\Support\\Str;\n"}}
+    selector: 'import'
+    do: [{rename: Text}]
+    expect: {files: {a.php: "<?php\nuse App\\Support\\Text;\n"}}
+
+  - id: edit-rename-namespace
+    spec: '03 §5.1'
+    workspace: {files: {a.php: "<?php\nnamespace App\\Old;\n\nclass A {}\n"}}
+    selector: 'namespace'
+    do: [{rename: 'App\Fresh'}]
+    expect: {files: {a.php: "<?php\nnamespace App\\Fresh;\n\nclass A {}\n"}}
+
+  # --- replaceWith, text ---------------------------------------------------------
+  - id: edit-replacewith-call
+    spec: '03 §4.1'
+    workspace: {files: {a.php: "<?php\n$n = sizeof($items);\n"}}
+    selector: 'sizeof()'
+    do: [{replaceWith: 'count($items)'}]
+    expect: {files: {a.php: "<?php\n$n = count($items);\n"}}
+
+  - id: edit-replacewith-statement
+    spec: '03 §4.1'
+    workspace: {files: {a.php: "<?php\nfunction f() {\n    return 1;\n}\n"}}
+    selector: 'function#f/return'
+    do: [{replaceWith: 'return 2;'}]
+    expect: {files: {a.php: "<?php\nfunction f() {\n    return 2;\n}\n"}}
+
+  - id: edit-replacewith-literal
+    spec: '03 §4.1'
+    workspace: {files: {a.php: "<?php\n$a = 'x' . 'y' . 'x';\n"}}
+    selector: 'string[value=x]'
+    do: [{replaceWith: "'z'"}]
+    expect: {files: {a.php: "<?php\n$a = 'z' . 'y' . 'z';\n"}}
+
+  - id: edit-replacewith-type-node
+    spec: '03 §4.1'
+    workspace: {files: {a.php: "<?php\nfunction sum(int $a, string $b) {}\n"}}
+    selector: 'function#sum/param[type=int]>@type'
+    do: [{replaceWith: 'float'}]
+    expect: {files: {a.php: "<?php\nfunction sum(float $a, string $b) {}\n"}}
+
+  - id: edit-text-verbatim
+    spec: '03 §4.1'
+    note: 'text() nie interpretuje wstawek szablonu'
+    workspace: {files: {a.php: "<?php\n$s = 'old';\n"}}
+    selector: 'string'
+    do: [{text: "'{{self}}'"}]
+    expect: {files: {a.php: "<?php\n$s = '{{self}}';\n"}}
+
+  - id: edit-text-condition
+    spec: '03 §4.1'
+    workspace: {files: {a.php: "<?php\nif ($a == $b) {\n    run();\n}\n"}}
+    selector: 'if>binary@cond'
+    do: [{text: '$a === $b'}]
+    expect: {files: {a.php: "<?php\nif ($a === $b) {\n    run();\n}\n"}}
+
+  # --- remove: elementy list -------------------------------------------------------
+  - id: edit-remove-param-middle
+    spec: '03 §5.1'
+    workspace: {files: {a.php: "<?php\nfunction f($a, $b, $c) {}\n"}}
+    selector: 'function#f/param#b'
+    do: [{remove: true}]
+    expect: {files: {a.php: "<?php\nfunction f($a, $c) {}\n"}}
+
+  - id: edit-remove-param-first
+    spec: '03 §5.1'
+    workspace: {files: {a.php: "<?php\nfunction f(int $a, int $b) {}\n"}}
+    selector: 'function#f/param:first'
+    do: [{remove: true}]
+    expect: {files: {a.php: "<?php\nfunction f(int $b) {}\n"}}
+
+  - id: edit-remove-param-last
+    spec: '03 §5.1'
+    workspace: {files: {a.php: "<?php\nfunction f($a, $b, $c = null) {}\n"}}
+    selector: 'function#f/param:last'
+    do: [{remove: true}]
+    expect: {files: {a.php: "<?php\nfunction f($a, $b) {}\n"}}
+
+  - id: edit-remove-param-only
+    spec: '03 §5.1'
+    workspace: {files: {a.php: "<?php\nfunction f(int $a) {}\n"}}
+    selector: 'function#f/param'
+    do: [{remove: true}]
+    expect: {files: {a.php: "<?php\nfunction f() {}\n"}}
+
+  - id: edit-remove-arg-middle
+    spec: '03 §5.1'
+    workspace: {files: {a.php: "<?php\nlog_event('a', $ctx, true);\n"}}
+    selector: 'log_event()>arg:nth(2)'
+    do: [{remove: true}]
+    expect: {files: {a.php: "<?php\nlog_event('a', true);\n"}}
+
+  - id: edit-remove-arg-last
+    spec: '03 §5.1'
+    workspace: {files: {a.php: "<?php\nlog_event('a', $ctx, true);\n"}}
+    selector: 'log_event()>arg:last'
+    do: [{remove: true}]
+    expect: {files: {a.php: "<?php\nlog_event('a', $ctx);\n"}}
+
+  - id: edit-remove-arg-only
+    spec: '03 §5.1'
+    workspace: {files: {a.php: "<?php\nflush_all(true);\n"}}
+    selector: 'flush_all()>arg'
+    do: [{remove: true}]
+    expect: {files: {a.php: "<?php\nflush_all();\n"}}
+
+  - id: edit-remove-array-item-middle
+    spec: '03 §5.1, §10.3'
+    workspace: {files: {a.php: "<?php\n$a = [1, 2, 3];\n"}}
+    selector: 'array>array-item:nth(2)'
+    do: [{remove: true}]
+    expect: {files: {a.php: "<?php\n$a = [1, 3];\n"}}
+
+  - id: edit-remove-array-item-last
+    spec: '03 §5.1, §10.3'
+    workspace: {files: {a.php: "<?php\n$a = ['x' => 1, 'y' => 2];\n"}}
+    selector: 'array>array-item:last'
+    do: [{remove: true}]
+    expect: {files: {a.php: "<?php\n$a = ['x' => 1];\n"}}
+
+  # --- remove: instrukcje -----------------------------------------------------------
+  - id: edit-remove-statement-own-line
+    spec: '03 §5.1'
+    note: 'usunięcie linii obejmuje jej znak końca linii'
+    workspace:
+      files:
+        a.php: |
+          <?php
+          function f() {
+              a();
+              debug();
+              b();
+          }
+    selector: 'expression-statement:has(>debug())'
+    do: [{remove: true}]
+    expect:
+      files:
+        a.php: |
+          <?php
+          function f() {
+              a();
+              b();
+          }
+
+  - id: edit-remove-statement-multiline
+    spec: '03 §5.1'
+    workspace:
+      files:
+        a.php: |
+          <?php
+          function f($x) {
+              if ($x) {
+                  a();
+              }
+              return $x;
+          }
+    selector: 'function#f/if'
+    do: [{remove: true}]
+    expect:
+      files:
+        a.php: |
+          <?php
+          function f($x) {
+              return $x;
+          }
+
+  - id: edit-remove-method-with-doc-comment
+    spec: '03 §5.1'
+    note: 'pusta linia po usuniętej deklaracji zostaje'
+    workspace:
+      files:
+        a.php: |
+          <?php
+          class A {
+              /**
+               * Old entry point.
+               */
+              public function old() {}
+
+              public function keep() {}
+          }
+    selector: 'method#old'
+    do: [{remove: true}]
+    expect:
+      files:
+        a.php: |
+          <?php
+          class A {
+
+              public function keep() {}
+          }
+
+  - id: edit-remove-function-with-doc-comment
+    spec: '03 §5.1'
+    workspace:
+      files:
+        a.php: |
+          <?php
+          /** Legacy helper. */
+          function legacy() {
+              return 1;
+          }
+          function keep() {}
+    selector: 'function#legacy'
+    do: [{remove: true}]
+    expect:
+      files:
+        a.php: |
+          <?php
+          function keep() {}
+
+  - id: edit-remove-statement-keeps-line-comment
+    spec: '03 §5.1'
+    note: 'zwykły komentarz nad instrukcją nie jest komentarzem dokumentującym i zostaje'
+    workspace:
+      files:
+        a.php: |
+          <?php
+          function f() {
+              // why
+              debug();
+              b();
+          }
+    selector: 'expression-statement:has(>debug())'
+    do: [{remove: true}]
+    expect:
+      files:
+        a.php: |
+          <?php
+          function f() {
+              // why
+              b();
+          }
+
+  - id: edit-remove-statement-sharing-line
+    spec: '03 §5.1'
+    workspace: {files: {a.php: "<?php\n$a = 1; $b = 2;\n"}}
+    selector: 'expression-statement:has(>assign>$a@left)'
+    do: [{remove: true}]
+    expect: {files: {a.php: "<?php\n$b = 2;\n"}}
+
+  - id: edit-remove-statement-sharing-line-indented
+    spec: '03 §5.1'
+    workspace: {files: {a.php: "<?php\nfunction f() {\n    a(); b(); c();\n}\n"}}
+    selector: 'expression-statement:has(>b())'
+    do: [{remove: true}]
+    expect: {files: {a.php: "<?php\nfunction f() {\n    a(); c();\n}\n"}}
+
+  # --- remove: deklaracje grupowe ----------------------------------------------------
+  - id: edit-remove-group-property-first
+    spec: '03 §5.1'
+    workspace: {files: {a.php: "<?php\nclass A {\n    public $a, $b;\n}\n"}}
+    selector: 'property#a'
+    do: [{remove: true}]
+    expect: {files: {a.php: "<?php\nclass A {\n    public $b;\n}\n"}}
+
+  - id: edit-remove-group-property-last-of-list
+    spec: '03 §5.1'
+    workspace: {files: {a.php: "<?php\nclass A {\n    public $a, $b = 2;\n}\n"}}
+    selector: 'property#b'
+    do: [{remove: true}]
+    expect: {files: {a.php: "<?php\nclass A {\n    public $a;\n}\n"}}
+
+  - id: edit-remove-group-property-only-position
+    spec: '03 §5.1'
+    workspace: {files: {a.php: "<?php\nclass A {\n    public $a;\n    public $b;\n}\n"}}
+    selector: 'property#a'
+    do: [{remove: true}]
+    expect: {files: {a.php: "<?php\nclass A {\n    public $b;\n}\n"}}
+
+  - id: edit-remove-group-const-middle
+    spec: '03 §5.1'
+    workspace: {files: {a.php: "<?php\nclass A {\n    const X = 1, Y = 2, Z = 3;\n}\n"}}
+    selector: 'const#Y'
+    do: [{remove: true}]
+    expect: {files: {a.php: "<?php\nclass A {\n    const X = 1, Z = 3;\n}\n"}}
+
+  - id: edit-remove-group-const-only-position
+    spec: '03 §5.1'
+    workspace: {files: {a.php: "<?php\nclass A {\n    const X = 1;\n    const Y = 2;\n}\n"}}
+    selector: 'const#Y'
+    do: [{remove: true}]
+    expect: {files: {a.php: "<?php\nclass A {\n    const X = 1;\n}\n"}}
+
+  - id: edit-remove-import-only-position
+    spec: '03 §5.1'
+    workspace:
+      files:
+        a.php: |
+          <?php
+          use App\Models\User;
+          use App\Models\Order;
+
+          $u = new User();
+    selector: 'import#Order'
+    do: [{remove: true}]
+    expect:
+      files:
+        a.php: |
+          <?php
+          use App\Models\User;
+
+          $u = new User();
+
+  - id: edit-remove-import-from-list
+    spec: '03 §5.1'
+    workspace: {files: {a.php: "<?php\nuse A\\One, A\\Two, A\\Three;\n"}}
+    selector: 'import#Two'
+    do: [{remove: true}]
+    expect: {files: {a.php: "<?php\nuse A\\One, A\\Three;\n"}}
+
+  # --- before, after ------------------------------------------------------------------
+  - id: edit-after-statement
+    spec: '03 §5.1'
+    workspace:
+      files:
+        a.php: |
+          <?php
+          function f() {
+              a();
+              b();
+          }
+    selector: 'expression-statement:has(>a())'
+    do: [{after: 'log_it();'}]
+    expect:
+      files:
+        a.php: |
+          <?php
+          function f() {
+              a();
+              log_it();
+              b();
+          }
+
+  - id: edit-before-statement
+    spec: '03 §5.1'
+    workspace:
+      files:
+        a.php: |
+          <?php
+          function f() {
+              a();
+              b();
+          }
+    selector: 'expression-statement:has(>b())'
+    do: [{before: 'log_it();'}]
+    expect:
+      files:
+        a.php: |
+          <?php
+          function f() {
+              a();
+              log_it();
+              b();
+          }
+
+  - id: edit-after-statement-nested-indent
+    spec: '03 §5.1'
+    workspace:
+      files:
+        a.php: |
+          <?php
+          function f($x) {
+              if ($x) {
+                  foreach ($x as $y) {
+                      use_it($y);
+                  }
+              }
+          }
+    selector: 'expression-statement:has(>use_it())'
+    do: [{after: 'count_it();'}]
+    expect:
+      files:
+        a.php: |
+          <?php
+          function f($x) {
+              if ($x) {
+                  foreach ($x as $y) {
+                      use_it($y);
+                      count_it();
+                  }
+              }
+          }
+
+  - id: edit-after-multiline-statement
+    spec: '03 §5.1'
+    workspace:
+      files:
+        a.php: |
+          <?php
+          function f($x) {
+              if ($x) {
+                  a();
+              }
+              return 1;
+          }
+    selector: 'function#f/if'
+    do: [{after: 'b();'}]
+    expect:
+      files:
+        a.php: |
+          <?php
+          function f($x) {
+              if ($x) {
+                  a();
+              }
+              b();
+              return 1;
+          }
+
+  - id: edit-after-multiline-text
+    spec: '03 §5.1'
+    workspace:
+      files:
+        a.php: |
+          <?php
+          function f() {
+              a();
+          }
+    selector: 'expression-statement:has(>a())'
+    do:
+      - after: "if (failed()) {\n    stop();\n}"
+    expect:
+      files:
+        a.php: |
+          <?php
+          function f() {
+              a();
+              if (failed()) {
+                  stop();
+              }
+          }
+
+  - id: edit-after-method
+    spec: '03 §5.1'
+    workspace:
+      files:
+        a.php: |
+          <?php
+          class A {
+              public function a() {}
+          }
+    selector: 'method#a'
+    do: [{after: 'public function b() {}'}]
+    expect:
+      files:
+        a.php: |
+          <?php
+          class A {
+              public function a() {}
+              public function b() {}
+          }
+
+  - id: edit-before-declaration-with-doc
+    spec: '03 §5.1, 02 §2.8'
+    workspace:
+      files:
+        a.php: |
+          <?php
+          class A {
+              /** Second. */
+              public function b() {}
+          }
+    selector: 'method#b'
+    do: [{before: 'public function a() {}'}]
+    expect:
+      files:
+        a.php: |
+          <?php
+          class A {
+              public function a() {}
+              /** Second. */
+              public function b() {}
+          }
+
+  - id: edit-after-param
+    spec: '03 §5.1'
+    workspace: {files: {a.php: "<?php\nfunction f(int $a, int $c) {}\n"}}
+    selector: 'function#f/param#a'
+    do: [{after: 'int $b'}]
+    expect: {files: {a.php: "<?php\nfunction f(int $a, int $b, int $c) {}\n"}}
+
+  - id: edit-before-param
+    spec: '03 §5.1'
+    workspace: {files: {a.php: "<?php\nfunction f(int $b) {}\n"}}
+    selector: 'function#f/param#b'
+    do: [{before: 'int $a'}]
+    expect: {files: {a.php: "<?php\nfunction f(int $a, int $b) {}\n"}}
+
+  - id: edit-after-last-param
+    spec: '03 §5.1'
+    workspace: {files: {a.php: "<?php\nfunction f(int $a) {}\n"}}
+    selector: 'function#f/param:last'
+    do: [{after: 'int $b = 0'}]
+    expect: {files: {a.php: "<?php\nfunction f(int $a, int $b = 0) {}\n"}}
+
+  - id: edit-before-arg
+    spec: '03 §5.1'
+    workspace: {files: {a.php: "<?php\nrun($job);\n"}}
+    selector: 'run()>arg:first'
+    do: [{before: '$queue'}]
+    expect: {files: {a.php: "<?php\nrun($queue, $job);\n"}}
+
+  # --- prepend, append ------------------------------------------------------------------
+  - id: edit-prepend-function-body
+    spec: '03 §4.1, §5.1'
+    workspace:
+      files:
+        a.php: |
+          <?php
+          function f($x) {
+              return $x;
+          }
+    selector: 'function#f'
+    do: [{prepend: 'check($x);'}]
+    expect:
+      files:
+        a.php: |
+          <?php
+          function f($x) {
+              check($x);
+              return $x;
+          }
+
+  - id: edit-append-function-body
+    spec: '03 §4.1, §5.1'
+    workspace:
+      files:
+        a.php: |
+          <?php
+          function f($x) {
+              a($x);
+              b($x);
+          }
+    selector: 'function#f'
+    do: [{append: 'c($x);'}]
+    expect:
+      files:
+        a.php: |
+          <?php
+          function f($x) {
+              a($x);
+              b($x);
+              c($x);
+          }
+
+  - id: edit-append-method-body-nested-last-statement
+    spec: '03 §4.1'
+    note: 'append() wstawia po ostatniej instrukcji najwyższego poziomu ciała, także wieloliniowej'
+    workspace:
+      files:
+        a.php: |
+          <?php
+          class A {
+              public function run($x) {
+                  if ($x) {
+                      a();
+                  }
+              }
+          }
+    selector: 'method#run'
+    do: [{append: 'done();'}]
+    expect:
+      files:
+        a.php: |
+          <?php
+          class A {
+              public function run($x) {
+                  if ($x) {
+                      a();
+                  }
+                  done();
+              }
+          }
+
+  - id: edit-prepend-class-members
+    spec: '03 §4.1, §5.1'
+    workspace:
+      files:
+        a.php: |
+          <?php
+          class A {
+              public function a() {}
+          }
+    selector: 'class#A'
+    do: [{prepend: 'use Loggable;'}]
+    expect:
+      files:
+        a.php: |
+          <?php
+          class A {
+              use Loggable;
+              public function a() {}
+          }
+
+  - id: edit-append-class-members
+    spec: '03 §4.1, §5.1'
+    workspace:
+      files:
+        a.php: |
+          <?php
+          class A {
+              private $x;
+              public function a() {}
+          }
+    selector: 'class#A'
+    do: [{append: 'public function b() {}'}]
+    expect:
+      files:
+        a.php: |
+          <?php
+          class A {
+              private $x;
+              public function a() {}
+              public function b() {}
+          }
+
+  - id: edit-append-call-args
+    spec: '03 §4.1, §5.1'
+    workspace: {files: {a.php: "<?php\n$r = json_decode($s);\n"}}
+    selector: 'json_decode()'
+    do: [{append: 'true'}]
+    expect: {files: {a.php: "<?php\n$r = json_decode($s, true);\n"}}
+
+  - id: edit-prepend-call-args
+    spec: '03 §4.1, §5.1'
+    workspace: {files: {a.php: "<?php\nrender($view);\n"}}
+    selector: 'render()'
+    do: [{prepend: '$app'}]
+    expect: {files: {a.php: "<?php\nrender($app, $view);\n"}}
+
+  - id: edit-append-call-args-empty
+    spec: '03 §5.1'
+    workspace: {files: {a.php: "<?php\nboot();\n"}}
+    selector: 'boot()'
+    do: [{append: '$config'}]
+    expect: {files: {a.php: "<?php\nboot($config);\n"}}
+
+  - id: edit-append-array
+    spec: '03 §4.1, §5.1'
+    workspace: {files: {a.php: "<?php\n$a = [1, 2];\n"}}
+    selector: 'array'
+    do: [{append: '3'}]
+    expect: {files: {a.php: "<?php\n$a = [1, 2, 3];\n"}}
+
+  - id: edit-prepend-array
+    spec: '03 §4.1, §5.1'
+    workspace: {files: {a.php: "<?php\n$a = [1, 2];\n"}}
+    selector: 'array'
+    do: [{prepend: '0'}]
+    expect: {files: {a.php: "<?php\n$a = [0, 1, 2];\n"}}
+
+  # --- wrap, unwrap --------------------------------------------------------------------
+  - id: edit-wrap-call
+    spec: '03 §4.1'
+    workspace: {files: {a.php: "<?php\n$name = read_name($row);\n"}}
+    selector: 'read_name()'
+    do: [{wrap: 'trim({{self}})'}]
+    expect: {files: {a.php: "<?php\n$name = trim(read_name($row));\n"}}
+
+  - id: edit-wrap-statement-single-line
+    spec: '03 §4.1'
+    workspace: {files: {a.php: "<?php\nfunction f() {\n    dump_state();\n}\n"}}
+    selector: 'expression-statement:has(>dump_state())'
+    do: [{wrap: 'if (DEBUG) { {{self}} }'}]
+    expect: {files: {a.php: "<?php\nfunction f() {\n    if (DEBUG) { dump_state(); }\n}\n"}}
+
+  - id: edit-wrap-argument
+    spec: '03 §4.1'
+    workspace: {files: {a.php: "<?php\necho_it($a, $b);\n"}}
+    selector: 'echo_it()>arg>variable'
+    do: [{wrap: '(string) {{self}}'}]
+    expect: {files: {a.php: "<?php\necho_it((string) $a, (string) $b);\n"}}
+
+  - id: edit-unwrap-call-single-arg
+    spec: '03 §4.1'
+    workspace: {files: {a.php: "<?php\n$n = intval($raw) + 1;\n"}}
+    selector: 'intval()'
+    do: [{unwrap: true}]
+    expect: {files: {a.php: "<?php\n$n = $raw + 1;\n"}}
+
+  - id: edit-unwrap-call-adds-parentheses
+    spec: '03 §5.1'
+    workspace: {files: {a.php: "<?php\n$n = intval($a + $b) * 2;\n"}}
+    selector: 'intval()'
+    do: [{unwrap: true}]
+    expect: {files: {a.php: "<?php\n$n = ($a + $b) * 2;\n"}}
+
+  - id: edit-unwrap-call-no-parentheses-under-assign
+    spec: '03 §5.1'
+    workspace: {files: {a.php: "<?php\n$n = intval($a + $b);\n"}}
+    selector: 'intval()'
+    do: [{unwrap: true}]
+    expect: {files: {a.php: "<?php\n$n = $a + $b;\n"}}
+
+  - id: edit-unwrap-call-parentheses-as-receiver
+    spec: '03 §5.1'
+    workspace: {files: {a.php: "<?php\n$n = pick($a ?: $b)->size();\n"}}
+    selector: 'pick()'
+    do: [{unwrap: true}]
+    expect: {files: {a.php: "<?php\n$n = ($a ?: $b)->size();\n"}}
+
+  - id: edit-unwrap-foreach-two-statements
+    spec: '03 §4.1, §5.1'
+    workspace:
+      files:
+        a.php: |
+          <?php
+          function f($xs) {
+              foreach ($xs as $x) {
+                  a();
+                  b();
+              }
+          }
+    selector: 'function#f/foreach'
+    do: [{unwrap: true}]
+    expect:
+      files:
+        a.php: |
+          <?php
+          function f($xs) {
+              a();
+              b();
+          }
+
+  - id: edit-unwrap-if-single-statement
+    spec: '03 §4.1, §5.1'
+    workspace:
+      files:
+        a.php: |
+          <?php
+          function f($ok) {
+              if ($ok) {
+                  run();
+              }
+          }
+    selector: 'function#f/if'
+    do: [{unwrap: true}]
+    expect:
+      files:
+        a.php: |
+          <?php
+          function f($ok) {
+              run();
+          }
+
+  # --- nawiasy przy unwrap, zakres deklaracji z atrybutami ---------------
+  - id: edit-unwrap-call-parentheses-under-index
+    spec: '03 §5.1'
+    workspace: {files: {a.php: "<?php\n$c = first($a ?: $b)[0];\n"}}
+    selector: 'first()'
+    do: [{unwrap: true}]
+    expect: {files: {a.php: "<?php\n$c = ($a ?: $b)[0];\n"}}
+
+  - id: edit-unwrap-call-parentheses-unary-content
+    spec: '03 §5.1'
+    workspace: {files: {a.php: "<?php\n$n = id(-$a) ** 2;\n"}}
+    selector: 'id()'
+    do: [{unwrap: true}]
+    expect: {files: {a.php: "<?php\n$n = (-$a) ** 2;\n"}}
+
+  - id: edit-unwrap-call-parentheses-under-unary
+    spec: '03 §5.1'
+    workspace: {files: {a.php: "<?php\n$n = !both($a && $b);\n"}}
+    selector: 'both()'
+    do: [{unwrap: true}]
+    expect: {files: {a.php: "<?php\n$n = !($a && $b);\n"}}
+
+  - id: edit-unwrap-call-primary-content-no-parentheses
+    spec: '03 §5.1'
+    workspace: {files: {a.php: "<?php\n$n = id($o->p) * 2;\n"}}
+    selector: 'id()'
+    do: [{unwrap: true}]
+    expect: {files: {a.php: "<?php\n$n = $o->p * 2;\n"}}
+
+  - id: edit-unwrap-call-no-parentheses-as-argument
+    spec: '03 §5.1'
+    workspace: {files: {a.php: "<?php\ng(f($a + $b), 1);\n"}}
+    selector: 'f()'
+    do: [{unwrap: true}]
+    expect: {files: {a.php: "<?php\ng($a + $b, 1);\n"}}
+
+  - id: edit-unwrap-call-no-parentheses-as-return-value
+    spec: '03 §5.1'
+    workspace: {files: {a.php: "<?php\nfunction h($a, $b) {\n    return f($a + $b);\n}\n"}}
+    selector: 'f()'
+    do: [{unwrap: true}]
+    expect: {files: {a.php: "<?php\nfunction h($a, $b) {\n    return $a + $b;\n}\n"}}
+
+  - id: edit-remove-method-with-attribute
+    spec: '03 §5.1'
+    workspace: {files: {a.php: "<?php\nclass A {\n    #[Route('/')]\n    public function a() {}\n    public function b() {}\n}\n"}}
+    selector: 'method#a'
+    do: [{remove: true}]
+    expect: {files: {a.php: "<?php\nclass A {\n    public function b() {}\n}\n"}}
+
+  - id: edit-before-method-with-attribute
+    spec: '03 §5.1'
+    workspace: {files: {a.php: "<?php\nclass A {\n    #[Route('/')]\n    public function a() {}\n}\n"}}
+    selector: 'method#a'
+    do: [{before: 'public function z() {}'}]
+    expect: {files: {a.php: "<?php\nclass A {\n    public function z() {}\n    #[Route('/')]\n    public function a() {}\n}\n"}}
+
+  - id: edit-replacewith-method-with-doc-comment
+    spec: '03 §5.1'
+    workspace: {files: {a.php: "<?php\nclass A {\n    /** Doc. */\n    public function a() {}\n}\n"}}
+    selector: 'method#a'
+    do: [{replaceWith: 'public function z() {}'}]
+    expect: {files: {a.php: "<?php\nclass A {\n    public function z() {}\n}\n"}}

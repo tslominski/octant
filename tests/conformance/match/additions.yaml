@@ -1,0 +1,47 @@
+# Przypadki z własnym obszarem roboczym: atrybut extends interfejsu jako lista (02 §2.6),
+# flaga write przy rozpakowaniu listy (02 §2.6).
+suite: match
+workspace:
+  languages: {php: '8.2'}
+  files:
+    u.php: |
+      <?php
+      interface A extends B, C
+      {
+      }
+
+      function unpack_pair(): void
+      {
+          [$p, $q] = pair();
+          list($s, $t) = pair();
+          echo $p;
+      }
+cases:
+  - id: add-interface-extends-any-of-list
+    spec: '02 §2.6, §3.6'
+    selector: 'interface:extends(C)'
+    equivalent: ['interface[extends=C]', 'interface:extends(B)']
+    note: 'Atrybut extends interfejsu jest listą; test jest spełniony, gdy pasuje dowolny element.'
+    hits:
+      - {file: 'u.php', line: 2, kind: interface, name: 'A', head: 'interface A extends B, C'}
+
+  - id: add-interface-extends-no-match
+    spec: '02 §2.6, §3.6'
+    selector: 'interface:extends(D)'
+    hits: []
+
+  - id: add-write-flag-list-unpacking
+    spec: '02 §2.6; 03 §10.3'
+    selector: 'function#unpack_pair/$*.write:not(.read)'
+    note: 'Zmienne celu przypisania z rozpakowaniem ([…] = i list(…) =) mają flagę write.'
+    hits:
+      - {file: 'u.php', line: 8, kind: variable, name: 'p', text: '$p'}
+      - {file: 'u.php', line: 8, kind: variable, name: 'q', text: '$q'}
+      - {file: 'u.php', line: 9, kind: variable, name: 's', text: '$s'}
+      - {file: 'u.php', line: 9, kind: variable, name: 't', text: '$t'}
+
+  - id: add-read-flag-after-unpacking
+    spec: '02 §2.6'
+    selector: 'function#unpack_pair/$*.read:not(.write)'
+    hits:
+      - {file: 'u.php', line: 10, kind: variable, name: 'p', text: '$p'}

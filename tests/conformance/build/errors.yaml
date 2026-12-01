@@ -1,0 +1,268 @@
+suite: build
+# Błędy budowy fragmentu i wydruku (dokument 03, rozdział 13.4). Runner nie rozróżnia, czy błąd zgłasza
+# metoda fragmentu, czy render(): porównuje kod.
+cases:
+  # --- nazwy spoza słownika ----------------------------------------------------------------
+  - id: build-err-unknown-kind
+    spec: '03 §13.4'
+    build: [[clas, Money]]
+    expect: { error: { code: unknown-kind } }
+
+  - id: build-err-unknown-kind-via-kind
+    spec: '03 §13.4'
+    note: 'Rodzaj record nie należy do słownika wspólnego ani do schematu wtyczki PHP.'
+    build: [[kind, record, Money]]
+    expect: { error: { code: unknown-kind } }
+
+  - id: build-err-unknown-kind-child
+    spec: '03 §13.4'
+    build: [[class, Money], [metod, x]]
+    expect: { error: { code: unknown-kind } }
+
+  - id: build-err-unknown-kind-prefixed-plugin-kind
+    spec: '03 §13.4, 02 §2.5'
+    note: 'Rodzaj swoisty zapisuje się bez przedrostka języka.'
+    build: [[kind, php|declare, strict_types]]
+    expect: { error: { code: unknown-kind } }
+
+  - id: build-err-unknown-flag
+    spec: '03 §13.4'
+    build: [[class, Money], [addFlag, finall]]
+    expect: { error: { code: unknown-flag } }
+
+  - id: build-err-unknown-flag-second
+    spec: '03 §13.4'
+    build: [[method, x], [addFlag, public, statik]]
+    expect: { error: { code: unknown-flag } }
+
+  - id: build-err-unknown-attr
+    spec: '03 §13.4'
+    build: [[param, a], [attr, typ, int]]
+    expect: { error: { code: unknown-attr } }
+
+  - id: build-err-unknown-attr-named
+    spec: '03 §13.4'
+    note: 'Argument nazwany jest atrybutem; nazwa spoza słownika daje ten sam błąd co attr().'
+    build: [[param, a, { typ: int }]]
+    expect: { error: { code: unknown-attr } }
+
+  # --- rodzaj, flaga i atrybut nie do zastosowania -----------------------------------------
+  - id: build-err-kind-not-buildable-if
+    spec: '03 §13.4, §13.2'
+    note: 'Rodzaj ze słownika wspólnego spoza listy budowalnych (13.2): instrukcje podaje się tekstem.'
+    build: [[if]]
+    expect: { error: { code: not-applicable } }
+
+  - id: build-err-kind-not-buildable-call
+    spec: '03 §13.4, §13.2'
+    build: [[function, f], [call, g]]
+    expect: { error: { code: not-applicable } }
+
+  - id: build-err-kind-not-buildable-file
+    spec: '03 §13.4, §13.2'
+    note: 'Plik tworzy Workspace::create().'
+    build: [[file, a.php]]
+    expect: { error: { code: not-applicable } }
+
+  - id: build-err-kind-not-buildable-plugin-echo
+    spec: '03 §13.4, §13.2'
+    note: 'Rodzaj swoisty wtyczki PHP, którego wtyczka nie deklaruje jako budowalnego.'
+    build: [[kind, echo]]
+    expect: { error: { code: not-applicable } }
+
+  - id: build-err-kind-not-buildable-closure
+    spec: '03 §13.4, §13.2'
+    build: [[closure]]
+    expect: { error: { code: not-applicable } }
+
+  - id: build-err-flag-not-modifier-nullable
+    spec: '03 §13.4'
+    note: "Typ dopuszczający null zapisuje się w atrybucie type ('?int')."
+    build: [[param, a, { type: int }], [addFlag, nullable]]
+    expect: { error: { code: not-applicable } }
+
+  - id: build-err-flag-not-modifier-optional
+    spec: '03 §13.4'
+    build: [[param, a], [addFlag, optional]]
+    expect: { error: { code: not-applicable } }
+
+  - id: build-err-flag-not-modifier-generator
+    spec: '03 §13.4'
+    build: [[function, f], [addFlag, generator]]
+    expect: { error: { code: not-applicable } }
+
+  - id: build-err-flag-sealed-in-php
+    spec: '03 §13.4, 02 §2.6'
+    note: 'Flaga ze słownika wspólnego, której PHP nie ma: w selektorze nie dopasowuje niczego, w fragmencie jest błędem.'
+    build: [[class, Money], [addFlag, sealed]]
+    expect: { error: { code: not-applicable } }
+
+  - id: build-err-flag-partial-in-php
+    spec: '03 §13.4'
+    build: [[class, Money], [addFlag, partial]]
+    expect: { error: { code: not-applicable } }
+
+  - id: build-err-flag-async-in-php
+    spec: '03 §13.4'
+    build: [[function, f], [addFlag, async]]
+    expect: { error: { code: not-applicable } }
+
+  - id: build-err-flag-static-on-class
+    spec: '03 §13.4'
+    note: 'Modyfikator poprawny dla innego rodzaju: klasa PHP nie ma modyfikatora static.'
+    build: [[class, Money], [addFlag, static]]
+    expect: { error: { code: not-applicable } }
+
+  - id: build-err-flag-static-on-function
+    spec: '03 §13.4'
+    build: [[function, f], [addFlag, static]]
+    expect: { error: { code: not-applicable } }
+
+  - id: build-err-flag-abstract-on-interface
+    spec: '03 §13.4, 02 §2.6'
+    build: [[interface, A], [addFlag, abstract]]
+    expect: { error: { code: not-applicable } }
+
+  - id: build-err-flag-final-on-enum
+    spec: '03 §13.4, 02 §2.6'
+    build: [[enum, A], [addFlag, final]]
+    expect: { error: { code: not-applicable } }
+
+  - id: build-err-flag-readonly-on-method
+    spec: '03 §13.4'
+    build: [[method, x], [addFlag, readonly]]
+    expect: { error: { code: not-applicable } }
+
+  - id: build-err-flag-public-on-enum-case
+    spec: '03 §13.4'
+    build: [[enum, A], [enumCase, X], [addFlag, public]]
+    expect: { error: { code: not-applicable } }
+
+  - id: build-err-attr-returns-on-class
+    spec: '03 §13.4'
+    note: 'Atrybut ze słownika, którego rodzaj nie przyjmuje; tak samo jak dyrektywa attr() w rozdziale 4.1.'
+    build: [[class, Money], [attr, returns, int]]
+    expect: { error: { code: not-applicable } }
+
+  - id: build-err-attr-type-on-method
+    spec: '03 §13.4'
+    note: 'Typ zwracany metody to atrybut returns.'
+    build: [[method, x, { type: int }]]
+    expect: { error: { code: not-applicable } }
+
+  - id: build-err-attr-extends-on-enum
+    spec: '03 §13.4'
+    build: [[enum, A, { extends: B }]]
+    expect: { error: { code: not-applicable } }
+
+  - id: build-err-attr-implements-on-interface
+    spec: '03 §13.4'
+    note: 'Interfejs rozszerza inne interfejsy atrybutem extends.'
+    build: [[interface, A, { implements: B }]]
+    expect: { error: { code: not-applicable } }
+
+  - id: build-err-attr-readonly-computed-lines
+    spec: '03 §13.4'
+    note: 'Atrybut wyliczany z kodu (lines, line, text, fqn) nie jest ustawialny.'
+    build: [[class, A, { lines: '3' }]]
+    expect: { error: { code: not-applicable } }
+
+  - id: build-err-attr-fqn
+    spec: '03 §13.4'
+    build: [[class, A], [attr, fqn, App\A]]
+    expect: { error: { code: not-applicable } }
+
+  - id: build-err-class-two-base-classes
+    spec: '03 §13.4'
+    note: 'Klasa PHP ma jedną klasę bazową; lista w extends jest dozwolona dla interfejsu.'
+    build: [[class, A, { extends: [B, C] }]]
+    expect: { error: { code: not-applicable } }
+
+  - id: build-err-const-without-value
+    spec: '03 §13.4'
+    note: 'Stała PHP wymaga wartości.'
+    build: [[class, A], [const, X]]
+    expect: { error: { code: not-applicable } }
+
+  - id: build-err-const-flag-outside-class
+    spec: '03 §13.4'
+    note: 'Stała poza klasą nie ma modyfikatorów.'
+    build: [[namespace, App], [const, X, { value: '1' }], [addFlag, public]]
+    expect: { error: { code: not-applicable } }
+
+  - id: build-err-body-on-abstract-method
+    spec: '03 §13.4'
+    build: [[method, area], [addFlag, abstract], [append, 'return 1;']]
+    expect: { error: { code: not-applicable } }
+
+  - id: build-err-body-on-interface-method
+    spec: '03 §13.4'
+    build: [[interface, A], [method, x], [append, 'return 1;']]
+    expect: { error: { code: not-applicable } }
+
+  # --- wersja języka w render() ------------------------------------------------------------
+  - id: build-err-version-enum-80
+    spec: '03 §13.4, §6.3'
+    build: [[enum, Status]]
+    render: { lang: php, version: '8.0' }
+    expect: { error: { code: version } }
+
+  - id: build-version-enum-81
+    spec: '03 §13.4, §6.3'
+    build: [[enum, Status]]
+    render: { lang: php, version: '8.1' }
+    expect:
+      text: |-
+        enum Status
+        {
+        }
+
+  - id: build-err-version-readonly-property-80
+    spec: '03 §13.4, §6.3'
+    build: [[property, 'n', { type: int }], [addFlag, public, readonly]]
+    render: { lang: php, version: '8.0' }
+    expect: { error: { code: version } }
+
+  - id: build-err-version-union-type-74
+    spec: '03 §13.4, §6.3'
+    note: 'Typ unii istnieje od PHP 8.0.'
+    build: [[function, f], [param, a, { type: 'int|string' }]]
+    render: { lang: php, version: '7.4' }
+    expect: { error: { code: version } }
+
+  - id: build-err-version-mixed-returns-74
+    spec: '03 §13.4, §6.3'
+    note: 'Typ mixed istnieje od PHP 8.0.'
+    build: [[function, f, { returns: mixed }]]
+    render: { lang: php, version: '7.4' }
+    expect: { error: { code: version } }
+
+  - id: build-err-version-readonly-class-81
+    spec: '03 §13.4, §6.3'
+    build: [[class, P], [addFlag, readonly]]
+    render: { lang: php, version: '8.1' }
+    expect: { error: { code: version } }
+
+  - id: build-err-version-typed-const-82
+    spec: '03 §13.4, §6.3'
+    build: [[class, A], [const, 'N', { type: int, value: '1' }]]
+    render: { lang: php, version: '8.2' }
+    expect: { error: { code: version } }
+
+  - id: build-version-typed-const-83
+    spec: '03 §13.4, §6.3'
+    build: [[class, A], [const, 'N', { type: int, value: '1' }]]
+    render: { lang: php, version: '8.3' }
+    expect:
+      text: |-
+        class A
+        {
+            const int N = 1;
+        }
+
+  - id: build-err-version-nested-enum-in-namespace-80
+    spec: '03 §13.4, §6.3'
+    note: 'Wersję sprawdza się dla każdego fragmentu drzewa, nie tylko dla korzenia.'
+    build: [[namespace, App], [class, A], [root], [enum, E]]
+    render: { lang: php, version: '8.0' }
+    expect: { error: { code: version } }

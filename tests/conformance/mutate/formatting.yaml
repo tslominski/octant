@@ -1,0 +1,1059 @@
+suite: mutate
+# mutate(): wydruk zachowujący formatowanie (dokument 03, rozdziały 4.5 i 5.2, technika b).
+# Mutacje: fixtures/mutations.php. Zestaw dotyczy implementacji na nikic/php-parser 5.x.
+cases:
+  # --- modyfikatory, nazwy, typy ---------------------------------------------------
+  - id: mut-remove-static-keeps-formatting
+    spec: '03 §4.5, §5.2'
+    note: 'Poza usuniętym modyfikatorem plik jest identyczny bajt w bajt: komentarze, podwójne spacje, wcięcia tablicy i puste linie zostają.'
+    workspace:
+      files:
+        a.php: |
+          <?php
+
+          namespace App;
+
+          /**
+           * Fabryka.
+           */
+          class Factory
+          {
+              // tworzy obiekt
+              public static function create(int $a,  int $b): self   // uwaga
+              {
+                  $x = [1,2,
+                        3];   /* dziwne wcięcie */
+
+                  return new self();
+              }
+
+              private static $cache = [];
+          }
+    selector: 'method#create'
+    mutate: remove-static
+    expect:
+      files:
+        a.php: |
+          <?php
+
+          namespace App;
+
+          /**
+           * Fabryka.
+           */
+          class Factory
+          {
+              // tworzy obiekt
+              public function create(int $a,  int $b): self   // uwaga
+              {
+                  $x = [1,2,
+                        3];   /* dziwne wcięcie */
+
+                  return new self();
+              }
+
+              private static $cache = [];
+          }
+
+  - id: mut-remove-static-property
+    spec: '03 §4.5, §5.2'
+    note: 'Modyfikatory właściwości należą do węzła property-group (Stmt\Property); węzeł property to PropertyItem.'
+    workspace:
+      files:
+        a.php: |
+          <?php
+
+          namespace App;
+
+          /**
+           * Fabryka.
+           */
+          class Factory
+          {
+              // tworzy obiekt
+              public static function create(int $a,  int $b): self   // uwaga
+              {
+                  $x = [1,2,
+                        3];   /* dziwne wcięcie */
+
+                  return new self();
+              }
+
+              private static $cache = [];
+          }
+    selector: 'property-group'
+    mutate: remove-static
+    expect:
+      files:
+        a.php: |
+          <?php
+
+          namespace App;
+
+          /**
+           * Fabryka.
+           */
+          class Factory
+          {
+              // tworzy obiekt
+              public static function create(int $a,  int $b): self   // uwaga
+              {
+                  $x = [1,2,
+                        3];   /* dziwne wcięcie */
+
+                  return new self();
+              }
+
+              private $cache = [];
+          }
+
+  - id: mut-add-final-class
+    spec: '03 §4.5, §5.2'
+    workspace:
+      files:
+        a.php: |
+          <?php
+
+          namespace App;
+
+          /**
+           * Fabryka.
+           */
+          class Factory
+          {
+              // tworzy obiekt
+              public static function create(int $a,  int $b): self   // uwaga
+              {
+                  $x = [1,2,
+                        3];   /* dziwne wcięcie */
+
+                  return new self();
+              }
+
+              private static $cache = [];
+          }
+    selector: 'class#Factory'
+    mutate: add-final
+    expect:
+      files:
+        a.php: |
+          <?php
+
+          namespace App;
+
+          /**
+           * Fabryka.
+           */
+          final class Factory
+          {
+              // tworzy obiekt
+              public static function create(int $a,  int $b): self   // uwaga
+              {
+                  $x = [1,2,
+                        3];   /* dziwne wcięcie */
+
+                  return new self();
+              }
+
+              private static $cache = [];
+          }
+
+  - id: mut-make-private-method
+    spec: '03 §4.5, §5.2'
+    workspace:
+      files:
+        a.php: |
+          <?php
+
+          namespace App;
+
+          /**
+           * Fabryka.
+           */
+          class Factory
+          {
+              // tworzy obiekt
+              public static function create(int $a,  int $b): self   // uwaga
+              {
+                  $x = [1,2,
+                        3];   /* dziwne wcięcie */
+
+                  return new self();
+              }
+
+              private static $cache = [];
+          }
+    selector: 'method#create'
+    mutate: make-private
+    expect:
+      files:
+        a.php: |
+          <?php
+
+          namespace App;
+
+          /**
+           * Fabryka.
+           */
+          class Factory
+          {
+              // tworzy obiekt
+              private static function create(int $a,  int $b): self   // uwaga
+              {
+                  $x = [1,2,
+                        3];   /* dziwne wcięcie */
+
+                  return new self();
+              }
+
+              private static $cache = [];
+          }
+
+  - id: mut-rename-method
+    spec: '03 §4.5, §5.2'
+    workspace:
+      files:
+        a.php: |
+          <?php
+
+          namespace App;
+
+          /**
+           * Fabryka.
+           */
+          class Factory
+          {
+              // tworzy obiekt
+              public static function create(int $a,  int $b): self   // uwaga
+              {
+                  $x = [1,2,
+                        3];   /* dziwne wcięcie */
+
+                  return new self();
+              }
+
+              private static $cache = [];
+          }
+    selector: 'method#create'
+    mutate: rename-make
+    expect:
+      files:
+        a.php: |
+          <?php
+
+          namespace App;
+
+          /**
+           * Fabryka.
+           */
+          class Factory
+          {
+              // tworzy obiekt
+              public static function make(int $a,  int $b): self   // uwaga
+              {
+                  $x = [1,2,
+                        3];   /* dziwne wcięcie */
+
+                  return new self();
+              }
+
+              private static $cache = [];
+          }
+
+  - id: mut-param-type-change
+    spec: '03 §4.5, §5.2'
+    workspace:
+      files:
+        a.php: |
+          <?php
+
+          namespace App;
+
+          /**
+           * Fabryka.
+           */
+          class Factory
+          {
+              // tworzy obiekt
+              public static function create(int $a,  int $b): self   // uwaga
+              {
+                  $x = [1,2,
+                        3];   /* dziwne wcięcie */
+
+                  return new self();
+              }
+
+              private static $cache = [];
+          }
+    selector: 'method#create/param#a'
+    mutate: param-type-float
+    expect:
+      files:
+        a.php: |
+          <?php
+
+          namespace App;
+
+          /**
+           * Fabryka.
+           */
+          class Factory
+          {
+              // tworzy obiekt
+              public static function create(float $a,  int $b): self   // uwaga
+              {
+                  $x = [1,2,
+                        3];   /* dziwne wcięcie */
+
+                  return new self();
+              }
+
+              private static $cache = [];
+          }
+
+  - id: mut-param-type-add
+    spec: '03 §4.5, §5.2'
+    workspace:
+      files:
+        a.php: |
+          <?php
+          function load($id)
+          {
+              $row = fetch($id);   // odczyt
+
+              return $row;
+          }
+    selector: 'function#load/param#id'
+    mutate: param-type-float
+    expect:
+      files:
+        a.php: |
+          <?php
+          function load(float $id)
+          {
+              $row = fetch($id);   // odczyt
+
+              return $row;
+          }
+
+  - id: mut-param-type-remove
+    spec: '03 §4.5, §5.2'
+    workspace:
+      files:
+        a.php: |
+          <?php
+
+          namespace App;
+
+          /**
+           * Fabryka.
+           */
+          class Factory
+          {
+              // tworzy obiekt
+              public static function create(int $a,  int $b): self   // uwaga
+              {
+                  $x = [1,2,
+                        3];   /* dziwne wcięcie */
+
+                  return new self();
+              }
+
+              private static $cache = [];
+          }
+    selector: 'method#create/param#b'
+    mutate: param-type-none
+    expect:
+      files:
+        a.php: |
+          <?php
+
+          namespace App;
+
+          /**
+           * Fabryka.
+           */
+          class Factory
+          {
+              // tworzy obiekt
+              public static function create(int $a,  $b): self   // uwaga
+              {
+                  $x = [1,2,
+                        3];   /* dziwne wcięcie */
+
+                  return new self();
+              }
+
+              private static $cache = [];
+          }
+
+  - id: mut-return-type-add
+    spec: '03 §4.5, §5.2'
+    note: 'Wynik się parsuje, choć kompilator PHP odrzuca void z return z wartością; zatwierdzenie sprawdza składnię i wersję, nie semantykę (dokument 03, rozdział 5.3, krok 5).'
+    workspace:
+      files:
+        a.php: |
+          <?php
+          function load($id)
+          {
+              $row = fetch($id);   // odczyt
+
+              return $row;
+          }
+    selector: 'function#load'
+    mutate: return-void
+    expect:
+      files:
+        a.php: |
+          <?php
+          function load($id): void
+          {
+              $row = fetch($id);   // odczyt
+
+              return $row;
+          }
+
+  - id: mut-return-type-change
+    spec: '03 §4.5, §5.2'
+    note: 'Wynik się parsuje, choć kompilator PHP odrzuca void z return z wartością; zatwierdzenie sprawdza składnię i wersję, nie semantykę (dokument 03, rozdział 5.3, krok 5).'
+    workspace:
+      files:
+        a.php: |
+          <?php
+
+          namespace App;
+
+          /**
+           * Fabryka.
+           */
+          class Factory
+          {
+              // tworzy obiekt
+              public static function create(int $a,  int $b): self   // uwaga
+              {
+                  $x = [1,2,
+                        3];   /* dziwne wcięcie */
+
+                  return new self();
+              }
+
+              private static $cache = [];
+          }
+    selector: 'method#create'
+    mutate: return-void
+    expect:
+      files:
+        a.php: |
+          <?php
+
+          namespace App;
+
+          /**
+           * Fabryka.
+           */
+          class Factory
+          {
+              // tworzy obiekt
+              public static function create(int $a,  int $b): void   // uwaga
+              {
+                  $x = [1,2,
+                        3];   /* dziwne wcięcie */
+
+                  return new self();
+              }
+
+              private static $cache = [];
+          }
+
+  # --- instrukcje i wyrażenia ------------------------------------------------------
+  - id: mut-prepend-statement
+    spec: '03 §4.5, §5.2'
+    note: 'Wstawiona instrukcja dostaje wcięcie listy instrukcji; pozostałe linie zostają bez zmian. Jednostkę wcięcia drukarka dostaje z pliku (dokument 03, rozdział 4.5, reguła 6).'
+    workspace:
+      files:
+        a.php: |
+          <?php
+          function load($id)
+          {
+              $row = fetch($id);   // odczyt
+
+              return $row;
+          }
+    selector: 'function#load'
+    mutate: prepend-log
+    expect:
+      files:
+        a.php: |
+          <?php
+          function load($id)
+          {
+              log_call('load');
+              $row = fetch($id);   // odczyt
+
+              return $row;
+          }
+
+  - id: mut-append-statement
+    spec: '03 §4.5, §5.2'
+    workspace:
+      files:
+        a.php: |
+          <?php
+          function touch_it($id)
+          {
+              fetch($id);   // odczyt
+          }
+    selector: 'function#touch_it'
+    mutate: append-return-null
+    expect:
+      files:
+        a.php: |
+          <?php
+          function touch_it($id)
+          {
+              fetch($id);   // odczyt
+              return null;
+          }
+
+  - id: mut-drop-first-statement
+    spec: '03 §4.5, §5.2'
+    workspace:
+      files:
+        a.php: |
+          <?php
+          function load($id)
+          {
+              // odczyt
+              $row = fetch($id);
+
+              audit($row);
+
+              return $row;
+          }
+    selector: 'function#load'
+    mutate: drop-first-statement
+    expect:
+      files:
+        a.php: |
+          <?php
+          function load($id)
+          {
+              audit($row);
+
+              return $row;
+          }
+
+  - id: mut-drop-last-statement
+    spec: '03 §4.5, §5.2'
+    workspace:
+      files:
+        a.php: |
+          <?php
+          function load($id)
+          {
+              // odczyt
+              $row = fetch($id);
+
+              audit($row);
+
+              return $row;
+          }
+    selector: 'function#load'
+    mutate: drop-last-statement
+    expect:
+      files:
+        a.php: |
+          <?php
+          function load($id)
+          {
+              // odczyt
+              $row = fetch($id);
+
+              audit($row);
+          }
+
+  - id: mut-reverse-args
+    spec: '03 §4.5, §5.2'
+    workspace:
+      files:
+        a.php: |
+          <?php
+          $s = iconv('UTF-8', 'ASCII', $raw);   // konwersja
+    selector: 'iconv()'
+    mutate: reverse-args
+    expect:
+      files:
+        a.php: |
+          <?php
+          $s = iconv($raw, 'ASCII', 'UTF-8');   // konwersja
+
+  - id: mut-wrap-condition
+    spec: '03 §4.5, §5.2'
+    note: Węzeł przeniesiony w inne miejsce drzewa zachowuje swój tekst źródłowy.
+    workspace:
+      files:
+        a.php: |
+          <?php
+          if ($a  &&  $b) {   // warunek
+              run();
+          }
+    selector: 'if'
+    mutate: wrap-condition
+    expect:
+      files:
+        a.php: |
+          <?php
+          if (is_ready($a  &&  $b)) {   // warunek
+              run();
+          }
+
+  - id: mut-string-value
+    spec: '03 §4.5, §5.2'
+    note: Mutacja wykonuje się raz dla każdego węzła selekcji.
+    workspace:
+      files:
+        a.php: |
+          <?php
+          $a = 'abc';
+          $b = "def";
+          $c = 'x' . 'y';
+    selector: 'string'
+    mutate: string-upper
+    expect:
+      files:
+        a.php: |
+          <?php
+          $a = 'ABC';
+          $b = "DEF";
+          $c = 'X' . 'Y';
+
+  - id: mut-call-name
+    spec: '03 §4.5, §5.2'
+    workspace:
+      files:
+        a.php: |
+          <?php
+          $n = strlen( $s );
+    selector: 'strlen()'
+    mutate: call-to-mb
+    expect:
+      files:
+        a.php: |
+          <?php
+          $n = mb_strlen( $s );
+
+  # --- kilka węzłów i kilka plików -------------------------------------------------
+  - id: mut-several-nodes-one-file
+    spec: '03 §4.5, §5.2'
+    workspace:
+      files:
+        a.php: |
+          <?php
+          class A
+          {
+              public static function one() {}
+
+              public function two() {}
+
+              protected static function three() {}   // trzecia
+          }
+    selector: 'method.static'
+    mutate: remove-static
+    expect:
+      files:
+        a.php: |
+          <?php
+          class A
+          {
+              public function one() {}
+
+              public function two() {}
+
+              protected function three() {}   // trzecia
+          }
+
+  - id: mut-several-files
+    spec: '03 §4.5, §5.2'
+    workspace:
+      files:
+        src/a.php: |
+          <?php
+          class A { public static function make() {} }
+        src/b.php: |
+          <?php
+          class B { public static function make() {} }
+        c.php: |
+          <?php
+          class C { public function make() {} }
+    selector: 'method.static'
+    mutate: remove-static
+    expect:
+      files:
+        src/a.php: |
+          <?php
+          class A { public function make() {} }
+        src/b.php: |
+          <?php
+          class B { public function make() {} }
+      unchanged:
+        - c.php
+
+  - id: mut-nested-nodes
+    spec: '03 §4.5, §5.2'
+    note: 'Selekcja z węzłem i jego potomkiem: obie mutacje trafiają do jednego wydruku pliku.'
+    workspace:
+      files:
+        a.php: |
+          <?php
+          class A
+          {
+              public static function outer()
+              {
+                  return static function () {};
+              }
+          }
+    selector: 'class#A, method#outer'
+    mutate: add-final
+    expect:
+      files:
+        a.php: |
+          <?php
+          final class A
+          {
+              final public static function outer()
+              {
+                  return static function () {};
+              }
+          }
+
+  # --- znaki końca linii, BOM, treść poza PHP --------------------------------------
+  - id: mut-crlf-modifier
+    spec: '03 §4.4, §4.5'
+    workspace:
+      eol: crlf
+      files:
+        a.php: |
+          <?php
+
+          namespace App;
+
+          /**
+           * Fabryka.
+           */
+          class Factory
+          {
+              // tworzy obiekt
+              public static function create(int $a,  int $b): self   // uwaga
+              {
+                  $x = [1,2,
+                        3];   /* dziwne wcięcie */
+
+                  return new self();
+              }
+
+              private static $cache = [];
+          }
+    selector: 'method#create'
+    mutate: remove-static
+    expect:
+      files:
+        a.php: |
+          <?php
+
+          namespace App;
+
+          /**
+           * Fabryka.
+           */
+          class Factory
+          {
+              // tworzy obiekt
+              public function create(int $a,  int $b): self   // uwaga
+              {
+                  $x = [1,2,
+                        3];   /* dziwne wcięcie */
+
+                  return new self();
+              }
+
+              private static $cache = [];
+          }
+
+  - id: mut-bom-modifier
+    spec: '03 §4.4, §4.5'
+    note: 'Plik z BOM nie może mieć deklaracji namespace: PHP wymaga, żeby była pierwszą instrukcją.'
+    workspace:
+      bom: true
+      files:
+        a.php: |
+          <?php
+
+          /** Fabryka. */
+          class Factory
+          {
+              // tworzy obiekt
+              public static function create(int $a,  int $b): self   // uwaga
+              {
+                  return new self();
+              }
+          }
+    selector: 'method#create'
+    mutate: remove-static
+    expect:
+      files:
+        a.php: |
+          <?php
+
+          /** Fabryka. */
+          class Factory
+          {
+              // tworzy obiekt
+              public function create(int $a,  int $b): self   // uwaga
+              {
+                  return new self();
+              }
+          }
+
+  - id: mut-crlf-bom-rename
+    spec: '03 §4.4, §4.5'
+    workspace:
+      eol: crlf
+      bom: true
+      files:
+        a.php: |
+          <?php
+
+          /** Fabryka. */
+          class Factory
+          {
+              // tworzy obiekt
+              public static function create(int $a,  int $b): self   // uwaga
+              {
+                  return new self();
+              }
+          }
+    selector: 'method#create'
+    mutate: rename-make
+    expect:
+      files:
+        a.php: |
+          <?php
+
+          /** Fabryka. */
+          class Factory
+          {
+              // tworzy obiekt
+              public static function make(int $a,  int $b): self   // uwaga
+              {
+                  return new self();
+              }
+          }
+
+  - id: mut-crlf-inserted-statement
+    spec: '03 §4.4, §4.5, §5.1'
+    note: 'Drukarka dostaje opcję newline równą znakowi końca linii pliku (dokument 03, rozdział 4.5, reguła 6), więc wstawiona linia kończy się CRLF.'
+    workspace:
+      eol: crlf
+      files:
+        a.php: |
+          <?php
+          function load($id)
+          {
+              $row = fetch($id);   // odczyt
+
+              return $row;
+          }
+    selector: 'function#load'
+    mutate: prepend-log
+    expect:
+      files:
+        a.php: |
+          <?php
+          function load($id)
+          {
+              log_call('load');
+              $row = fetch($id);   // odczyt
+
+              return $row;
+          }
+
+  - id: mut-tabs-indentation
+    spec: '03 §4.5, §5.2'
+    workspace:
+      files:
+        a.php: "<?php\nclass A\n{\n\tpublic static function make()\n\t{\n\t\treturn 1;\n\t}\n}\n"
+    selector: 'method#make'
+    mutate: remove-static
+    expect:
+      files:
+        a.php: "<?php\nclass A\n{\n\tpublic function make()\n\t{\n\t\treturn 1;\n\t}\n}\n"
+
+  - id: mut-tabs-inserted-statement
+    spec: '03 §4.5'
+    note: 'Drukarka dostaje opcję indent równą wcięciu wykrytemu w pliku (dokument 03, rozdział 4.5, reguła 6): wstawiona linia i linie nietknięte mają tabulatory.'
+    workspace:
+      files:
+        a.php: "<?php\nfunction load($id)\n{\n\t$row = fetch($id);\n\n\treturn $row;\n}\n"
+    selector: 'function#load'
+    mutate: prepend-log
+    expect:
+      files:
+        a.php: "<?php\nfunction load($id)\n{\n\tlog_call('load');\n\t$row = fetch($id);\n\n\treturn $row;\n}\n"
+
+  - id: mut-inline-html-kept
+    spec: '03 §4.5, §5.2'
+    workspace:
+      files:
+        a.php: |
+          <h1>Tytuł</h1>
+          <?php
+          function load($id) { return $id; }
+          ?>
+          <p>stopka</p>
+    selector: 'function#load'
+    mutate: rename-make
+    expect:
+      files:
+        a.php: |
+          <h1>Tytuł</h1>
+          <?php
+          function make($id) { return $id; }
+          ?>
+          <p>stopka</p>
+
+  - id: mut-heredoc-kept
+    spec: '03 §4.5, §5.2'
+    workspace:
+      files:
+        a.php: |
+          <?php
+          function load($id)
+          {
+              $sql = <<<SQL
+                  SELECT *
+                    FROM t
+              SQL;
+              return $sql;
+          }
+    selector: 'function#load'
+    mutate: rename-make
+    expect:
+      files:
+        a.php: |
+          <?php
+          function make($id)
+          {
+              $sql = <<<SQL
+                  SELECT *
+                    FROM t
+              SQL;
+              return $sql;
+          }
+
+  - id: mut-no-trailing-newline
+    spec: '03 §4.5, §5.2'
+    workspace:
+      files:
+        a.php: "<?php\nfunction load($id) { return $id; }"
+    selector: 'function#load'
+    mutate: rename-make
+    expect:
+      files:
+        a.php: "<?php\nfunction make($id) { return $id; }"
+
+  # --- mutacja bez zmiany ----------------------------------------------------------
+  - id: mut-noop-file-identical
+    spec: '03 §4.5, §5.2'
+    note: 'Mutacja, która nie zmienia drzewa, nie daje edycji: plik zostaje identyczny bajt w bajt.'
+    workspace:
+      files:
+        a.php: |
+          <?php
+
+          namespace App;
+
+          /**
+           * Fabryka.
+           */
+          class Factory
+          {
+              // tworzy obiekt
+              public static function create(int $a,  int $b): self   // uwaga
+              {
+                  $x = [1,2,
+                        3];   /* dziwne wcięcie */
+
+                  return new self();
+              }
+
+              private static $cache = [];
+          }
+    selector: 'method#create'
+    mutate: noop
+    expect:
+      unchanged:
+        - a.php
+
+  - id: mut-same-value-file-identical
+    spec: '03 §4.5, §5.2'
+    note: Podmiana węzła na równy nie zmienia treści pliku.
+    workspace:
+      files:
+        a.php: |
+          <?php
+
+          namespace App;
+
+          /**
+           * Fabryka.
+           */
+          class Factory
+          {
+              // tworzy obiekt
+              public static function create(int $a,  int $b): self   // uwaga
+              {
+                  $x = [1,2,
+                        3];   /* dziwne wcięcie */
+
+                  return new self();
+              }
+
+              private static $cache = [];
+          }
+    selector: 'method#create'
+    mutate: same-name
+    expect:
+      unchanged:
+        - a.php
+
+  - id: mut-no-hits
+    spec: '03 §4.5, §5.2'
+    note: mutate() na pustej selekcji nie robi nic.
+    workspace:
+      files:
+        a.php: |
+          <?php
+
+          namespace App;
+
+          /**
+           * Fabryka.
+           */
+          class Factory
+          {
+              // tworzy obiekt
+              public static function create(int $a,  int $b): self   // uwaga
+              {
+                  $x = [1,2,
+                        3];   /* dziwne wcięcie */
+
+                  return new self();
+              }
+
+              private static $cache = [];
+          }
+    selector: 'method#missing'
+    mutate: remove-static
+    expect:
+      unchanged:
+        - a.php

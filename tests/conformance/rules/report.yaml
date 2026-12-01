@@ -1,0 +1,490 @@
+suite: rules
+# Plik reguł: reguły raportujące (message, severity) — dokument 03, rozdział 4.2.
+cases:
+  # --- przykład ze specyfikacji ----------------------------------------------------
+  - id: rules-report-static-iconv
+    spec: 03 §4.2
+    workspace:
+      files:
+        src/Encoder.php: |
+          <?php
+          class Encoder {
+              public static function ascii($s) {
+                  return iconv('UTF-8', 'ASCII', $s);
+              }
+              public function plain($s) {
+                  return iconv('UTF-8', 'UTF-8', $s);
+              }
+          }
+    file:
+      rules:
+        - id: no-iconv-in-static
+          select: method.static//iconv()
+          message: 'iconv() w metodzie statycznej: {{self}}'
+          severity: warning
+    expect:
+      reports:
+        - rule: no-iconv-in-static
+          severity: warning
+          file: src/Encoder.php
+          line: 4
+          message: 'iconv() w metodzie statycznej: iconv(''UTF-8'', ''ASCII'', $s)'
+      unchanged:
+        - src/Encoder.php
+
+  # --- severity --------------------------------------------------------------------
+  - id: rules-report-severity-default
+    spec: 03 §4.2
+    note: Brak severity oznacza warning.
+    workspace:
+      files:
+        a.php: |
+          <?php
+          function sum(int $a, int $b) {
+              return $a + $b;
+          }
+    file:
+      rules:
+        - id: r
+          select: 'function#sum'
+          message: funkcja sum
+    expect:
+      reports:
+        - rule: r
+          severity: warning
+          file: a.php
+          line: 2
+          message: funkcja sum
+      unchanged:
+        - a.php
+
+  - id: rules-report-severity-error
+    spec: 03 §4.2
+    workspace:
+      files:
+        a.php: |
+          <?php
+          function sum(int $a, int $b) {
+              return $a + $b;
+          }
+    file:
+      rules:
+        - id: r
+          select: 'function#sum'
+          message: funkcja sum
+          severity: error
+    expect:
+      reports:
+        - rule: r
+          severity: error
+          file: a.php
+          line: 2
+          message: funkcja sum
+      unchanged:
+        - a.php
+
+  - id: rules-report-severity-info
+    spec: 03 §4.2
+    workspace:
+      files:
+        a.php: |
+          <?php
+          function sum(int $a, int $b) {
+              return $a + $b;
+          }
+    file:
+      rules:
+        - id: r
+          select: 'function#sum'
+          message: funkcja sum
+          severity: info
+    expect:
+      reports:
+        - rule: r
+          severity: info
+          file: a.php
+          line: 2
+          message: funkcja sum
+      unchanged:
+        - a.php
+
+  # --- komunikat -------------------------------------------------------------------
+  - id: rules-report-message-plain
+    spec: 03 §4.2
+    note: 'Jeden wpis raportu na każde dopasowanie, w kolejności dokumentu.'
+    workspace:
+      files:
+        a.php: |
+          <?php
+          function sum(int $a, int $b) {
+              return $a + $b;
+          }
+    file:
+      rules:
+        - id: r
+          select: param
+          message: parametr
+    expect:
+      reports:
+        - rule: r
+          severity: warning
+          file: a.php
+          line: 2
+          message: parametr
+        - rule: r
+          severity: warning
+          file: a.php
+          line: 2
+          message: parametr
+      unchanged:
+        - a.php
+
+  - id: rules-report-message-name
+    spec: '03 §4.1, §4.2'
+    workspace:
+      files:
+        a.php: |
+          <?php
+          function sum(int $a, int $b) {
+              return $a + $b;
+          }
+    file:
+      rules:
+        - id: r
+          select: 'param[type=int]'
+          message: 'parametr {{name}} ma typ int'
+    expect:
+      reports:
+        - rule: r
+          severity: warning
+          file: a.php
+          line: 2
+          message: parametr a ma typ int
+        - rule: r
+          severity: warning
+          file: a.php
+          line: 2
+          message: parametr b ma typ int
+      unchanged:
+        - a.php
+
+  - id: rules-report-message-role
+    spec: '03 §4.1, §4.2'
+    workspace:
+      files:
+        a.php: |
+          <?php
+          function f(): int { return 1; }
+          function g(): string { return ''; }
+    file:
+      rules:
+        - id: r
+          select: 'function[returns]'
+          message: '{{name}} zwraca {{@returns}}'
+    expect:
+      reports:
+        - rule: r
+          severity: warning
+          file: a.php
+          line: 2
+          message: f zwraca int
+        - rule: r
+          severity: warning
+          file: a.php
+          line: 3
+          message: g zwraca string
+      unchanged:
+        - a.php
+
+  - id: rules-report-message-role-index
+    spec: '03 §4.1, §4.2'
+    workspace:
+      files:
+        a.php: |
+          <?php
+          $s = iconv('UTF-8', 'ASCII', $raw);
+    file:
+      rules:
+        - id: r
+          select: iconv()
+          message: 'konwersja z {{@args[1]}} na {{@args[2]}}'
+    expect:
+      reports:
+        - rule: r
+          severity: warning
+          file: a.php
+          line: 2
+          message: 'konwersja z ''UTF-8'' na ''ASCII'''
+      unchanged:
+        - a.php
+
+  - id: rules-report-message-capture
+    spec: '03 §4.1, §4.2'
+    workspace:
+      files:
+        a.php: |
+          <?php
+          function f($raw) {
+              return iconv('A', 'B', $raw);
+          }
+    file:
+      rules:
+        - id: r
+          select: 'return:as(r)//iconv()'
+          message: 'iconv() w instrukcji: {{r}}'
+    expect:
+      reports:
+        - rule: r
+          severity: warning
+          file: a.php
+          line: 3
+          message: 'iconv() w instrukcji: return iconv(''A'', ''B'', $raw);'
+      unchanged:
+        - a.php
+
+  - id: rules-report-message-escaped-braces
+    spec: '03 §4.1, §4.2'
+    workspace:
+      files:
+        a.php: |
+          <?php
+          function sum(int $a, int $b) {
+              return $a + $b;
+          }
+    file:
+      rules:
+        - id: r
+          select: 'function#sum'
+          message: 'szablon \{{self}} dla {{name}}'
+    expect:
+      reports:
+        - rule: r
+          severity: warning
+          file: a.php
+          line: 2
+          message: 'szablon {{self}} dla sum'
+      unchanged:
+        - a.php
+
+  - id: rules-report-message-unicode
+    spec: 03 §4.2
+    workspace:
+      files:
+        a.php: |
+          <?php
+          function żółw() {}
+    file:
+      rules:
+        - id: zażółć
+          select: function
+          message: 'funkcja „{{name}}”'
+    expect:
+      reports:
+        - rule: zażółć
+          severity: warning
+          file: a.php
+          line: 2
+          message: funkcja „żółw”
+      unchanged:
+        - a.php
+
+  # --- pozycja wpisu raportu -------------------------------------------------------
+  - id: rules-report-order-files-and-lines
+    spec: '03 §4.2, 02 §3.8'
+    note: 'Wpisy jednej reguły mają kolejność dokumentu (dokument 02, rozdział 3.8).'
+    workspace:
+      files:
+        b.php: |
+          <?php
+
+          function b1() {}
+          function b2() {}
+        a/z.php: |
+          <?php
+          function z() {}
+        a.php: |
+          <?php
+          function a() {}
+    file:
+      rules:
+        - id: r
+          select: function
+          message: '{{name}}'
+    expect:
+      reports:
+        - rule: r
+          severity: warning
+          file: a/z.php
+          line: 2
+          message: z
+        - rule: r
+          severity: warning
+          file: a.php
+          line: 2
+          message: a
+        - rule: r
+          severity: warning
+          file: b.php
+          line: 3
+          message: b1
+        - rule: r
+          severity: warning
+          file: b.php
+          line: 4
+          message: b2
+      unchanged:
+        - b.php
+        - a/z.php
+        - a.php
+
+  - id: rules-report-line-is-node-start
+    spec: 03 §4.2
+    note: line to linia początku węzła; komentarz doc przed funkcją nie należy do jej zakresu.
+    workspace:
+      files:
+        a.php: |
+          <?php
+
+          /** Opis. */
+          function f(
+              int $a
+          ) {
+          }
+    file:
+      rules:
+        - id: r
+          select: 'function#f'
+          message: f
+        - id: p
+          select: 'param#a'
+          message: a
+    expect:
+      reports:
+        - rule: r
+          severity: warning
+          file: a.php
+          line: 4
+          message: f
+        - rule: p
+          severity: warning
+          file: a.php
+          line: 5
+          message: a
+      unchanged:
+        - a.php
+
+  - id: rules-report-file-node-has-no-line
+    spec: 03 §4.2
+    note: Wpis dla węzła file albo dir nie ma pola line.
+    workspace:
+      files:
+        a.php: |
+          <?php
+          function sum(int $a, int $b) {
+              return $a + $b;
+          }
+        b.php: |
+          <?php
+    file:
+      rules:
+        - id: long
+          select: 'file[lines>2]'
+          message: 'plik {{name}} jest długi'
+    expect:
+      reports:
+        - rule: long
+          severity: warning
+          file: a.php
+          message: plik a.php jest długi
+      unchanged:
+        - a.php
+        - b.php
+
+  - id: rules-report-dir-node
+    spec: 03 §4.2
+    workspace:
+      files:
+        src/a.php: |
+          <?php
+        lib/b.php: |
+          <?php
+    file:
+      rules:
+        - id: d
+          select: 'dir#src'
+          message: 'katalog {{name}}'
+    expect:
+      reports:
+        - rule: d
+          severity: warning
+          file: src
+          message: katalog src
+      unchanged:
+        - src/a.php
+        - lib/b.php
+
+  - id: rules-report-no-hits
+    spec: 03 §4.2
+    note: Reguła bez dopasowań nie daje wpisów.
+    workspace:
+      files:
+        a.php: |
+          <?php
+          function sum(int $a, int $b) {
+              return $a + $b;
+          }
+    file:
+      rules:
+        - id: r
+          select: class
+          message: klasa
+    expect:
+      reports: []
+      unchanged:
+        - a.php
+
+  - id: rules-report-does-not-change-files
+    spec: 03 §4.2
+    note: Reguła bez do tylko raportuje.
+    workspace:
+      files:
+        a.php: |
+          <?php
+          function sum(int $a, int $b) {
+              return $a + $b;
+          }
+    file:
+      rules:
+        - id: r
+          select: 'function#sum'
+          message: x
+          severity: error
+    expect:
+      reports:
+        - rule: r
+          severity: error
+          file: a.php
+          line: 2
+          message: x
+      unchanged:
+        - a.php
+
+  - id: rules-report-message-unknown-placeholder-no-hits
+    spec: '03 §4.1, §4.2'
+    note: Szablon message jest rozwijany dla każdego dopasowania; bez dopasowań błąd wstawki się nie ujawnia.
+    workspace:
+      files:
+        a.php: |
+          <?php
+          function sum(int $a, int $b) {
+              return $a + $b;
+          }
+    file:
+      rules:
+        - id: r
+          select: class
+          message: '{{nope}}'
+    expect:
+      reports: []
+      unchanged:
+        - a.php

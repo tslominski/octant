@@ -1,0 +1,836 @@
+# Deklaracje: przestrzenie nazw, importy, klasy, interfejsy, traity, enumy, właściwości, stałe,
+# atrybuty języka, komentarze dokumentujące. Obszar roboczy bez composer.json: wersja PHP = najnowsza
+# obsługiwana przez wtyczkę (03 §6.3, punkt 5).
+suite: match
+workspace:
+  root: shop
+cases:
+  - id: decl-namespace-all
+    spec: '02 §2.4; 03 §10.3'
+    selector: 'namespace'
+    note: 'Przestrzeń nazw bez bloku obejmuje resztę pliku.'
+    hits:
+      - {file: 'src/Contracts/HasName.php', line: 3, kind: namespace, name: 'App\Contracts', head: 'namespace App\Contracts;'}
+      - {file: 'src/Enums/Status.php', line: 3, kind: namespace, name: 'App\Enums', head: 'namespace App\Enums;'}
+      - {file: 'src/Models/Model.php', line: 3, kind: namespace, name: 'App\Models', head: 'namespace App\Models;'}
+      - {file: 'src/Models/Timestamps.php', line: 3, kind: namespace, name: 'App\Models', head: 'namespace App\Models;'}
+      - {file: 'src/Models/User.php', line: 3, kind: namespace, name: 'App\Models', head: 'namespace App\Models;'}
+      - {file: 'src/Support/helpers.php', line: 3, kind: namespace, name: 'App\Support', endLine: 14, head: 'namespace App\Support {'}
+      - {file: 'src/Support/helpers.php', line: 16, kind: namespace, endLine: 26, head: 'namespace {'}
+
+  - id: decl-namespace-fqn-pattern
+    spec: '02 §3.3'
+    selector: 'namespace#App\Models'
+    equivalent: ['namespace[fqn="App\Models"]', 'namespace[fqn=App\Models]']
+    hits:
+      - {file: 'src/Models/Model.php', line: 3, kind: namespace, name: 'App\Models', head: 'namespace App\Models;'}
+      - {file: 'src/Models/Timestamps.php', line: 3, kind: namespace, name: 'App\Models', head: 'namespace App\Models;'}
+      - {file: 'src/Models/User.php', line: 3, kind: namespace, name: 'App\Models', head: 'namespace App\Models;'}
+
+  - id: decl-namespace-short-name
+    spec: '02 §3.3'
+    selector: 'namespace#Models'
+    note: 'Nazwą węzła namespace jest pełna nazwa z deklaracji (pole name); nazwą krótką dla wzorca bez separatora jest ostatni segment (02 §3.3).'
+    hits:
+      - {file: 'src/Models/Model.php', line: 3, kind: namespace, name: 'App\Models', head: 'namespace App\Models;'}
+      - {file: 'src/Models/Timestamps.php', line: 3, kind: namespace, name: 'App\Models', head: 'namespace App\Models;'}
+      - {file: 'src/Models/User.php', line: 3, kind: namespace, name: 'App\Models', head: 'namespace App\Models;'}
+
+  - id: decl-namespace-glob-one-segment
+    spec: '02 §3.3'
+    selector: 'namespace#App\*'
+    hits:
+      - {file: 'src/Contracts/HasName.php', line: 3, kind: namespace, name: 'App\Contracts', head: 'namespace App\Contracts;'}
+      - {file: 'src/Enums/Status.php', line: 3, kind: namespace, name: 'App\Enums', head: 'namespace App\Enums;'}
+      - {file: 'src/Models/Model.php', line: 3, kind: namespace, name: 'App\Models', head: 'namespace App\Models;'}
+      - {file: 'src/Models/Timestamps.php', line: 3, kind: namespace, name: 'App\Models', head: 'namespace App\Models;'}
+      - {file: 'src/Models/User.php', line: 3, kind: namespace, name: 'App\Models', head: 'namespace App\Models;'}
+      - {file: 'src/Support/helpers.php', line: 3, kind: namespace, name: 'App\Support', endLine: 14, head: 'namespace App\Support {'}
+
+  - id: decl-namespace-global
+    spec: '02 §2.6'
+    selector: 'namespace:not([fqn])'
+    note: 'Globalna przestrzeń nazw ma pusty atrybut fqn.'
+    hits:
+      - {file: 'src/Support/helpers.php', line: 16, kind: namespace, endLine: 26, head: 'namespace {'}
+
+  - id: decl-namespace-block
+    spec: '02 §3.4'
+    selector: 'namespace[fqn$=Support]'
+    hits:
+      - {file: 'src/Support/helpers.php', line: 3, kind: namespace, name: 'App\Support', endLine: 14, head: 'namespace App\Support {'}
+
+  - id: decl-namespace-classes
+    spec: '02 §3.5, §6.3'
+    selector: 'namespace#App\Models/class'
+    equivalent: ['class#App\Models\*']
+    note: 'Zakres klasy z atrybutem #[...] zaczyna się od atrybutu (zakres węzła php-parser); komentarz dokumentujący jest poza zakresem (02 §2.8).'
+    hits:
+      - {file: 'src/Models/Model.php', line: 5, kind: class, name: 'Model', head: 'abstract class Model'}
+      - {file: 'src/Models/User.php', line: 12, kind: class, name: 'User', endLine: 34, head: '#[Entity(''users'')]'}
+
+  - id: decl-namespace-block-function
+    spec: '02 §3.5'
+    selector: 'namespace#App\Support/function'
+    hits:
+      - {file: 'src/Support/helpers.php', line: 6, kind: function, name: 'tap', head: 'function tap($value)'}
+
+  - id: decl-namespace-block-const
+    spec: '02 §3.5'
+    selector: 'namespace#App\Support/const'
+    hits:
+      - {file: 'src/Support/helpers.php', line: 4, kind: const, name: 'VERSION', text: 'VERSION = ''1.0'''}
+
+  - id: decl-namespace-global-class-direct
+    spec: '02 §3.5'
+    selector: 'namespace:not([fqn])/class'
+    note: 'Klasa anonimowa leży w funkcji app(), a funkcja jest węzłem granicznym.'
+    hits: []
+
+  - id: decl-namespace-global-class-descendant
+    spec: '02 §3.5'
+    selector: 'namespace:not([fqn])//class'
+    hits:
+      - {file: 'src/Support/helpers.php', line: 19, kind: class, endLine: 24, head: 'class extends \App\Models\Model {'}
+
+  - id: decl-namespace-children-of-file
+    spec: '02 §3.5'
+    selector: 'file>namespace'
+    hits:
+      - {file: 'src/Contracts/HasName.php', line: 3, kind: namespace, name: 'App\Contracts', head: 'namespace App\Contracts;'}
+      - {file: 'src/Enums/Status.php', line: 3, kind: namespace, name: 'App\Enums', head: 'namespace App\Enums;'}
+      - {file: 'src/Models/Model.php', line: 3, kind: namespace, name: 'App\Models', head: 'namespace App\Models;'}
+      - {file: 'src/Models/Timestamps.php', line: 3, kind: namespace, name: 'App\Models', head: 'namespace App\Models;'}
+      - {file: 'src/Models/User.php', line: 3, kind: namespace, name: 'App\Models', head: 'namespace App\Models;'}
+      - {file: 'src/Support/helpers.php', line: 3, kind: namespace, name: 'App\Support', endLine: 14, head: 'namespace App\Support {'}
+      - {file: 'src/Support/helpers.php', line: 16, kind: namespace, endLine: 26, head: 'namespace {'}
+
+  - id: decl-import-all
+    spec: '02 §2.4; 03 §10.3'
+    selector: 'import'
+    note: 'Jeden węzeł import na każdą importowaną nazwę, także w deklaracji grupowej.'
+    hits:
+      - {file: 'src/Enums/Status.php', line: 5, kind: import, text: 'JsonSerializable'}
+      - {file: 'src/Models/User.php', line: 5, kind: import, text: 'App\Contracts\HasName'}
+      - {file: 'src/Models/User.php', line: 6, kind: import, text: 'Arr'}
+      - {file: 'src/Models/User.php', line: 6, kind: import, text: 'Str as S'}
+      - {file: 'src/Models/User.php', line: 7, kind: import, text: 'JsonSerializable'}
+
+  - id: decl-import-fqn
+    spec: '02 §2.6, §3.3'
+    selector: 'import#App\Contracts\HasName'
+    equivalent: ['import[fqn="App\Contracts\HasName"]']
+    hits:
+      - {file: 'src/Models/User.php', line: 5, kind: import, text: 'App\Contracts\HasName'}
+
+  - id: decl-import-group-fqn
+    spec: '02 §2.6, §3.3'
+    selector: 'import#App\Support\*'
+    note: 'Atrybut fqn importu z deklaracji grupowej zawiera przedrostek grupy (02 §2.6).'
+    hits:
+      - {file: 'src/Models/User.php', line: 6, kind: import, text: 'Arr'}
+      - {file: 'src/Models/User.php', line: 6, kind: import, text: 'Str as S'}
+
+  - id: decl-import-global-name
+    spec: '02 §3.3'
+    selector: 'import#JsonSerializable'
+    note: 'Nazwą krótką importu bez aliasu jest ostatni segment importowanej nazwy (02 §3.3).'
+    hits:
+      - {file: 'src/Enums/Status.php', line: 5, kind: import, text: 'JsonSerializable'}
+      - {file: 'src/Models/User.php', line: 7, kind: import, text: 'JsonSerializable'}
+
+  - id: decl-import-use-group
+    spec: '03 §10.3'
+    selector: 'use-group'
+    note: 'Zakres Stmt\GroupUse w php-parser 5.0.2 nie obejmuje średnika.'
+    hits:
+      - {file: 'src/Enums/Status.php', line: 5, kind: 'use-group', text: 'use JsonSerializable;'}
+      - {file: 'src/Models/User.php', line: 5, kind: 'use-group', text: 'use App\Contracts\HasName;'}
+      - {file: 'src/Models/User.php', line: 6, kind: 'use-group', head: 'use App\Support\{Arr, Str as S}'}
+      - {file: 'src/Models/User.php', line: 7, kind: 'use-group', text: 'use JsonSerializable;'}
+
+  - id: decl-import-group-children
+    spec: '03 §10.3'
+    selector: 'use-group>import:nth(2)'
+    hits:
+      - {file: 'src/Models/User.php', line: 6, kind: import, text: 'Str as S'}
+
+  - id: decl-import-in-namespace
+    spec: '02 §3.5'
+    selector: 'namespace#App\Enums/import'
+    hits:
+      - {file: 'src/Enums/Status.php', line: 5, kind: import, text: 'JsonSerializable'}
+
+  - id: decl-class-all
+    spec: '02 §2.4'
+    selector: 'class'
+    hits:
+      - {file: 'src/Models/Model.php', line: 5, kind: class, name: 'Model', head: 'abstract class Model'}
+      - {file: 'src/Models/User.php', line: 12, kind: class, name: 'User', endLine: 34, head: '#[Entity(''users'')]'}
+      - {file: 'src/Support/helpers.php', line: 11, kind: class, name: 'Arr', head: 'class Arr'}
+      - {file: 'src/Support/helpers.php', line: 19, kind: class, endLine: 24, head: 'class extends \App\Models\Model {'}
+
+  - id: decl-interface-all
+    spec: '02 §2.4'
+    selector: 'interface'
+    hits:
+      - {file: 'src/Contracts/HasName.php', line: 5, kind: interface, name: 'HasName', head: 'interface HasName extends \Countable'}
+
+  - id: decl-trait-all
+    spec: '02 §2.4'
+    selector: 'trait'
+    hits:
+      - {file: 'src/Models/Timestamps.php', line: 5, kind: trait, name: 'Timestamps', head: 'trait Timestamps'}
+
+  - id: decl-enum-all
+    spec: '02 §2.4'
+    selector: 'enum'
+    hits:
+      - {file: 'src/Enums/Status.php', line: 7, kind: enum, name: 'Status', head: 'enum Status: string implements JsonSerializable'}
+
+  - id: decl-class-like-all
+    spec: '02 §2.3'
+    selector: 'class-like'
+    equivalent: [':is(class, interface, trait, enum)', 'class, interface, trait, enum']
+    hits:
+      - {file: 'src/Contracts/HasName.php', line: 5, kind: interface, name: 'HasName', head: 'interface HasName extends \Countable'}
+      - {file: 'src/Enums/Status.php', line: 7, kind: enum, name: 'Status', head: 'enum Status: string implements JsonSerializable'}
+      - {file: 'src/Models/Model.php', line: 5, kind: class, name: 'Model', head: 'abstract class Model'}
+      - {file: 'src/Models/Timestamps.php', line: 5, kind: trait, name: 'Timestamps', head: 'trait Timestamps'}
+      - {file: 'src/Models/User.php', line: 12, kind: class, name: 'User', endLine: 34, head: '#[Entity(''users'')]'}
+      - {file: 'src/Support/helpers.php', line: 11, kind: class, name: 'Arr', head: 'class Arr'}
+      - {file: 'src/Support/helpers.php', line: 19, kind: class, endLine: 24, head: 'class extends \App\Models\Model {'}
+
+  - id: decl-class-like-name
+    spec: '02 §6.3'
+    selector: 'class-like#*Name'
+    hits:
+      - {file: 'src/Contracts/HasName.php', line: 5, kind: interface, name: 'HasName', head: 'interface HasName extends \Countable'}
+
+  - id: decl-class-abstract-or-final
+    spec: '02 §6.3'
+    selector: 'class.abstract, class.final'
+    equivalent: ['class:is(.abstract, .final)']
+    hits:
+      - {file: 'src/Models/Model.php', line: 5, kind: class, name: 'Model', via: 0, head: 'abstract class Model'}
+      - {file: 'src/Models/User.php', line: 12, kind: class, name: 'User', endLine: 34, via: 1, head: '#[Entity(''users'')]'}
+
+  - id: decl-class-not-final-not-abstract
+    spec: '02 §6.3'
+    selector: 'class:not(.final):not(.abstract)'
+    equivalent: ['class:not(.final, .abstract)']
+    hits:
+      - {file: 'src/Support/helpers.php', line: 11, kind: class, name: 'Arr', head: 'class Arr'}
+      - {file: 'src/Support/helpers.php', line: 19, kind: class, endLine: 24, head: 'class extends \App\Models\Model {'}
+
+  - id: decl-class-abstract
+    spec: '02 §2.6'
+    selector: 'class.abstract'
+    hits:
+      - {file: 'src/Models/Model.php', line: 5, kind: class, name: 'Model', head: 'abstract class Model'}
+
+  - id: decl-class-final
+    spec: '02 §2.6'
+    selector: 'class.final'
+    hits:
+      - {file: 'src/Models/User.php', line: 12, kind: class, name: 'User', endLine: 34, head: '#[Entity(''users'')]'}
+
+  - id: decl-class-anonymous
+    spec: '02 §2.6'
+    selector: 'class.anonymous'
+    hits:
+      - {file: 'src/Support/helpers.php', line: 19, kind: class, endLine: 24, head: 'class extends \App\Models\Model {'}
+
+  - id: decl-class-anonymous-in-function
+    spec: '02 §6.3'
+    selector: 'class.anonymous:in(function)'
+    hits:
+      - {file: 'src/Support/helpers.php', line: 19, kind: class, endLine: 24, head: 'class extends \App\Models\Model {'}
+
+  - id: decl-class-anonymous-in-method
+    spec: '02 §6.3'
+    selector: 'class.anonymous:in(method)'
+    hits: []
+
+  - id: decl-class-named
+    spec: '02 §2.6'
+    selector: 'class:not(.anonymous)'
+    hits:
+      - {file: 'src/Models/Model.php', line: 5, kind: class, name: 'Model', head: 'abstract class Model'}
+      - {file: 'src/Models/User.php', line: 12, kind: class, name: 'User', endLine: 34, head: '#[Entity(''users'')]'}
+      - {file: 'src/Support/helpers.php', line: 11, kind: class, name: 'Arr', head: 'class Arr'}
+
+  - id: decl-class-readonly-none
+    spec: '02 §2.6'
+    selector: 'class.readonly'
+    hits: []
+
+  - id: decl-class-sealed-unknown-in-php
+    spec: '02 §2.6'
+    selector: 'class.sealed'
+    note: 'Flaga sealed należy do słownika wspólnego, więc jest znana bez wtyczki, która jej używa; w PHP nie dopasowuje żadnego węzła (02 §2.6).'
+    hits: []
+
+  - id: decl-class-sealed-strict-error
+    spec: '02 §2.6, §8'
+    selector: 'class.sealed'
+    strict: true
+    note: 'Flaga ze słownika wspólnego, nieznana w PHP; kontekst zawiera pliki PHP.'
+    error: {code: flag-not-in-language}
+
+  - id: decl-class-fqn-attr
+    spec: '02 §2.6'
+    selector: 'class[fqn="App\Models\User"]'
+    equivalent: ['class#App\Models\User']
+    hits:
+      - {file: 'src/Models/User.php', line: 12, kind: class, name: 'User', endLine: 34, head: '#[Entity(''users'')]'}
+
+  - id: decl-class-fqn-prefix
+    spec: '02 §3.4'
+    selector: 'class[fqn^="App\Support\"]'
+    note: 'Napis w cudzysłowie nie ma sekwencji ucieczki; kończy się znakiem \.'
+    hits:
+      - {file: 'src/Support/helpers.php', line: 11, kind: class, name: 'Arr', head: 'class Arr'}
+
+  - id: decl-class-like-namespace-attr
+    spec: '02 §2.6'
+    selector: 'class-like[namespace="App\Models"]'
+    hits:
+      - {file: 'src/Models/Model.php', line: 5, kind: class, name: 'Model', head: 'abstract class Model'}
+      - {file: 'src/Models/Timestamps.php', line: 5, kind: trait, name: 'Timestamps', head: 'trait Timestamps'}
+      - {file: 'src/Models/User.php', line: 12, kind: class, name: 'User', endLine: 34, head: '#[Entity(''users'')]'}
+
+  - id: decl-file-class-direct
+    spec: '02 §3.5'
+    selector: 'file/class'
+    note: 'Klasy najwyższego poziomu, także wewnątrz namespace; bez klasy anonimowej w funkcji.'
+    hits:
+      - {file: 'src/Models/Model.php', line: 5, kind: class, name: 'Model', head: 'abstract class Model'}
+      - {file: 'src/Models/User.php', line: 12, kind: class, name: 'User', endLine: 34, head: '#[Entity(''users'')]'}
+      - {file: 'src/Support/helpers.php', line: 11, kind: class, name: 'Arr', head: 'class Arr'}
+
+  - id: decl-file-class-descendant
+    spec: '02 §3.5'
+    selector: 'file//class'
+    hits:
+      - {file: 'src/Models/Model.php', line: 5, kind: class, name: 'Model', head: 'abstract class Model'}
+      - {file: 'src/Models/User.php', line: 12, kind: class, name: 'User', endLine: 34, head: '#[Entity(''users'')]'}
+      - {file: 'src/Support/helpers.php', line: 11, kind: class, name: 'Arr', head: 'class Arr'}
+      - {file: 'src/Support/helpers.php', line: 19, kind: class, endLine: 24, head: 'class extends \App\Models\Model {'}
+
+  - id: decl-file-class-child
+    spec: '02 §3.5'
+    selector: 'file>class'
+    note: 'Każda klasa w tym obszarze roboczym jest dzieckiem namespace, nie file.'
+    hits: []
+
+  - id: decl-extends-short
+    spec: '02 §3.4, §3.6'
+    selector: 'class:extends(Model)'
+    equivalent: ['class[extends=Model]', 'class[extends=model]']
+    note: 'Atrybut extends zawiera nazwę rozwiązaną; wartość bez separatora porównuje się z jej nazwą krótką, bez rozróżniania wielkości liter ASCII (02 §3.4).'
+    hits:
+      - {file: 'src/Models/User.php', line: 12, kind: class, name: 'User', endLine: 34, head: '#[Entity(''users'')]'}
+      - {file: 'src/Support/helpers.php', line: 19, kind: class, endLine: 24, head: 'class extends \App\Models\Model {'}
+
+  - id: decl-extends-fqn
+    spec: '02 §3.4, §3.6'
+    selector: 'class:extends(App\Models\Model)'
+    equivalent: ['class[extends="App\Models\Model"]', 'class[extends=App\Models\Model]']
+    note: 'Nazwa Model w User.php rozwija się w obrębie pliku do App\Models\Model; wartość z separatorem porównuje się z nazwą pełną (02 §3.4).'
+    hits:
+      - {file: 'src/Models/User.php', line: 12, kind: class, name: 'User', endLine: 34, head: '#[Entity(''users'')]'}
+      - {file: 'src/Support/helpers.php', line: 19, kind: class, endLine: 24, head: 'class extends \App\Models\Model {'}
+
+  - id: decl-extends-exists
+    spec: '02 §3.4'
+    selector: 'class[extends]'
+    hits:
+      - {file: 'src/Models/User.php', line: 12, kind: class, name: 'User', endLine: 34, head: '#[Entity(''users'')]'}
+      - {file: 'src/Support/helpers.php', line: 19, kind: class, endLine: 24, head: 'class extends \App\Models\Model {'}
+
+  - id: decl-extends-none
+    spec: '02 §3.4'
+    selector: 'class:not([extends])'
+    hits:
+      - {file: 'src/Models/Model.php', line: 5, kind: class, name: 'Model', head: 'abstract class Model'}
+      - {file: 'src/Support/helpers.php', line: 11, kind: class, name: 'Arr', head: 'class Arr'}
+
+  - id: decl-interface-extends
+    spec: '02 §2.6'
+    selector: 'interface:extends(Countable)'
+    hits:
+      - {file: 'src/Contracts/HasName.php', line: 5, kind: interface, name: 'HasName', head: 'interface HasName extends \Countable'}
+
+  - id: decl-implements-class
+    spec: '02 §3.6'
+    selector: 'class:implements(JsonSerializable)'
+    hits:
+      - {file: 'src/Models/User.php', line: 12, kind: class, name: 'User', endLine: 34, head: '#[Entity(''users'')]'}
+
+  - id: decl-implements-class-like
+    spec: '02 §3.6'
+    selector: 'class-like:implements(JsonSerializable)'
+    hits:
+      - {file: 'src/Enums/Status.php', line: 7, kind: enum, name: 'Status', head: 'enum Status: string implements JsonSerializable'}
+      - {file: 'src/Models/User.php', line: 12, kind: class, name: 'User', endLine: 34, head: '#[Entity(''users'')]'}
+
+  - id: decl-implements-second
+    spec: '02 §3.6'
+    selector: 'class:implements(HasName)'
+    equivalent: ['class:implements(App\Contracts\HasName)', 'class[implements~=HasName]', 'class[implements~="App\Contracts\HasName"]']
+    hits:
+      - {file: 'src/Models/User.php', line: 12, kind: class, name: 'User', endLine: 34, head: '#[Entity(''users'')]'}
+
+  - id: decl-implements-exists
+    spec: '02 §3.4'
+    selector: 'class-like[implements]'
+    hits:
+      - {file: 'src/Enums/Status.php', line: 7, kind: enum, name: 'Status', head: 'enum Status: string implements JsonSerializable'}
+      - {file: 'src/Models/User.php', line: 12, kind: class, name: 'User', endLine: 34, head: '#[Entity(''users'')]'}
+
+  - id: decl-extends-and-implements
+    spec: '02 §6.3'
+    selector: 'class:extends(Model):implements(JsonSerializable)'
+    hits:
+      - {file: 'src/Models/User.php', line: 12, kind: class, name: 'User', endLine: 34, head: '#[Entity(''users'')]'}
+
+  - id: decl-uses-trait
+    spec: '02 §3.6'
+    selector: 'class:uses(Timestamps)'
+    equivalent: ['class:uses(App\Models\Timestamps)', 'class[uses~=Timestamps]']
+    hits:
+      - {file: 'src/Models/User.php', line: 12, kind: class, name: 'User', endLine: 34, head: '#[Entity(''users'')]'}
+
+  - id: decl-uses-exists
+    spec: '02 §3.4'
+    selector: 'class-like[uses]'
+    hits:
+      - {file: 'src/Models/User.php', line: 12, kind: class, name: 'User', endLine: 34, head: '#[Entity(''users'')]'}
+
+  - id: decl-trait-use-statement
+    spec: '03 §10.3'
+    selector: 'trait-use'
+    hits:
+      - {file: 'src/Models/User.php', line: 15, kind: 'trait-use', text: 'use Timestamps;'}
+
+  - id: decl-interface-without-methods
+    spec: '02 §6.3'
+    selector: 'interface:not(:has(/method))'
+    hits: []
+
+  - id: decl-class-without-methods
+    spec: '02 §6.3'
+    selector: 'class:not(:has(/method))'
+    hits:
+      - {file: 'src/Support/helpers.php', line: 11, kind: class, name: 'Arr', head: 'class Arr'}
+
+  - id: decl-enum-cases
+    spec: '02 §2.4'
+    selector: 'enum/enum-case'
+    hits:
+      - {file: 'src/Enums/Status.php', line: 9, kind: enum-case, name: 'Active', text: 'case Active = ''active'';'}
+      - {file: 'src/Enums/Status.php', line: 10, kind: enum-case, name: 'Blocked', text: 'case Blocked = ''blocked'';'}
+
+  - id: decl-enum-case-lowercase
+    spec: '02 §6.3'
+    selector: 'enum/enum-case:matches(r"^case [a-z]")'
+    hits: []
+
+  - id: decl-enum-case-matches
+    spec: '02 §3.6'
+    selector: 'enum/enum-case:matches(r"^case B")'
+    hits:
+      - {file: 'src/Enums/Status.php', line: 10, kind: enum-case, name: 'Blocked', text: 'case Blocked = ''blocked'';'}
+
+  - id: decl-enum-case-name
+    spec: '02 §3.2'
+    selector: 'enum-case#Active'
+    hits:
+      - {file: 'src/Enums/Status.php', line: 9, kind: enum-case, name: 'Active', text: 'case Active = ''active'';'}
+
+  - id: decl-enum-const
+    spec: '02 §3.5'
+    selector: 'enum/const'
+    hits:
+      - {file: 'src/Enums/Status.php', line: 12, kind: const, name: 'DEFAULT', text: 'DEFAULT = self::Active'}
+
+  - id: decl-enum-implements
+    spec: '02 §3.6'
+    selector: 'enum:implements(JsonSerializable)'
+    hits:
+      - {file: 'src/Enums/Status.php', line: 7, kind: enum, name: 'Status', head: 'enum Status: string implements JsonSerializable'}
+
+  - id: decl-annotation-all
+    spec: '02 §2.2'
+    selector: 'annotation'
+    hits:
+      - {file: 'src/Models/User.php', line: 12, kind: annotation, name: 'Entity', text: 'Entity(''users'')'}
+
+  - id: decl-class-with-annotation
+    spec: '02 §6.3'
+    selector: 'class:has(/annotation#Entity)'
+    hits:
+      - {file: 'src/Models/User.php', line: 12, kind: class, name: 'User', endLine: 34, head: '#[Entity(''users'')]'}
+
+  - id: decl-class-without-annotation
+    spec: '02 §3.6'
+    selector: 'class:not(:has(/annotation))'
+    hits:
+      - {file: 'src/Models/Model.php', line: 5, kind: class, name: 'Model', head: 'abstract class Model'}
+      - {file: 'src/Support/helpers.php', line: 11, kind: class, name: 'Arr', head: 'class Arr'}
+      - {file: 'src/Support/helpers.php', line: 19, kind: class, endLine: 24, head: 'class extends \App\Models\Model {'}
+
+  - id: decl-doc-all
+    spec: '02 §2.4'
+    selector: 'doc'
+    hits:
+      - {file: 'src/Models/User.php', line: 9, kind: doc, endLine: 11, head: '/**'}
+      - {file: 'src/Models/User.php', line: 24, kind: doc, text: '/** Nazwa tabeli. */'}
+
+  - id: decl-doc-role-of-class
+    spec: '02 §2.8'
+    selector: 'class>@doc'
+    note: 'Komentarz dokumentujący jest dzieckiem deklaracji w roli doc; stoi przed zakresem klasy (02 §2.8).'
+    hits:
+      - {file: 'src/Models/User.php', line: 9, kind: doc, endLine: 11, head: '/**'}
+
+  - id: decl-doc-role-of-method
+    spec: '02 §2.8'
+    selector: 'method>doc'
+    hits:
+      - {file: 'src/Models/User.php', line: 24, kind: doc, text: '/** Nazwa tabeli. */'}
+
+  - id: decl-method-without-doc
+    spec: '02 §2.8'
+    selector: 'method:not(:has(>@doc))'
+    hits:
+      - {file: 'src/Contracts/HasName.php', line: 9, kind: method, name: 'name', text: 'public function name(): string;'}
+      - {file: 'src/Enums/Status.php', line: 14, kind: method, name: 'jsonSerialize', head: 'public function jsonSerialize(): string'}
+      - {file: 'src/Models/Model.php', line: 7, kind: method, name: 'table', text: 'abstract public function table(): string;'}
+      - {file: 'src/Models/Timestamps.php', line: 9, kind: method, name: 'touch', head: 'public function touch(): void'}
+      - {file: 'src/Models/User.php', line: 30, kind: method, name: 'jsonSerialize', head: 'public function jsonSerialize(): array'}
+      - {file: 'src/Support/helpers.php', line: 20, kind: method, name: 'table', head: 'public function table(): string'}
+
+  - id: decl-class-like-with-doc
+    spec: '02 §2.8'
+    selector: 'class-like:has(>@doc)'
+    hits:
+      - {file: 'src/Models/User.php', line: 12, kind: class, name: 'User', endLine: 34, head: '#[Entity(''users'')]'}
+
+  - id: decl-declaration-in-file
+    spec: '02 §2.3'
+    selector: '"src/Models/Model.php"//declaration'
+    hits:
+      - {file: 'src/Models/Model.php', line: 3, kind: namespace, name: 'App\Models', head: 'namespace App\Models;'}
+      - {file: 'src/Models/Model.php', line: 5, kind: class, name: 'Model', head: 'abstract class Model'}
+      - {file: 'src/Models/Model.php', line: 7, kind: method, name: 'table', text: 'abstract public function table(): string;'}
+
+  - id: decl-function-like-all
+    spec: '02 §2.3'
+    selector: 'function-like'
+    hits:
+      - {file: 'src/Contracts/HasName.php', line: 9, kind: method, name: 'name', text: 'public function name(): string;'}
+      - {file: 'src/Enums/Status.php', line: 14, kind: method, name: 'jsonSerialize', head: 'public function jsonSerialize(): string'}
+      - {file: 'src/Models/Model.php', line: 7, kind: method, name: 'table', text: 'abstract public function table(): string;'}
+      - {file: 'src/Models/Timestamps.php', line: 9, kind: method, name: 'touch', head: 'public function touch(): void'}
+      - {file: 'src/Models/User.php', line: 25, kind: method, name: 'table', endLine: 28, head: 'public function table(): string'}
+      - {file: 'src/Models/User.php', line: 30, kind: method, name: 'jsonSerialize', head: 'public function jsonSerialize(): array'}
+      - {file: 'src/Support/helpers.php', line: 6, kind: function, name: 'tap', head: 'function tap($value)'}
+      - {file: 'src/Support/helpers.php', line: 17, kind: function, name: 'app', head: 'function app()'}
+      - {file: 'src/Support/helpers.php', line: 20, kind: method, name: 'table', head: 'public function table(): string'}
+
+  - id: decl-declaration-names
+    spec: '02 §2.3'
+    selector: 'declaration#table'
+    hits:
+      - {file: 'src/Models/Model.php', line: 7, kind: method, name: 'table', text: 'abstract public function table(): string;'}
+      - {file: 'src/Models/User.php', line: 25, kind: method, name: 'table', endLine: 28, head: 'public function table(): string'}
+      - {file: 'src/Support/helpers.php', line: 20, kind: method, name: 'table', head: 'public function table(): string'}
+
+  - id: decl-property-all
+    spec: '02 §2.4; 03 §10.3'
+    selector: 'property'
+    note: 'Jeden węzeł property na każdą pozycję deklaracji; zakres to PropertyItem, bez modyfikatorów i typu.'
+    hits:
+      - {file: 'src/Models/Timestamps.php', line: 7, kind: property, name: 'createdAt', text: '$createdAt = null'}
+      - {file: 'src/Models/User.php', line: 20, kind: property, name: 'name', text: '$name = '''''}
+      - {file: 'src/Models/User.php', line: 20, kind: property, name: 'email', text: '$email = '''''}
+      - {file: 'src/Models/User.php', line: 21, kind: property, name: 'count', text: '$count = 0'}
+      - {file: 'src/Models/User.php', line: 22, kind: property, name: 'age', text: '$age'}
+
+  - id: decl-property-group
+    spec: '03 §10.3'
+    selector: 'property-group'
+    hits:
+      - {file: 'src/Models/Timestamps.php', line: 7, kind: 'property-group', text: 'public ?int $createdAt = null;'}
+      - {file: 'src/Models/User.php', line: 20, kind: 'property-group', text: 'public string $name = '''', $email = '''';'}
+      - {file: 'src/Models/User.php', line: 21, kind: 'property-group', text: 'protected static int $count = 0;'}
+      - {file: 'src/Models/User.php', line: 22, kind: 'property-group', text: 'private readonly ?int $age;'}
+
+  - id: decl-property-name
+    spec: '02 §3.2'
+    selector: 'class#User/property#name'
+    note: 'Nazwa właściwości nie zawiera znaku $.'
+    hits:
+      - {file: 'src/Models/User.php', line: 20, kind: property, name: 'name', text: '$name = '''''}
+
+  - id: decl-property-static
+    spec: '02 §2.6'
+    selector: 'property.static'
+    hits:
+      - {file: 'src/Models/User.php', line: 21, kind: property, name: 'count', text: '$count = 0'}
+
+  - id: decl-property-readonly
+    spec: '02 §2.6'
+    selector: 'property.readonly'
+    hits:
+      - {file: 'src/Models/User.php', line: 22, kind: property, name: 'age', text: '$age'}
+
+  - id: decl-property-private
+    spec: '02 §2.6'
+    selector: 'property.private'
+    equivalent: ['property[visibility=private]']
+    hits:
+      - {file: 'src/Models/User.php', line: 22, kind: property, name: 'age', text: '$age'}
+
+  - id: decl-property-public
+    spec: '02 §2.6'
+    selector: 'property.public'
+    hits:
+      - {file: 'src/Models/Timestamps.php', line: 7, kind: property, name: 'createdAt', text: '$createdAt = null'}
+      - {file: 'src/Models/User.php', line: 20, kind: property, name: 'name', text: '$name = '''''}
+      - {file: 'src/Models/User.php', line: 20, kind: property, name: 'email', text: '$email = '''''}
+
+  - id: decl-property-protected
+    spec: '02 §2.6'
+    selector: 'property[visibility=protected]'
+    hits:
+      - {file: 'src/Models/User.php', line: 21, kind: property, name: 'count', text: '$count = 0'}
+
+  - id: decl-property-nullable
+    spec: '02 §2.6'
+    selector: 'property.nullable'
+    hits:
+      - {file: 'src/Models/Timestamps.php', line: 7, kind: property, name: 'createdAt', text: '$createdAt = null'}
+      - {file: 'src/Models/User.php', line: 22, kind: property, name: 'age', text: '$age'}
+
+  - id: decl-property-type-exact
+    spec: '02 §3.4'
+    selector: 'property[type=string]'
+    note: 'Typ i flagi pochodzą z deklaracji grupowej.'
+    hits:
+      - {file: 'src/Models/User.php', line: 20, kind: property, name: 'name', text: '$name = '''''}
+      - {file: 'src/Models/User.php', line: 20, kind: property, name: 'email', text: '$email = '''''}
+
+  - id: decl-property-type-int-exact
+    spec: '02 §3.4'
+    selector: 'property[type=int]'
+    hits:
+      - {file: 'src/Models/User.php', line: 21, kind: property, name: 'count', text: '$count = 0'}
+
+  - id: decl-property-type-contains-int
+    spec: '02 §3.4'
+    selector: 'property[type~=int]'
+    hits:
+      - {file: 'src/Models/Timestamps.php', line: 7, kind: property, name: 'createdAt', text: '$createdAt = null'}
+      - {file: 'src/Models/User.php', line: 21, kind: property, name: 'count', text: '$count = 0'}
+      - {file: 'src/Models/User.php', line: 22, kind: property, name: 'age', text: '$age'}
+
+  - id: decl-property-type-contains-null
+    spec: '02 §3.4'
+    selector: 'property[type~=null]'
+    hits:
+      - {file: 'src/Models/Timestamps.php', line: 7, kind: property, name: 'createdAt', text: '$createdAt = null'}
+      - {file: 'src/Models/User.php', line: 22, kind: property, name: 'age', text: '$age'}
+
+  - id: decl-property-without-default
+    spec: '02 §2.8'
+    selector: 'property:not(:has(>@default))'
+    hits:
+      - {file: 'src/Models/User.php', line: 22, kind: property, name: 'age', text: '$age'}
+
+  - id: decl-property-in-trait
+    spec: '02 §3.5'
+    selector: 'trait/property'
+    hits:
+      - {file: 'src/Models/Timestamps.php', line: 7, kind: property, name: 'createdAt', text: '$createdAt = null'}
+
+  - id: decl-property-modifiers-list
+    spec: '02 §2.6'
+    selector: 'property[modifiers~=static]'
+    hits:
+      - {file: 'src/Models/User.php', line: 21, kind: property, name: 'count', text: '$count = 0'}
+
+  - id: decl-const-all
+    spec: '02 §2.4; 03 §10.3'
+    selector: 'const'
+    hits:
+      - {file: 'src/Contracts/HasName.php', line: 7, kind: const, name: 'PREFIX', text: 'PREFIX = ''n_'''}
+      - {file: 'src/Enums/Status.php', line: 12, kind: const, name: 'DEFAULT', text: 'DEFAULT = self::Active'}
+      - {file: 'src/Models/User.php', line: 17, kind: const, name: 'TABLE', text: 'TABLE = ''users'''}
+      - {file: 'src/Models/User.php', line: 17, kind: const, name: 'KEY', text: 'KEY = ''id'''}
+      - {file: 'src/Models/User.php', line: 18, kind: const, name: 'SECRET', text: 'SECRET = ''x'''}
+      - {file: 'src/Support/helpers.php', line: 4, kind: const, name: 'VERSION', text: 'VERSION = ''1.0'''}
+
+  - id: decl-const-group
+    spec: '03 §10.3'
+    selector: 'const-group'
+    hits:
+      - {file: 'src/Contracts/HasName.php', line: 7, kind: 'const-group', text: 'public const PREFIX = ''n_'';'}
+      - {file: 'src/Enums/Status.php', line: 12, kind: 'const-group', text: 'const DEFAULT = self::Active;'}
+      - {file: 'src/Models/User.php', line: 17, kind: 'const-group', text: 'public const TABLE = ''users'', KEY = ''id'';'}
+      - {file: 'src/Models/User.php', line: 18, kind: 'const-group', text: 'private const SECRET = ''x'';'}
+      - {file: 'src/Support/helpers.php', line: 4, kind: 'const-group', text: 'const VERSION = ''1.0'';'}
+
+  - id: decl-const-name
+    spec: '02 §3.2'
+    selector: 'const#KEY'
+    hits:
+      - {file: 'src/Models/User.php', line: 17, kind: const, name: 'KEY', text: 'KEY = ''id'''}
+
+  - id: decl-const-private
+    spec: '02 §2.6'
+    selector: 'const.private'
+    hits:
+      - {file: 'src/Models/User.php', line: 18, kind: const, name: 'SECRET', text: 'SECRET = ''x'''}
+
+  - id: decl-const-class-public
+    spec: '02 §2.6'
+    selector: 'class-like/const.public'
+    note: 'Stała klasy bez modyfikatora widoczności (enum Status) ma flagę domyślną public (02 §2.6).'
+    hits:
+      - {file: 'src/Contracts/HasName.php', line: 7, kind: const, name: 'PREFIX', text: 'PREFIX = ''n_'''}
+      - {file: 'src/Enums/Status.php', line: 12, kind: const, name: 'DEFAULT', text: 'DEFAULT = self::Active'}
+      - {file: 'src/Models/User.php', line: 17, kind: const, name: 'TABLE', text: 'TABLE = ''users'''}
+      - {file: 'src/Models/User.php', line: 17, kind: const, name: 'KEY', text: 'KEY = ''id'''}
+
+  - id: decl-const-explicit-public
+    spec: '02 §2.6'
+    selector: 'class-like/const[modifiers~=public]'
+    note: 'Atrybut modifiers zawiera modyfikatory zapisane w źródle; stała DEFAULT z enum Status go nie ma.'
+    hits:
+      - {file: 'src/Contracts/HasName.php', line: 7, kind: const, name: 'PREFIX', text: 'PREFIX = ''n_'''}
+      - {file: 'src/Models/User.php', line: 17, kind: const, name: 'TABLE', text: 'TABLE = ''users'''}
+      - {file: 'src/Models/User.php', line: 17, kind: const, name: 'KEY', text: 'KEY = ''id'''}
+
+  - id: decl-const-top-level
+    spec: '02 §3.5'
+    selector: 'file/const'
+    note: 'Przestrzeń nazw nie jest węzłem granicznym; klasa jest.'
+    hits:
+      - {file: 'src/Support/helpers.php', line: 4, kind: const, name: 'VERSION', text: 'VERSION = ''1.0'''}
+
+  - id: decl-const-in-interface
+    spec: '02 §3.5'
+    selector: 'interface/const'
+    hits:
+      - {file: 'src/Contracts/HasName.php', line: 7, kind: const, name: 'PREFIX', text: 'PREFIX = ''n_'''}
+
+  - id: decl-import-alias-short-name
+    spec: '02 §3.3'
+    selector: 'import#S'
+    equivalent: ['import[alias=S]']
+    note: 'Nazwą krótką importu z aliasem jest alias.'
+    hits:
+      - {file: 'src/Models/User.php', line: 6, kind: import, text: 'Str as S'}
+
+  - id: decl-import-aliased-original-name
+    spec: '02 §3.3'
+    selector: 'import#Str'
+    note: 'Import Str as S ma nazwę krótką S; ostatni segment importowanej nazwy nie jest wtedy nazwą krótką.'
+    hits: []
+
+  - id: decl-import-aliased-by-fqn
+    spec: '02 §2.6, §3.3'
+    selector: 'import#App\Support\Str'
+    equivalent: ['import[fqn="App\Support\Str"]']
+    hits:
+      - {file: 'src/Models/User.php', line: 6, kind: import, text: 'Str as S'}
+
+  - id: decl-import-short-name-last-segment
+    spec: '02 §3.3'
+    selector: 'import#HasName'
+    equivalent: ['import#hasname']
+    hits:
+      - {file: 'src/Models/User.php', line: 5, kind: import, text: 'App\Contracts\HasName'}
+
+  - id: decl-import-with-alias
+    spec: '02 §2.6, §3.4'
+    selector: 'import[alias]'
+    hits:
+      - {file: 'src/Models/User.php', line: 6, kind: import, text: 'Str as S'}
+
+  - id: decl-method-abstract-written-only
+    spec: '02 §2.6'
+    selector: 'method.abstract'
+    note: 'Metoda interfejsu HasName::name nie ma modyfikatora abstract, więc nie ma flagi.'
+    hits:
+      - {file: 'src/Models/Model.php', line: 7, kind: method, name: 'table', text: 'abstract public function table(): string;'}
+
+  - id: decl-class-like-final-written-only
+    spec: '02 §2.6'
+    selector: 'class-like.final'
+    note: 'Enum Status nie ma modyfikatora final, więc nie ma flagi.'
+    hits:
+      - {file: 'src/Models/User.php', line: 12, kind: class, name: 'User', endLine: 34, head: '#[Entity(''users'')]'}
+
+  - id: decl-class-like-abstract-written-only
+    spec: '02 §2.6'
+    selector: 'class-like.abstract'
+    note: 'Interfejs HasName i trait Timestamps nie mają flagi abstract.'
+    hits:
+      - {file: 'src/Models/Model.php', line: 5, kind: class, name: 'Model', head: 'abstract class Model'}
+
+  - id: decl-interface-method-public-explicit
+    spec: '02 §2.6'
+    selector: 'interface/method.public'
+    hits:
+      - {file: 'src/Contracts/HasName.php', line: 9, kind: method, name: 'name', text: 'public function name(): string;'}
+
+  - id: decl-comment-includes-doc
+    spec: '02 §2.3'
+    selector: 'comment'
+    equivalent: ['comment.doc', 'doc']
+    note: 'Rodzaj doc jest podrzędny comment; obszar roboczy nie ma innych komentarzy.'
+    hits:
+      - {file: 'src/Models/User.php', line: 9, kind: doc, endLine: 11, head: '/**'}
+      - {file: 'src/Models/User.php', line: 24, kind: doc, text: '/** Nazwa tabeli. */'}
+
+  - id: decl-comment-not-doc
+    spec: '02 §2.3'
+    selector: 'comment:not(.doc)'
+    hits: []
+
+  - id: decl-order-doc-before-class
+    spec: '02 §2.8, §3.8'
+    selector: 'class#User, class#User>@doc'
+    note: 'Komentarz dokumentujący jest dzieckiem klasy, ale zaczyna się przed nią, więc w kolejności dokumentu stoi pierwszy.'
+    hits:
+      - {file: 'src/Models/User.php', line: 9, kind: doc, endLine: 11, head: '/**', via: 1}
+      - {file: 'src/Models/User.php', line: 12, kind: class, name: 'User', endLine: 34, head: '#[Entity(''users'')]', via: 0}
+
+  - id: decl-order-doc-before-method
+    spec: '02 §3.8'
+    selector: 'class#User/method#table, class#User/method#table>doc'
+    hits:
+      - {file: 'src/Models/User.php', line: 24, kind: doc, text: '/** Nazwa tabeli. */', via: 1}
+      - {file: 'src/Models/User.php', line: 25, kind: method, name: 'table', endLine: 28, head: 'public function table(): string', via: 0}
+
+  - id: decl-extends-fqn-pattern-is-not-suffix
+    spec: '02 §3.3, §3.4'
+    selector: 'class:extends(Models\Model)'
+    equivalent: ['class[extends="Models\Model"]']
+    note: 'Wartość z separatorem porównuje się z całą nazwą pełną App\Models\Model.'
+    hits: []
+
+  - id: decl-enum-case-name-case-sensitive
+    spec: '02 §3.3'
+    selector: 'enum-case#active'
+    hits: []
+
+  - id: decl-annotation-name-case-insensitive
+    spec: '02 §3.3'
+    selector: 'annotation#entity'
+    hits:
+      - {file: 'src/Models/User.php', line: 12, kind: annotation, name: 'Entity', text: 'Entity(''users'')'}

@@ -1,0 +1,896 @@
+suite: build
+# Budowa fragmentu i jego wydruk przez render() (dokument 03, rozdziały 13.2, 13.3, 13.5).
+# Oczekiwany tekst to układ PrettyPrinter\Standard z nikic/php-parser 5.9.0.
+cases:
+  # --- rodzaje -----------------------------------------------------------------------------
+  - id: build-class
+    spec: '03 §13.2'
+    build: [[class, Money]]
+    expect:
+      text: |-
+        class Money
+        {
+        }
+
+  - id: build-interface
+    spec: '03 §13.2'
+    build: [[interface, HasName]]
+    expect:
+      text: |-
+        interface HasName
+        {
+        }
+
+  - id: build-trait
+    spec: '03 §13.2'
+    build: [[trait, Timestamps]]
+    expect:
+      text: |-
+        trait Timestamps
+        {
+        }
+
+  - id: build-enum
+    spec: '03 §13.2'
+    build: [[enum, Status]]
+    expect:
+      text: |-
+        enum Status
+        {
+        }
+
+  - id: build-enum-backed
+    spec: '03 §13.2, §13.3'
+    note: 'Atrybut type wyliczenia to typ bazowy (13.5, uzupełnienia budowy fragmentu). Odstęp przed dwukropkiem pochodzi z drukarki.'
+    build: [[enum, Status, { type: string }], [enumCase, Active, { value: "'active'" }], [enumCase, 'Off', { value: "'off'" }]]
+    expect:
+      text: |-
+        enum Status : string
+        {
+            case Active = 'active';
+            case Off = 'off';
+        }
+
+  - id: build-enum-case-without-value
+    spec: '03 §13.2'
+    build: [[enum, Suit], [enumCase, Hearts], [enumCase, Spades]]
+    expect:
+      text: |-
+        enum Suit
+        {
+            case Hearts;
+            case Spades;
+        }
+
+  - id: build-function
+    spec: '03 §13.2'
+    build: [[function, sum]]
+    expect:
+      text: |-
+        function sum()
+        {
+        }
+
+  - id: build-method
+    spec: '03 §13.2'
+    note: 'Fragment metody bez rodzica drukuje się z pustym ciałem.'
+    build: [[method, create]]
+    expect:
+      text: |-
+        function create()
+        {
+        }
+
+  - id: build-param
+    spec: '03 §13.2'
+    build: [[param, amount]]
+    expect:
+      text: $amount
+
+  - id: build-property
+    spec: '03 §13.2, §13.5'
+    note: 'Właściwość PHP wymaga co najmniej jednego modyfikatora; fragment właściwości bez żadnej flagi modyfikatora drukuje się ze słowem public (wyjątek od reguły 1 z 13.5).'
+    build: [[property, amount]]
+    expect:
+      text: 'public $amount;'
+
+  - id: build-const
+    spec: '03 §13.2'
+    build: [[const, LIMIT, { value: '10' }]]
+    expect:
+      text: 'const LIMIT = 10;'
+
+  - id: build-namespace
+    spec: '03 §13.2'
+    build: [[namespace, App\Domain]]
+    expect:
+      text: 'namespace App\Domain;'
+
+  - id: build-namespace-global
+    spec: '03 §13.2'
+    note: 'Rodzaj bez nazwy pomija argument; przestrzeń nazw globalną drukarka zapisuje w klamrach.'
+    build: [[namespace], [class, A]]
+    expect:
+      text: |-
+        namespace {
+            class A
+            {
+            }
+        }
+
+  - id: build-import
+    spec: '03 §13.2'
+    build: [[import, App\Support\Str]]
+    expect:
+      text: 'use App\Support\Str;'
+
+  - id: build-import-alias
+    spec: '03 §13.2, §13.3'
+    build: [[import, App\Support\Str, { alias: S }]]
+    expect:
+      text: 'use App\Support\Str as S;'
+
+  - id: build-kind-trait-use
+    spec: '03 §13.2'
+    build: [[kind, trait-use, Timestamps]]
+    expect:
+      text: 'use Timestamps;'
+
+  - id: build-kind-declare
+    spec: '03 §13.2'
+    note: 'Pierwszy argument declare jest treścią deklaracji, atrybut value jej wartością (13.5, uzupełnienia budowy fragmentu). Odstęp po słowie declare pochodzi z drukarki.'
+    build: [[kind, declare, strict_types, { value: '1' }]]
+    expect:
+      text: 'declare (strict_types=1);'
+
+  - id: build-kind-string-equals-method
+    spec: '03 §13.2'
+    build: [[kind, class, Money]]
+    equivalent:
+      - [[class, Money]]
+    expect:
+      text: |-
+        class Money
+        {
+        }
+
+  - id: build-kind-enum-case-equals-method
+    spec: '03 §13.2'
+    build: [[enum, Suit], [kind, enum-case, Hearts]]
+    equivalent:
+      - [[enum, Suit], [enumCase, Hearts]]
+    expect:
+      text: |-
+        enum Suit
+        {
+            case Hearts;
+        }
+
+  # --- flagi -------------------------------------------------------------------------------
+  - id: build-flag-class-final
+    spec: '03 §13.3'
+    build: [[class, Money], [addFlag, final]]
+    expect:
+      text: |-
+        final class Money
+        {
+        }
+
+  - id: build-flag-class-abstract
+    spec: '03 §13.3'
+    build: [[class, Shape], [addFlag, abstract]]
+    expect:
+      text: |-
+        abstract class Shape
+        {
+        }
+
+  - id: build-flag-class-readonly
+    spec: '03 §13.3'
+    build: [[class, Point], [addFlag, readonly]]
+    render: { lang: php, version: '8.2' }
+    expect:
+      text: |-
+        readonly class Point
+        {
+        }
+
+  - id: build-flag-class-final-readonly
+    spec: '03 §13.3'
+    note: 'Kolejność modyfikatorów ustala wtyczka, nie kolejność wywołań (13.5, reguła 2).'
+    build: [[class, Point], [addFlag, final, readonly]]
+    render: { lang: php, version: '8.2' }
+    equivalent:
+      - [[class, Point], [addFlag, readonly, final]]
+      - [[class, Point], [addFlag, final], [addFlag, readonly]]
+    expect:
+      text: |-
+        final readonly class Point
+        {
+        }
+
+  - id: build-flag-method-public-static
+    spec: '03 §13.3'
+    build: [[method, of], [addFlag, public, static]]
+    equivalent:
+      - [[method, of], [addFlag, static, public]]
+    expect:
+      text: |-
+        public static function of()
+        {
+        }
+
+  - id: build-flag-method-final-protected-static
+    spec: '03 §13.3'
+    build: [[method, boot], [addFlag, static, final, protected]]
+    expect:
+      text: |-
+        final protected static function boot()
+        {
+        }
+
+  - id: build-flag-method-abstract
+    spec: '03 §13.3'
+    note: 'Metoda z flagą abstract drukuje się bez ciała.'
+    build: [[method, area], [addFlag, abstract, public]]
+    expect:
+      text: 'abstract public function area();'
+
+  - id: build-flag-method-none
+    spec: '03 §13.3, §13.5'
+    note: 'Brak flagi widoczności nie daje modyfikatora (13.5, reguła 1).'
+    build: [[method, helper]]
+    expect:
+      text: |-
+        function helper()
+        {
+        }
+
+  - id: build-flag-repeated
+    spec: '03 §13.3'
+    build: [[method, of], [addFlag, public], [addFlag, public]]
+    equivalent:
+      - [[method, of], [addFlag, public]]
+    expect:
+      text: |-
+        public function of()
+        {
+        }
+
+  - id: build-flag-property-private-readonly
+    spec: '03 §13.3'
+    build: [[property, amount, { type: int }], [addFlag, private, readonly]]
+    render: { lang: php, version: '8.1' }
+    expect:
+      text: 'private readonly int $amount;'
+
+  - id: build-flag-property-static
+    spec: '03 §13.3'
+    build: [[property, count, { type: int, default: '0' }], [addFlag, protected, static]]
+    expect:
+      text: 'protected static int $count = 0;'
+
+  - id: build-flag-const-public-final
+    spec: '03 §13.3'
+    build: [[const, LIMIT, { value: '10' }], [addFlag, public, final]]
+    render: { lang: php, version: '8.1' }
+    expect:
+      text: 'final public const LIMIT = 10;'
+
+  - id: build-flag-param-variadic
+    spec: '03 §13.3'
+    note: 'Flagi variadic i by-ref są we fragmencie modyfikatorami parametru (13.5, uzupełnienia budowy fragmentu).'
+    build: [[param, rest, { type: string }], [addFlag, variadic]]
+    expect:
+      text: 'string ...$rest'
+
+  - id: build-flag-param-by-ref
+    spec: '03 §13.3'
+    build: [[param, out, { type: array }], [addFlag, by-ref]]
+    expect:
+      text: 'array &$out'
+
+  - id: build-flag-param-by-ref-variadic
+    spec: '03 §13.3'
+    build: [[param, out], [addFlag, by-ref, variadic]]
+    expect:
+      text: '&...$out'
+
+  # --- atrybuty ----------------------------------------------------------------------------
+  - id: build-attr-named-equals-attr-call
+    spec: '03 §13.2'
+    build: [[param, amount, { type: int }]]
+    equivalent:
+      - [[param, amount], [attr, type, int]]
+    expect:
+      text: 'int $amount'
+
+  - id: build-attr-param-type-default
+    spec: '03 §13.3'
+    note: 'Wartość default jest tekstem źródłowym wyrażenia i trafia do wydruku bez zmiany.'
+    build: [[param, currency, { type: string, default: "'EUR'" }]]
+    equivalent:
+      - [[param, currency], [attr, default, "'EUR'"], [attr, type, string]]
+    expect:
+      text: "string $currency = 'EUR'"
+
+  - id: build-attr-default-expression-verbatim
+    spec: '03 §13.3'
+    note: 'Tekst wyrażenia nie jest formatowany.'
+    build: [[param, items, { type: array, default: 'array( 1,2 )' }]]
+    expect:
+      text: 'array $items = array( 1,2 )'
+
+  - id: build-attr-type-nullable
+    spec: '03 §13.5'
+    build: [[param, id, { type: '?int' }]]
+    expect:
+      text: '?int $id'
+
+  - id: build-attr-type-union
+    spec: '03 §13.5'
+    build: [[param, id, { type: int|string }]]
+    expect:
+      text: 'int|string $id'
+
+  - id: build-attr-type-class-name
+    spec: '03 §13.5'
+    build: [[param, user, { type: App\Models\User }]]
+    expect:
+      text: 'App\Models\User $user'
+
+  - id: build-attr-method-returns
+    spec: '03 §13.3'
+    build: [[method, amount, { returns: int }], [addFlag, public]]
+    expect:
+      text: |-
+        public function amount(): int
+        {
+        }
+
+  - id: build-attr-function-returns-void
+    spec: '03 §13.3'
+    build: [[function, boot, { returns: void }]]
+    expect:
+      text: |-
+        function boot(): void
+        {
+        }
+
+  - id: build-attr-property-type-default
+    spec: '03 §13.3'
+    build: [[property, name, { type: string, default: "''" }], [addFlag, public]]
+    expect:
+      text: "public string $name = '';"
+
+  - id: build-attr-visibility-equals-flag
+    spec: '03 §13.3'
+    note: 'attr(visibility) ustawia flagę widoczności, tak jak dyrektywa attr() z rozdziału 4.1.'
+    build: [[method, of], [attr, visibility, public]]
+    equivalent:
+      - [[method, of], [addFlag, public]]
+    expect:
+      text: |-
+        public function of()
+        {
+        }
+
+  - id: build-attr-visibility-replaces-flag
+    spec: '03 §13.3'
+    build: [[method, of], [addFlag, public], [attr, visibility, private]]
+    equivalent:
+      - [[method, of], [addFlag, private]]
+    expect:
+      text: |-
+        private function of()
+        {
+        }
+
+  - id: build-attr-visibility-null-on-property-prints-public
+    spec: '03 §13.5 reguła 1'
+    note: 'Po usunięciu jedynej flagi właściwość nie ma modyfikatora, więc drukuje się ze słowem public (wyjątek z reguły 1).'
+    build: [[property, p], [addFlag, private], [attr, visibility, null]]
+    expect:
+      text: 'public $p;'
+
+  - id: build-attr-visibility-null-removes
+    spec: '03 §13.3'
+    build: [[method, of], [addFlag, public, static], [attr, visibility, null]]
+    equivalent:
+      - [[method, of], [addFlag, static]]
+    expect:
+      text: |-
+        static function of()
+        {
+        }
+
+  - id: build-attr-null-removes
+    spec: '03 §13.3'
+    build: [[param, amount, { type: int }], [attr, type, null]]
+    equivalent:
+      - [[param, amount]]
+    expect:
+      text: $amount
+
+  - id: build-attr-overwrite
+    spec: '03 §13.3'
+    build: [[param, amount, { type: int }], [attr, type, float]]
+    equivalent:
+      - [[param, amount, { type: float }]]
+    expect:
+      text: 'float $amount'
+
+  - id: build-attr-class-extends
+    spec: '03 §13.3'
+    build: [[class, Money, { extends: Value }]]
+    expect:
+      text: |-
+        class Money extends Value
+        {
+        }
+
+  - id: build-attr-class-implements-list
+    spec: '03 §13.3'
+    build: [[class, Money, { implements: [Stringable, JsonSerializable] }]]
+    expect:
+      text: |-
+        class Money implements Stringable, JsonSerializable
+        {
+        }
+
+  - id: build-attr-class-implements-single
+    spec: '03 §13.3'
+    note: 'Napis jest listą jednoelementową.'
+    build: [[class, Money, { implements: Stringable }]]
+    equivalent:
+      - [[class, Money, { implements: [Stringable] }]]
+    expect:
+      text: |-
+        class Money implements Stringable
+        {
+        }
+
+  - id: build-attr-class-extends-implements
+    spec: '03 §13.3'
+    build: [[class, Money, { extends: Value, implements: [Stringable] }], [addFlag, final]]
+    expect:
+      text: |-
+        final class Money extends Value implements Stringable
+        {
+        }
+
+  - id: build-attr-interface-extends-list
+    spec: '03 §13.3'
+    build: [[interface, Shape, { extends: [HasArea, HasName] }]]
+    expect:
+      text: |-
+        interface Shape extends HasArea, HasName
+        {
+        }
+
+  - id: build-attr-enum-implements
+    spec: '03 §13.3'
+    build: [[enum, Status, { type: int, implements: [HasLabel] }], [enumCase, 'On', { value: '1' }]]
+    render: { lang: php, version: '8.1' }
+    expect:
+      text: |-
+        enum Status : int implements HasLabel
+        {
+            case On = 1;
+        }
+
+  - id: build-attr-const-value-expression
+    spec: '03 §13.3'
+    build: [[const, TTL, { value: '60 * 60' }], [addFlag, private]]
+    expect:
+      text: 'private const TTL = 60 * 60;'
+
+  - id: build-attr-const-typed
+    spec: '03 §13.3'
+    build: [[const, TTL, { type: int, value: '3600' }], [addFlag, public]]
+    render: { lang: php, version: '8.3' }
+    expect:
+      text: 'public const int TTL = 3600;'
+
+  # --- dzieci, tekst, role -----------------------------------------------------------------
+  - id: build-class-members-in-order
+    spec: '03 §13.3, §13.5'
+    note: 'Dzieci w jednej roli zachowują kolejność dodania; wtyczka nie sortuje składowych (13.5, reguła 3).'
+    build: [[class, Money], [append, { code: [[property, amount, { type: int }], [addFlag, private]] }, { code: [[const, ZERO, { value: '0' }]] }, { code: [[method, amount, { returns: int }], [addFlag, public]] }]]
+    expect:
+      text: |-
+        class Money
+        {
+            private int $amount;
+
+            const ZERO = 0;
+
+            public function amount(): int
+            {
+            }
+        }
+
+  - id: build-method-body-text
+    spec: '03 §13.3'
+    build: [[method, amount, { returns: int }], [addFlag, public], [append, 'return $this->amount;']]
+    expect:
+      text: |-
+        public function amount(): int
+        {
+            return $this->amount;
+        }
+
+  - id: build-method-body-text-multiline
+    spec: '03 §13.3'
+    note: 'Każda niepusta linia tekstu dostaje wcięcie miejsca wstawienia; wcięcie wewnątrz tekstu zostaje.'
+    build: [[function, clamp], [append, "if ($v < 0) {\n    return 0;\n}\nreturn $v;"]]
+    expect:
+      text: |-
+        function clamp()
+        {
+            if ($v < 0) {
+                return 0;
+            }
+            return $v;
+        }
+
+  - id: build-method-body-two-texts
+    spec: '03 §13.3'
+    build: [[function, run], [append, a();], [append, b();]]
+    expect:
+      text: |-
+        function run()
+        {
+            a();
+            b();
+        }
+
+  - id: build-method-body-prepend-text
+    spec: '03 §13.3'
+    build: [[function, run], [append, b();], [prepend, a();]]
+    equivalent:
+      - [[function, run], [append, a();], [append, b();]]
+    expect:
+      text: |-
+        function run()
+        {
+            a();
+            b();
+        }
+
+  - id: build-body-text-trailing-newline-ignored
+    spec: '03 §13.3'
+    note: 'Końcowy znak końca linii tekstu nie tworzy pustej linii.'
+    build: [[function, run], [append, "a();\n"]]
+    equivalent:
+      - [[function, run], [append, a();]]
+    expect:
+      text: |-
+        function run()
+        {
+            a();
+        }
+
+  - id: build-body-text-blank-line-kept
+    spec: '03 §13.3'
+    note: 'Pusta linia wewnątrz tekstu zostaje pusta, bez wcięcia.'
+    build: [[function, run], [append, "a();\n\nb();"]]
+    expect:
+      text: |-
+        function run()
+        {
+            a();
+
+            b();
+        }
+
+  - id: build-class-body-text
+    spec: '03 §13.3'
+    note: 'Tekst w roli body klasy to składowe zapisane w źródle.'
+    build: [[class, Money], [append, 'public $amount = 0;']]
+    expect:
+      text: |-
+        class Money
+        {
+            public $amount = 0;
+        }
+
+  - id: build-class-body-text-between-fragments
+    spec: '03 §13.3'
+    build: [[class, Money], [property, a], [addFlag, public], [root], [append, '// środek'], [method, b]]
+    expect:
+      text: |-
+        class Money
+        {
+            public $a;
+            // środek
+            function b()
+            {
+            }
+        }
+
+  - id: build-explicit-role-body
+    spec: '03 §13.3'
+    build: [[function, run], [append, a();, body]]
+    equivalent:
+      - [[function, run], [append, a();]]
+    expect:
+      text: |-
+        function run()
+        {
+            a();
+        }
+
+  - id: build-explicit-role-params
+    spec: '03 §13.3'
+    build: [[function, sum], [append, { code: [[param, a]] }, params]]
+    equivalent:
+      - [[function, sum], [param, a]]
+    expect:
+      text: |-
+        function sum($a)
+        {
+        }
+
+  - id: build-doc-class
+    spec: '03 §13.3'
+    build: [[class, Money], [append, '/** Kwota w groszach. */', doc]]
+    expect:
+      text: |-
+        /** Kwota w groszach. */
+        class Money
+        {
+        }
+
+  - id: build-doc-multiline-method
+    spec: '03 §13.3'
+    note: 'Komentarz dokumentujący dostaje wcięcie deklaracji.'
+    build: [[class, Money], [method, of], [addFlag, public], [append, "/**\n * Tworzy kwotę.\n */", doc]]
+    expect:
+      text: |-
+        class Money
+        {
+            /**
+             * Tworzy kwotę.
+             */
+            public function of()
+            {
+            }
+        }
+
+  - id: build-doc-property
+    spec: '03 §13.3'
+    build: [[property, amount, { type: int }], [addFlag, private], [append, '/** @var int */', doc]]
+    expect:
+      text: |-
+        /** @var int */
+        private int $amount;
+
+  - id: build-prepend-fragment
+    spec: '03 §13.3'
+    build: [[class, Money], [method, b], [root], [prepend, { code: [[method, a]] }]]
+    equivalent:
+      - [[class, Money], [method, a], [root], [method, b]]
+    expect:
+      text: |-
+        class Money
+        {
+            function a()
+            {
+            }
+
+            function b()
+            {
+            }
+        }
+
+  - id: build-prepend-param
+    spec: '03 §13.3'
+    build: [[function, sum], [param, b], [root], [prepend, { code: [[param, a]] }]]
+    equivalent:
+      - [[function, sum], [param, a], [param, b]]
+    expect:
+      text: |-
+        function sum($a, $b)
+        {
+        }
+
+  - id: build-params-in-order
+    spec: '03 §13.5'
+    build: [[function, sum, { returns: int }], [param, a, { type: int }], [param, b, { type: int }], [param, c, { type: int, default: '0' }]]
+    expect:
+      text: |-
+        function sum(int $a, int $b, int $c = 0): int
+        {
+        }
+
+  - id: build-interface-method-without-body
+    spec: '03 §13.3'
+    note: 'Metoda interfejsu drukuje się bez ciała.'
+    build: [[interface, HasArea], [method, area, { returns: float }], [addFlag, public]]
+    expect:
+      text: |-
+        interface HasArea
+        {
+            public function area(): float;
+        }
+
+  - id: build-interface-const
+    spec: '03 §13.3'
+    build: [[interface, Limits], [const, MAX, { value: '10' }]]
+    expect:
+      text: |-
+        interface Limits
+        {
+            const MAX = 10;
+        }
+
+  - id: build-trait-members
+    spec: '03 §13.3'
+    build: [[trait, Timestamps], [property, createdAt, { type: '?int', default: 'null' }], [addFlag, public], [method, touch, { returns: void }], [addFlag, public], [append, '$this->createdAt = time();']]
+    expect:
+      text: |-
+        trait Timestamps
+        {
+            public ?int $createdAt = null;
+
+            public function touch(): void
+            {
+                $this->createdAt = time();
+            }
+        }
+
+  - id: build-class-trait-use
+    spec: '03 §13.3'
+    build: [[class, User], [kind, trait-use, Timestamps], [kind, trait-use, SoftDeletes]]
+    expect:
+      text: |-
+        class User
+        {
+            use Timestamps;
+            use SoftDeletes;
+        }
+
+  - id: build-enum-with-method
+    spec: '03 §13.3'
+    build: [[enum, Status, { type: string }], [enumCase, Active, { value: "'a'" }], [method, label, { returns: string }], [addFlag, public], [append, 'return ucfirst($this->value);']]
+    render: { lang: php, version: '8.1' }
+    expect:
+      text: |-
+        enum Status : string
+        {
+            case Active = 'a';
+
+            public function label(): string
+            {
+                return ucfirst($this->value);
+            }
+        }
+
+  - id: build-namespace-with-imports-and-class
+    spec: '03 §13.3'
+    note: 'Pusta linia po deklaracji namespace pochodzi z drukarki; importy nie są sortowane (13.5, reguła 3).'
+    build: [[namespace, App\Domain], [import, App\Support\Str], [import, JsonSerializable], [class, Money, { implements: JsonSerializable }], [addFlag, final]]
+    expect:
+      text: |-
+        namespace App\Domain;
+
+        use App\Support\Str;
+        use JsonSerializable;
+
+        final class Money implements JsonSerializable
+        {
+        }
+
+  - id: build-namespace-with-function-and-const
+    spec: '03 §13.3'
+    build: [[namespace, App], [const, VERSION, { value: "'1.0'" }], [function, version, { returns: string }], [append, 'return VERSION;']]
+    expect:
+      text: |-
+        namespace App;
+
+        const VERSION = '1.0';
+        function version(): string
+        {
+            return VERSION;
+        }
+
+  - id: build-example-from-spec
+    spec: '03 §13.1'
+    build: [[class, Money], [addFlag, final], [method, of, { returns: self }], [addFlag, public, static], [append, 'return new self($amount, $currency);'], [param, amount, { type: int }], [param, currency, { type: string, default: "'EUR'" }]]
+    expect:
+      text: |-
+        final class Money
+        {
+            public static function of(int $amount, string $currency = 'EUR'): self
+            {
+                return new self($amount, $currency);
+            }
+        }
+
+  # --- łamanie sygnatury (03 §13.5 reguła 3) -------------------------------------------
+  - id: build-signature-120-chars-stays-on-one-line
+    spec: '03 §13.5'
+    note: "Linia sygnatury ma dokładnie 120 znaków: bez łamania."
+    build: [["function","ffffffffffffffffffffffffffffffff"],["param","alpha",{"type":"int"}],["param","beta",{"type":"array","default":"['a' => 1, 'b' => f(1, 2)]"}],["param","gamma",{"type":"string","default":"'x, y)'"}]]
+    render: { lang: php, version: '8.2' }
+    expect:
+      text: |-
+        function ffffffffffffffffffffffffffffffff(int $alpha, array $beta = ['a' => 1, 'b' => f(1, 2)], string $gamma = 'x, y)')
+        {
+        }
+
+  - id: build-signature-121-chars-is-wrapped
+    spec: '03 §13.5'
+    note: "Linia sygnatury ma 121 znaków: każdy parametr w osobnej linii, przecinek końcowy, klamra w linii nawiasu zamykającego. Przecinki w wartości domyślnej i w napisie nie dzielą parametrów."
+    build: [["function","fffffffffffffffffffffffffffffffff"],["param","alpha",{"type":"int"}],["param","beta",{"type":"array","default":"['a' => 1, 'b' => f(1, 2)]"}],["param","gamma",{"type":"string","default":"'x, y)'"}]]
+    render: { lang: php, version: '8.2' }
+    expect:
+      text: |-
+        function fffffffffffffffffffffffffffffffff(
+            int $alpha,
+            array $beta = ['a' => 1, 'b' => f(1, 2)],
+            string $gamma = 'x, y)',
+        ) {
+        }
+
+  - id: build-signature-wrapped-php-74-without-trailing-comma
+    spec: '03 §13.5'
+    note: "Przed PHP 8.0 lista parametrów nie ma przecinka końcowego."
+    build: [["function","fffffffffffffffffffffffffffffffff"],["param","alpha",{"type":"int"}],["param","beta",{"type":"array","default":"['a' => 1, 'b' => f(1, 2)]"}],["param","gamma",{"type":"string","default":"'x, y)'"}]]
+    render: { lang: php, version: '7.4' }
+    expect:
+      text: |-
+        function fffffffffffffffffffffffffffffffff(
+            int $alpha,
+            array $beta = ['a' => 1, 'b' => f(1, 2)],
+            string $gamma = 'x, y)'
+        ) {
+        }
+
+  - id: build-signature-wrapped-promoted-params
+    spec: '03 §13.5'
+    note: "Parametry promowane łamią się tak samo."
+    build: [["class","Customer"],["method","__construct"],["addFlag","public"],["param","identifier",{"type":"int"}],["addFlag","private","readonly"],["param","fullDisplayName",{"type":"string"}],["addFlag","private","readonly"],["param","emailAddress",{"type":"?string","default":"null"}],["addFlag","private","readonly"],["param","registeredAt",{"type":"\\DateTimeImmutable"}],["addFlag","private","readonly"]]
+    render: { lang: php, version: '8.2' }
+    expect:
+      text: |-
+        class Customer
+        {
+            public function __construct(
+                private readonly int $identifier,
+                private readonly string $fullDisplayName,
+                private readonly ?string $emailAddress = null,
+                private readonly \DateTimeImmutable $registeredAt,
+            ) {
+            }
+        }
+
+  - id: build-signature-wrapped-interface-method
+    spec: '03 §13.5'
+    note: "Metoda bez ciała: nawias zamykający ze średnikiem."
+    build: [["interface","Repository"],["method","mmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm"],["addFlag","public"],["param","alphaParameter",{"type":"int"}],["param","betaParameter",{"type":"string"}],["param","gammaParameter",{"type":"float"}]]
+    render: { lang: php, version: '8.2' }
+    expect:
+      text: |-
+        interface Repository
+        {
+            public function mmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm(
+                int $alphaParameter,
+                string $betaParameter,
+                float $gammaParameter,
+            );
+        }
+
+  - id: build-signature-wrapped-with-return-type
+    spec: '03 §13.5'
+    build: [["function","gggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggg",{"returns":"?array"}],["param","alphaParameter",{"type":"int"}],["param","betaParameter",{"type":"string"}],["end"],["append","return null;"]]
+    render: { lang: php, version: '8.2' }
+    expect:
+      text: |-
+        function gggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggg(
+            int $alphaParameter,
+            string $betaParameter,
+        ): ?array {
+            return null;
+        }

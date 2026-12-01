@@ -1,0 +1,119 @@
+suite: cli
+# Wiersz poleceń: schema i explain (dokument 03, rozdział 6.5).
+cases:
+  # --- schema i explain: specyfikacja nie podaje postaci wyjścia -------------------
+  - id: cli-schema-php
+    spec: 03 §6.5
+    note: 'Wyjście wymienia rodzaje, flagi, atrybuty i role; sprawdzana jest obecność wybranych nazw.'
+    workspace:
+      files:
+        a.php: |
+          <?php
+    args:
+      - schema
+      - php
+      - --lang-version=8.2
+    expect:
+      exit: 0
+      stdout_contains:
+        - enum
+        - readonly
+        - declare
+        - returns
+        - params
+
+  - id: cli-schema-php-no-version
+    spec: 03 §6.5
+    workspace:
+      files:
+        a.php: |
+          <?php
+    args:
+      - schema
+      - php
+    expect:
+      exit: 0
+      stdout_contains:
+        - class
+        - method
+        - use-group
+
+  - id: cli-schema-unknown-language
+    spec: 03 §6.5
+    workspace:
+      files:
+        a.php: |
+          <?php
+    args:
+      - schema
+      - rust
+    expect:
+      exit: 2
+      stdout: ''
+      stderr_contains:
+        - rust
+
+  - id: cli-schema-bad-version
+    spec: 03 §6.5
+    workspace:
+      files:
+        a.php: |
+          <?php
+    args:
+      - schema
+      - php
+      - --lang-version=abc
+    expect:
+      exit: 2
+      stdout: ''
+      stderr_contains:
+        - abc
+
+  - id: cli-explain
+    spec: 03 §6.5
+    note: Wyjście zawiera zapis tekstowy selektora i plan zapytania; sprawdzana jest obecność rodzaju i wzorca nazwy.
+    workspace:
+      files:
+        a.php: |
+          <?php
+    args:
+      - explain
+      - 'file/class.final#*Factory'
+    expect:
+      exit: 0
+      stdout_contains:
+        - class
+        - Factory
+
+  - id: cli-explain-bad-selector
+    spec: '03 §6.5, 02 §8'
+    workspace:
+      files:
+        a.php: |
+          <?php
+    args:
+      - explain
+      - metod
+    expect:
+      exit: 2
+      stdout: ''
+      stderr_contains:
+        - unknown-kind
+
+  - id: cli-explain-does-not-read-files
+    spec: 03 §6.5
+    note: 'explain kompiluje selektor i nie wykonuje zapytania, więc plik z błędem składni nie przeszkadza.'
+    workspace:
+      parse-errors:
+        - a.php
+      files:
+        a.php: |
+          <?php
+          this is not php
+    args:
+      - explain
+      - class
+    expect:
+      exit: 0
+      stdout_contains:
+        - class

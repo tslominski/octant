@@ -1,0 +1,620 @@
+suite: rules
+# Plik reguł: reguły z polem do (dokument 03, rozdział 4.2).
+cases:
+  # --- przykład ze specyfikacji ----------------------------------------------------
+  - id: rules-attr-sum-float
+    spec: 03 §4.2
+    workspace:
+      files:
+        a.php: |
+          <?php
+          function sum(int $a, int $b) {
+              return $a + $b;
+          }
+    file:
+      rules:
+        - id: sum-float
+          select: 'function#sum/param[type=int]'
+          do:
+            - attr:
+                type: float
+    expect:
+      files:
+        a.php: |
+          <?php
+          function sum(float $a, float $b) {
+              return $a + $b;
+          }
+
+  # --- każda postać dyrektywy z tabeli dyrektyw ------------------------------------
+  - id: rules-do-rename
+    spec: 03 §4.2
+    workspace:
+      files:
+        a.php: |
+          <?php
+          class Foo {
+              public static function create(): self {
+                  return new self();
+              }
+          }
+    file:
+      rules:
+        - id: r
+          select: 'class#Foo/method#create'
+          do:
+            - rename: make
+    expect:
+      files:
+        a.php: |
+          <?php
+          class Foo {
+              public static function make(): self {
+                  return new self();
+              }
+          }
+
+  - id: rules-do-attr-null
+    spec: 03 §4.2
+    note: 'Wartość null w YAML usuwa atrybut, jak attr(''returns'', null).'
+    workspace:
+      files:
+        a.php: |
+          <?php
+          class Foo {
+              public static function create(): self {
+                  return new self();
+              }
+          }
+    file:
+      rules:
+        - id: r
+          select: 'method#create'
+          do:
+            - attr:
+                returns: null
+    expect:
+      files:
+        a.php: |
+          <?php
+          class Foo {
+              public static function create() {
+                  return new self();
+              }
+          }
+
+  - id: rules-do-attr-two-keys
+    spec: 03 §4.2
+    note: Mapa attr z kilkoma kluczami to kilka dyrektyw attr() w kolejności kluczy.
+    workspace:
+      files:
+        a.php: |
+          <?php
+          function f(int $a) {}
+    file:
+      rules:
+        - id: r
+          select: 'function#f/param'
+          do:
+            - attr:
+                type: float
+                default: '0.0'
+    expect:
+      files:
+        a.php: |
+          <?php
+          function f(float $a = 0.0) {}
+
+  - id: rules-do-addflag
+    spec: 03 §4.2
+    workspace:
+      files:
+        a.php: |
+          <?php
+          class Point {}
+    file:
+      rules:
+        - id: r
+          select: 'class#Point'
+          do:
+            - addFlag: final
+    expect:
+      files:
+        a.php: |
+          <?php
+          final class Point {}
+
+  - id: rules-do-removeflag
+    spec: 03 §4.2
+    workspace:
+      files:
+        a.php: |
+          <?php
+          class Foo {
+              public static function create(): self {
+                  return new self();
+              }
+          }
+    file:
+      rules:
+        - id: r
+          select: 'method#create'
+          do:
+            - removeFlag: static
+    expect:
+      files:
+        a.php: |
+          <?php
+          class Foo {
+              public function create(): self {
+                  return new self();
+              }
+          }
+
+  - id: rules-do-toggleflag
+    spec: 03 §4.2
+    workspace:
+      files:
+        a.php: |
+          <?php
+          final class A {}
+          class B {}
+    file:
+      rules:
+        - id: r
+          select: class
+          do:
+            - toggleFlag: final
+    expect:
+      files:
+        a.php: |
+          <?php
+          class A {}
+          final class B {}
+
+  - id: rules-do-replacewith-template
+    spec: '03 §4.1, §4.2'
+    workspace:
+      files:
+        a.php: |
+          <?php
+          $s = iconv('UTF-8', 'ASCII', $raw);
+    file:
+      rules:
+        - id: r
+          select: 'iconv()[args=3]'
+          do:
+            - replaceWith: 'mb_convert_encoding({{@args[3]}}, {{@args[2]}}, {{@args[1]}})'
+    expect:
+      files:
+        a.php: |
+          <?php
+          $s = mb_convert_encoding($raw, 'ASCII', 'UTF-8');
+
+  - id: rules-do-text
+    spec: 03 §4.2
+    note: 'text() nie interpretuje wstawek, także w pliku reguł.'
+    workspace:
+      files:
+        a.php: |
+          <?php
+          $s = 'old';
+    file:
+      rules:
+        - id: r
+          select: string
+          do:
+            - text: '''{{self}}'''
+    expect:
+      files:
+        a.php: |
+          <?php
+          $s = '{{self}}';
+
+  - id: rules-do-wrap
+    spec: 03 §4.2
+    workspace:
+      files:
+        a.php: |
+          <?php
+          $name = read_name($row);
+    file:
+      rules:
+        - id: r
+          select: read_name()
+          do:
+            - wrap: 'trim({{self}})'
+    expect:
+      files:
+        a.php: |
+          <?php
+          $name = trim(read_name($row));
+
+  - id: rules-do-unwrap
+    spec: 03 §4.2
+    workspace:
+      files:
+        a.php: |
+          <?php
+          $n = intval($raw) + 1;
+    file:
+      rules:
+        - id: r
+          select: intval()
+          do:
+            - unwrap: true
+    expect:
+      files:
+        a.php: |
+          <?php
+          $n = $raw + 1;
+
+  - id: rules-do-before
+    spec: 03 §4.2
+    workspace:
+      files:
+        a.php: |
+          <?php
+          function f() {
+              return 1;
+          }
+    file:
+      rules:
+        - id: r
+          select: 'function#f//return'
+          do:
+            - before: audit();
+    expect:
+      files:
+        a.php: |
+          <?php
+          function f() {
+              audit();
+              return 1;
+          }
+
+  - id: rules-do-after
+    spec: 03 §4.2
+    workspace:
+      files:
+        a.php: |
+          <?php
+          function f() {
+              start();
+              return 1;
+          }
+    file:
+      rules:
+        - id: r
+          select: 'expression-statement:has(>start())'
+          do:
+            - after: audit();
+    expect:
+      files:
+        a.php: |
+          <?php
+          function f() {
+              start();
+              audit();
+              return 1;
+          }
+
+  - id: rules-do-prepend
+    spec: 03 §4.2
+    workspace:
+      files:
+        a.php: |
+          <?php
+          function f() {
+              return 1;
+          }
+    file:
+      rules:
+        - id: r
+          select: 'function#f'
+          do:
+            - prepend: audit();
+    expect:
+      files:
+        a.php: |
+          <?php
+          function f() {
+              audit();
+              return 1;
+          }
+
+  - id: rules-do-append
+    spec: 03 §4.2
+    workspace:
+      files:
+        a.php: |
+          <?php
+          function f() {
+              start();
+          }
+    file:
+      rules:
+        - id: r
+          select: 'function#f'
+          do:
+            - append: finish();
+    expect:
+      files:
+        a.php: |
+          <?php
+          function f() {
+              start();
+              finish();
+          }
+
+  - id: rules-do-prepend-role
+    spec: 03 §4.2
+    workspace:
+      files:
+        a.php: |
+          <?php
+          function f(int $b) {}
+    file:
+      rules:
+        - id: r
+          select: 'function#f'
+          do:
+            - prepend:
+                text: 'int $a'
+                role: params
+    expect:
+      files:
+        a.php: |
+          <?php
+          function f(int $a, int $b) {}
+
+  - id: rules-do-append-role
+    spec: 03 §4.2
+    workspace:
+      files:
+        a.php: |
+          <?php
+          function f(int $a) {}
+    file:
+      rules:
+        - id: r
+          select: 'function#f'
+          do:
+            - append:
+                text: 'int $b = 0'
+                role: params
+    expect:
+      files:
+        a.php: |
+          <?php
+          function f(int $a, int $b = 0) {}
+
+  - id: rules-do-remove
+    spec: 03 §4.2
+    workspace:
+      files:
+        a.php: |
+          <?php
+          function f($a, $b, $c) {}
+    file:
+      rules:
+        - id: r
+          select: 'function#f/param#b'
+          do:
+            - remove: true
+    expect:
+      files:
+        a.php: |
+          <?php
+          function f($a, $c) {}
+
+  # --- kilka dyrektyw, kilka dopasowań, kilka plików -------------------------------
+  - id: rules-do-two-directives
+    spec: 03 §4.2
+    note: Dyrektywy jednej reguły trafiają do jednego zatwierdzenia.
+    workspace:
+      files:
+        a.php: |
+          <?php
+          class Foo {
+              public static function create(): self {
+                  return new self();
+              }
+          }
+    file:
+      rules:
+        - id: r
+          select: 'method#create'
+          do:
+            - rename: make
+            - removeFlag: static
+    expect:
+      files:
+        a.php: |
+          <?php
+          class Foo {
+              public function make(): self {
+                  return new self();
+              }
+          }
+
+  - id: rules-do-many-hits-many-files
+    spec: 03 §4.2
+    workspace:
+      files:
+        src/a.php: |
+          <?php
+          function a(int $x, int $y) {}
+        src/b.php: |
+          <?php
+          function b(int $z, string $s) {}
+        c.php: |
+          <?php
+          function c(string $s) {}
+    file:
+      rules:
+        - id: r
+          select: 'param[type=int]'
+          do:
+            - attr:
+                type: float
+    expect:
+      files:
+        src/a.php: |
+          <?php
+          function a(float $x, float $y) {}
+        src/b.php: |
+          <?php
+          function b(float $z, string $s) {}
+      unchanged:
+        - c.php
+
+  - id: rules-do-no-hits
+    spec: 03 §4.2
+    note: Reguła bez dopasowań nie zmienia plików i nie jest błędem.
+    workspace:
+      files:
+        a.php: |
+          <?php
+          function sum(int $a, int $b) {
+              return $a + $b;
+          }
+    file:
+      rules:
+        - id: r
+          select: 'function#sum/param[type=string]'
+          do:
+            - attr:
+                type: float
+    expect:
+      unchanged:
+        - a.php
+
+  - id: rules-do-with-message
+    spec: 03 §4.2
+    note: Reguła z do i z message zmienia kod i raportuje każde dopasowanie; komunikat powstaje z kodu sprzed zmiany.
+    workspace:
+      files:
+        a.php: |
+          <?php
+          function sum(int $a, int $b) {
+              return $a + $b;
+          }
+    file:
+      rules:
+        - id: sum-float
+          select: 'function#sum/param[type=int]'
+          message: 'parametr {{name}} dostaje typ float'
+          do:
+            - attr:
+                type: float
+    expect:
+      reports:
+        - rule: sum-float
+          severity: warning
+          file: a.php
+          line: 2
+          message: parametr a dostaje typ float
+        - rule: sum-float
+          severity: warning
+          file: a.php
+          line: 2
+          message: parametr b dostaje typ float
+      files:
+        a.php: |
+          <?php
+          function sum(float $a, float $b) {
+              return $a + $b;
+          }
+
+  - id: rules-do-crlf-bom
+    spec: '03 §4.4, §5.1'
+    workspace:
+      eol: crlf
+      bom: true
+      files:
+        a.php: |
+          <?php
+          function sum(int $a, int $b) {
+              return $a + $b;
+          }
+    file:
+      rules:
+        - id: r
+          select: 'function#sum'
+          do:
+            - prepend: audit();
+    expect:
+      files:
+        a.php: |
+          <?php
+          function sum(int $a, int $b) {
+              audit();
+              return $a + $b;
+          }
+
+  - id: rules-do-language-version
+    spec: '03 §4.2, §6.3'
+    workspace:
+      languages:
+        php: '8.1'
+      files:
+        a.php: |
+          <?php
+          class Point {
+              public int $n;
+          }
+    file:
+      rules:
+        - id: r
+          select: 'property#n'
+          do:
+            - addFlag: readonly
+    expect:
+      files:
+        a.php: |
+          <?php
+          class Point {
+              public readonly int $n;
+          }
+
+  - id: rules-empty-list
+    spec: 03 §4.2
+    note: Pusta lista reguł jest poprawnym plikiem reguł.
+    workspace:
+      files:
+        a.php: |
+          <?php
+          function sum(int $a, int $b) {
+              return $a + $b;
+          }
+    file:
+      rules: []
+    expect:
+      unchanged:
+        - a.php
+
+  - id: rules-do-attr-quoted-number
+    spec: 03 §4.2
+    note: 'Wartość atrybutu zapisana jako napis YAML trafia do kodu znak w znak: ''0.0'' daje 0.0.'
+    workspace:
+      files:
+        a.php: |
+          <?php
+          function sum(float $a, int $b) {
+              return $a + $b;
+          }
+    file:
+      rules:
+        - id: r
+          select: 'param#a'
+          do:
+            - attr:
+                default: '0.0'
+    expect:
+      files:
+        a.php: |
+          <?php
+          function sum(float $a = 0.0, int $b) {
+              return $a + $b;
+          }

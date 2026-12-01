@@ -1,0 +1,925 @@
+suite: build
+# Workspace::create(): nowy plik w zbiorze zmian (dokument 03, rozdział 13.4).
+# Treść nowego pliku: nagłówek "<?php" i pusta linia, wydruk fragmentów, końcowy znak końca linii.
+cases:
+  # --- treść nowego pliku ------------------------------------------------------------------
+  - id: create-one-fragment
+    spec: '03 §13.4'
+    note: 'Nagłówek pliku to "<?php" i pusta linia; plik kończy się znakiem końca linii.'
+    workspace:
+      files:
+        src/Old.php: |
+          <?php
+          namespace App;
+
+          class Old
+          {
+          }
+    create: src/Domain/Money.php
+    items: [[[namespace, App\Domain], [class, Money], [addFlag, final], [method, of, { returns: self }], [addFlag, public, static], [append, 'return new self();']]]
+    expect:
+      files:
+        src/Domain/Money.php: |
+          <?php
+
+          namespace App\Domain;
+
+          final class Money
+          {
+              public static function of(): self
+              {
+                  return new self();
+              }
+          }
+      find:
+        - selector: 'file#"Money.php"/namespace#App\Domain/class#Money.final/method#of.public.static[returns=self]'
+          count: 1
+
+  - id: create-class-without-namespace
+    spec: '03 §13.4'
+    workspace:
+      files:
+        src/Old.php: |
+          <?php
+          namespace App;
+
+          class Old
+          {
+          }
+    create: lib/A.php
+    items: [[[class, A]]]
+    expect:
+      files:
+        lib/A.php: |
+          <?php
+
+          class A
+          {
+          }
+      find:
+        - selector: '"lib/A.php"/class#A'
+          count: 1
+
+  - id: create-several-fragments
+    spec: '03 §13.4'
+    note: 'Kilka fragmentów drukuje się w kolejności argumentów, każdy od nowej linii, bez pustej linii między nimi (układ drukarki).'
+    workspace:
+      files:
+        src/Old.php: |
+          <?php
+          namespace App;
+
+          class Old
+          {
+          }
+    create: src/helpers.php
+    items: [[[function, a]], [[function, b, { returns: void }]], [[const, V, { value: '1' }]]]
+    expect:
+      files:
+        src/helpers.php: |
+          <?php
+
+          function a()
+          {
+          }
+          function b(): void
+          {
+          }
+          const V = 1;
+      find:
+        - selector: '"src/helpers.php"/function'
+          count: 2
+        - selector: '"src/helpers.php"//const#V'
+          count: 1
+
+  - id: create-declare-then-namespace
+    spec: '03 §13.4'
+    workspace:
+      files:
+        src/Old.php: |
+          <?php
+          namespace App;
+
+          class Old
+          {
+          }
+    create: src/Strict.php
+    items: [[[kind, declare, strict_types, { value: '1' }]], [[namespace, App], [class, Strict]]]
+    expect:
+      files:
+        src/Strict.php: |
+          <?php
+
+          declare (strict_types=1);
+          namespace App;
+
+          class Strict
+          {
+          }
+      find:
+        - selector: '"src/Strict.php"/declare'
+          count: 1
+        - selector: '"src/Strict.php"/namespace#App/class#Strict'
+          count: 1
+
+  - id: create-from-named-fragment
+    spec: '03 §13.4'
+    note: 'Fragment brany od korzenia (13.3, reguła 2): łańcuch kończy się na parametrze.'
+    workspace:
+      files:
+        src/Old.php: |
+          <?php
+          namespace App;
+
+          class Old
+          {
+          }
+    fragments:
+      a: [[class, A], [method, x], [param, p]]
+    create: src/A.php
+    items: [{ ref: a }]
+    expect:
+      files:
+        src/A.php: |
+          <?php
+
+          class A
+          {
+              function x($p)
+              {
+              }
+          }
+      find:
+        - selector: '"src/A.php"/class#A/method#x/param#p'
+          count: 1
+
+  - id: create-text
+    spec: '03 §13.4'
+    note: 'Tekst jest treścią pliku bez zmian: wtyczka nie dodaje nagłówka do tekstu.'
+    workspace:
+      files:
+        src/Old.php: |
+          <?php
+          namespace App;
+
+          class Old
+          {
+          }
+    create: src/raw.php
+    text: |
+      <?php
+      // ręcznie
+      function raw() {}
+    expect:
+      files:
+        src/raw.php: |
+          <?php
+          // ręcznie
+          function raw() {}
+      find:
+        - selector: '"src/raw.php"/function#raw'
+          count: 1
+
+  - id: create-text-file-without-plugin
+    spec: '03 §13.4'
+    workspace:
+      files:
+        src/Old.php: |
+          <?php
+          namespace App;
+
+          class Old
+          {
+          }
+    create: notes/todo.txt
+    text: |
+      jedna linia
+    expect:
+      files:
+        notes/todo.txt: |
+          jedna linia
+      find:
+        - selector: 'file#"todo.txt"'
+          count: 1
+
+  - id: create-in-root
+    spec: '03 §13.4'
+    workspace:
+      files:
+        src/Old.php: |
+          <?php
+          namespace App;
+
+          class Old
+          {
+          }
+    create: A.php
+    items: [[[interface, A]]]
+    expect:
+      files:
+        A.php: |
+          <?php
+
+          interface A
+          {
+          }
+      find:
+        - selector: 'file#"A.php"[depth=1]/interface#A'
+          count: 1
+
+  # --- migawka, diff, zapis ----------------------------------------------------------------
+  - id: create-visible-after-commit-only
+    spec: '03 §13.4, §4.3'
+    note: 'Selektor wykonany przed zatwierdzeniem nie widzi pliku ze zbioru zmian: stała trafia tylko do klasy Old.'
+    workspace:
+      files:
+        src/Old.php: |
+          <?php
+          namespace App;
+
+          class Old
+          {
+          }
+    steps:
+      - create: src/A.php
+        items: [[[class, A]]]
+        commit: false
+      - selector: 'class'
+        use: append
+        code: [[const, V, { value: '1' }]]
+    expect:
+      files:
+        src/A.php: |
+          <?php
+
+          class A
+          {
+          }
+        src/Old.php: |
+          <?php
+          namespace App;
+
+          class Old
+          {
+              const V = 1;
+          }
+      find:
+        - selector: 'class#Old/const#V'
+          count: 1
+        - selector: 'class#A/const#V'
+          count: 0
+        - selector: 'class#A'
+          count: 1
+
+  - id: create-then-edit-after-commit
+    spec: '03 §13.4, §4.3'
+    note: 'Po zatwierdzeniu nowy plik jest zwykłym plikiem migawki.'
+    workspace:
+      files:
+        src/Old.php: |
+          <?php
+          namespace App;
+
+          class Old
+          {
+          }
+    steps:
+      - create: src/A.php
+        items: [[[class, A]]]
+      - selector: 'class#A'
+        use: append
+        code: [[method, x], [addFlag, public]]
+    expect:
+      files:
+        src/A.php: |
+          <?php
+
+          class A
+          {
+              public function x()
+              {
+              }
+          }
+      find:
+        - selector: '"src/A.php"/class#A/method#x.public'
+          count: 1
+
+  - id: create-diff-new-file
+    spec: '03 §13.4, §4.4'
+    note: 'Nowy plik w diff(): nagłówek "--- /dev/null", blok "@@ -0,0 +1,N @@".'
+    workspace:
+      files:
+        src/Old.php: |
+          <?php
+          namespace App;
+
+          class Old
+          {
+          }
+    create: src/A.php
+    items: [[[class, A], [method, x]]]
+    expect:
+      files:
+        src/A.php: |
+          <?php
+
+          class A
+          {
+              function x()
+              {
+              }
+          }
+      diff: |
+        --- /dev/null
+        +++ b/src/A.php
+        @@ -0,0 +1,8 @@
+        +<?php
+        +
+        +class A
+        +{
+        +    function x()
+        +    {
+        +    }
+        +}
+      find:
+        - selector: 'class#A/method#x'
+          count: 1
+
+  - id: create-diff-with-edit-in-document-order
+    spec: '03 §13.4, §4.4'
+    note: 'Pliki nowe i zmienione w jednym diffie, w kolejności dokumentu.'
+    workspace:
+      files:
+        src/b.php: |
+          <?php
+          class B
+          {
+          }
+    steps:
+      - create: src/a/z.php
+        items: [[[class, Z]]]
+        commit: false
+      - create: src/c.php
+        items: [[[class, C]]]
+        commit: false
+      - selector: 'class#B'
+        use: append
+        code: [[const, V, { value: '1' }]]
+    expect:
+      files:
+        src/a/z.php: |
+          <?php
+
+          class Z
+          {
+          }
+        src/b.php: |
+          <?php
+          class B
+          {
+              const V = 1;
+          }
+        src/c.php: |
+          <?php
+
+          class C
+          {
+          }
+      diff: |
+        --- /dev/null
+        +++ b/src/a/z.php
+        @@ -0,0 +1,5 @@
+        +<?php
+        +
+        +class Z
+        +{
+        +}
+        --- a/src/b.php
+        +++ b/src/b.php
+        @@ -1,4 +1,5 @@
+         <?php
+         class B
+         {
+        +    const V = 1;
+         }
+        --- /dev/null
+        +++ b/src/c.php
+        @@ -0,0 +1,5 @@
+        +<?php
+        +
+        +class C
+        +{
+        +}
+      find:
+        - selector: 'class'
+          count: 3
+
+  - id: create-write-creates-directories
+    spec: '03 §13.4, §4.4'
+    note: 'write() tworzy brakujące katalogi i zwraca ścieżki zapisanych plików.'
+    workspace:
+      files:
+        src/Old.php: |
+          <?php
+          namespace App;
+
+          class Old
+          {
+          }
+    create: src/Deep/Er/A.php
+    items: [[[class, A]]]
+    write: true
+    expect:
+      files:
+        src/Deep/Er/A.php: |
+          <?php
+
+          class A
+          {
+          }
+      written:
+        - src/Deep/Er/A.php
+      find:
+        - selector: '"src/Deep/Er/A.php"/class#A'
+          count: 1
+
+  - id: create-write-with-edit
+    spec: '03 §13.4, §4.4'
+    workspace:
+      files:
+        src/Old.php: |
+          <?php
+          namespace App;
+
+          class Old
+          {
+          }
+    steps:
+      - create: src/New.php
+        items: [[[class, Fresh]]]
+        commit: false
+      - selector: 'class#Old'
+        use: append
+        code: [[const, V, { value: '1' }]]
+    write: true
+    expect:
+      files:
+        src/New.php: |
+          <?php
+
+          class Fresh
+          {
+          }
+        src/Old.php: |
+          <?php
+          namespace App;
+
+          class Old
+          {
+              const V = 1;
+          }
+      written:
+        - src/New.php
+        - src/Old.php
+      find:
+        - selector: 'class'
+          count: 2
+
+  - id: create-two-files-one-commit
+    spec: '03 §13.4'
+    workspace:
+      files:
+        src/Old.php: |
+          <?php
+          namespace App;
+
+          class Old
+          {
+          }
+    steps:
+      - create: src/A.php
+        items: [[[class, A]]]
+        commit: false
+      - create: src/B.php
+        items: [[[class, B]]]
+    expect:
+      files:
+        src/A.php: |
+          <?php
+
+          class A
+          {
+          }
+        src/B.php: |
+          <?php
+
+          class B
+          {
+          }
+      find:
+        - selector: 'class'
+          count: 3
+
+  - id: create-reset-drops-file
+    spec: '03 §13.4, §4.4'
+    note: 'reset() porzuca niezatwierdzone utworzenie pliku.'
+    workspace:
+      files:
+        src/Old.php: |
+          <?php
+          namespace App;
+
+          class Old
+          {
+          }
+    steps:
+      - create: src/A.php
+        items: [[[class, A]]]
+        commit: false
+      - reset: true
+    expect:
+      unchanged:
+        - src/Old.php
+      absent:
+        - src/A.php
+      find:
+        - selector: 'class'
+          count: 1
+
+  - id: create-after-reset-same-path
+    spec: '03 §13.4, §4.4'
+    workspace:
+      files:
+        src/Old.php: |
+          <?php
+          namespace App;
+
+          class Old
+          {
+          }
+    steps:
+      - create: src/A.php
+        items: [[[class, A]]]
+        commit: false
+      - reset: true
+        commit: false
+      - create: src/A.php
+        items: [[[class, Second]]]
+    expect:
+      files:
+        src/A.php: |
+          <?php
+
+          class Second
+          {
+          }
+      find:
+        - selector: 'class#Second'
+          count: 1
+        - selector: 'class#A'
+          count: 0
+
+  # --- wersja języka nowego pliku ----------------------------------------------------------
+  - id: create-version-from-workspace
+    spec: '03 §13.4, §6.3'
+    workspace:
+      languages:
+        php: '8.1'
+      files:
+        src/Old.php: |
+          <?php
+          namespace App;
+
+          class Old
+          {
+          }
+    create: src/Status.php
+    items: [[[enum, Status, { type: string }], [enumCase, 'On', { value: "'on'" }]]]
+    expect:
+      files:
+        src/Status.php: |
+          <?php
+
+          enum Status : string
+          {
+              case On = 'on';
+          }
+      find:
+        - selector: 'file#"Status.php"[lang-version=8.1]/enum#Status/enum-case#On'
+          count: 1
+        - selector: 'enum#Status[type=string]'
+          count: 1
+        - selector: 'enum[type=int]'
+          count: 0
+
+  - id: create-version-from-composer
+    spec: '03 §13.4, §6.3'
+    note: 'Wersja nowego pliku wynika z composer.json, tak jak dla plików istniejących.'
+    workspace:
+      files:
+        composer.json: |
+          {"require": {"php": "^8.1"}}
+        src/Old.php: |
+          <?php
+          class Old
+          {
+          }
+    create: src/Status.php
+    items: [[[enum, Status], [enumCase, 'On']]]
+    expect:
+      files:
+        src/Status.php: |
+          <?php
+
+          enum Status
+          {
+              case On;
+          }
+      find:
+        - selector: 'file#"Status.php"[lang-version=8.1]/enum#Status'
+          count: 1
+
+  - id: create-err-version-from-composer
+    spec: '03 §13.4, §6.3'
+    note: 'Enum w pliku PHP 8.0: błąd version zgłasza create().'
+    workspace:
+      files:
+        composer.json: |
+          {"require": {"php": "^8.0"}}
+        src/Old.php: |
+          <?php
+          class Old
+          {
+          }
+    create: src/Status.php
+    items: [[[enum, Status], [enumCase, 'On']]]
+    expect:
+      error: { code: version, step: 1 }
+      absent:
+        - src/Status.php
+
+  - id: create-err-version-readonly-class
+    spec: '03 §13.4, §6.3'
+    workspace:
+      languages:
+        php: '8.1'
+      files:
+        src/Old.php: |
+          <?php
+          namespace App;
+
+          class Old
+          {
+          }
+    create: src/P.php
+    items: [[[class, P], [addFlag, readonly]]]
+    expect:
+      error: { code: version, step: 1 }
+      absent:
+        - src/P.php
+
+  - id: create-err-version-typed-const
+    spec: '03 §13.4, §6.3'
+    workspace:
+      languages:
+        php: '8.2'
+      files:
+        src/Old.php: |
+          <?php
+          namespace App;
+
+          class Old
+          {
+          }
+    create: src/C.php
+    items: [[[class, C], [const, 'N', { type: int, value: '1' }]]]
+    expect:
+      error: { code: version, step: 1 }
+      absent:
+        - src/C.php
+
+  # --- błędy create() ----------------------------------------------------------------------
+  - id: create-err-file-exists-in-snapshot
+    spec: '03 §13.4'
+    workspace:
+      files:
+        src/Old.php: |
+          <?php
+          namespace App;
+
+          class Old
+          {
+          }
+    create: src/Old.php
+    items: [[[class, Other]]]
+    expect:
+      error: { code: file-exists, step: 1 }
+      unchanged:
+        - src/Old.php
+
+  - id: create-err-file-exists-in-changeset
+    spec: '03 §13.4'
+    note: 'Druga próba utworzenia tej samej ścieżki w jednym zbiorze zmian. Po błędzie runner porzuca zbiór zmian, więc pliku nie ma w migawce.'
+    workspace:
+      files:
+        src/Old.php: |
+          <?php
+          namespace App;
+
+          class Old
+          {
+          }
+    steps:
+      - create: src/A.php
+        items: [[[class, A]]]
+        commit: false
+      - create: src/A.php
+        items: [[[class, Again]]]
+    expect:
+      error: { code: file-exists, step: 2 }
+      absent:
+        - src/A.php
+
+  - id: create-err-file-exists-after-commit
+    spec: '03 §13.4'
+    workspace:
+      files:
+        src/Old.php: |
+          <?php
+          namespace App;
+
+          class Old
+          {
+          }
+    steps:
+      - create: src/A.php
+        items: [[[class, A]]]
+      - create: src/A.php
+        items: [[[class, Again]]]
+    expect:
+      error: { code: file-exists, step: 2 }
+      files:
+        src/A.php: |
+          <?php
+
+          class A
+          {
+          }
+      find:
+        - selector: 'class#A'
+          count: 1
+        - selector: 'class#Again'
+          count: 0
+
+  - id: create-err-file-exists-text
+    spec: '03 §13.4'
+    workspace:
+      files:
+        src/Old.php: |
+          <?php
+          namespace App;
+
+          class Old
+          {
+          }
+    create: src/Old.php
+    text: |
+      <?php
+    expect:
+      error: { code: file-exists, step: 1 }
+      unchanged:
+        - src/Old.php
+
+  - id: create-err-syntax-in-body-text
+    spec: '03 §13.4, §5.3'
+    note: 'Tekst ciała sprawdza zatwierdzenie; po błędzie pliku nie ma w migawce.'
+    workspace:
+      files:
+        src/Old.php: |
+          <?php
+          namespace App;
+
+          class Old
+          {
+          }
+    create: src/A.php
+    items: [[[function, f], [append, 'return (;']]]
+    expect:
+      error: { code: syntax-after-edit, step: 1 }
+      absent:
+        - src/A.php
+
+  - id: create-err-syntax-in-text
+    spec: '03 §13.4, §5.3'
+    workspace:
+      files:
+        src/Old.php: |
+          <?php
+          namespace App;
+
+          class Old
+          {
+          }
+    create: src/A.php
+    text: |
+      <?php
+      class {
+    expect:
+      error: { code: syntax-after-edit, step: 1 }
+      absent:
+        - src/A.php
+
+  - id: create-err-not-applicable-param-as-file-item
+    spec: '03 §13.4'
+    note: 'Fragmentem pliku może być tylko rodzaj dozwolony na poziomie pliku: namespace, import, class, interface, trait, enum, function, const, declare.'
+    workspace:
+      files:
+        src/Old.php: |
+          <?php
+          namespace App;
+
+          class Old
+          {
+          }
+    create: src/A.php
+    items: [[[param, a]]]
+    expect:
+      error: { code: not-applicable, step: 1 }
+      absent:
+        - src/A.php
+
+  - id: create-err-not-applicable-method-as-file-item
+    spec: '03 §13.4'
+    workspace:
+      files:
+        src/Old.php: |
+          <?php
+          namespace App;
+
+          class Old
+          {
+          }
+    create: src/A.php
+    items: [[[method, x]]]
+    expect:
+      error: { code: not-applicable, step: 1 }
+      absent:
+        - src/A.php
+
+  - id: create-rule4-fragment-copied-at-create
+    spec: '03 §13.3 reguła 4'
+    note: 'create() kopiuje fragment: zmiana fragmentu po wywołaniu create(), a przed zatwierdzeniem, nie trafia do pliku.'
+    workspace:
+      files:
+        src/Old.php: |
+          <?php
+          class Old
+          {
+          }
+    fragments:
+      c: [[class, A]]
+    steps:
+      - create: src/A.php
+        items: [{ ref: c }]
+        commit: false
+      - extend: c
+        calls: [[addFlag, final]]
+    expect:
+      files:
+        src/A.php: |
+          <?php
+
+          class A
+          {
+          }
+      find:
+        - selector: 'class#A'
+          count: 1
+        - selector: 'class.final'
+          count: 0
+
+  - id: create-err-version-reported-by-call
+    spec: '03 §13.5'
+    note: 'Błąd version zgłasza wywołanie create(), nie zatwierdzenie: krok 1 nie zatwierdza, a błąd jest w kroku 1.'
+    workspace:
+      languages:
+        php: '8.0'
+      files:
+        src/Old.php: |
+          <?php
+          class Old
+          {
+          }
+    steps:
+      - create: src/Status.php
+        items: [[[enum, Status]]]
+        commit: false
+      - create: src/A.php
+        items: [[[class, A]]]
+    expect:
+      error: { code: version, step: 1 }
+      absent:
+        - src/Status.php
+        - src/A.php
+      unchanged:
+        - src/Old.php

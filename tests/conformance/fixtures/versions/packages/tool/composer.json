@@ -1,0 +1,6 @@
+{
+    "name": "fixture/tool",
+    "require": {
+        "php": "~8.3.0"
+    }
+}

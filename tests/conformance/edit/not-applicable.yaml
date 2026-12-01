@@ -1,0 +1,239 @@
+suite: edit
+# Dyrektywy bez zastosowania do węzła (dokument 03, rozdział 4.1, lista not-applicable).
+cases:
+  - id: na-attr-returns-on-class
+    spec: '03 §4.1'
+    workspace: {files: {a.php: "<?php\nclass A {}\n"}}
+    selector: 'class#A'
+    do: [{attr: {returns: int}}]
+    expect: {error: {code: not-applicable, step: 1}, unchanged: [a.php]}
+
+  - id: na-rename-on-if
+    spec: '03 §4.1'
+    workspace: {files: {a.php: "<?php\nif ($a) {\n    run();\n}\n"}}
+    selector: 'if'
+    do: [{rename: x}]
+    expect: {error: {code: not-applicable, step: 1}, unchanged: [a.php]}
+
+  - id: na-prepend-on-string
+    spec: '03 §4.1'
+    workspace: {files: {a.php: "<?php\n$s = 'abc';\n"}}
+    selector: 'string'
+    do: [{prepend: 'x'}]
+    expect: {error: {code: not-applicable, step: 1}, unchanged: [a.php]}
+
+  - id: na-unwrap-call-two-args
+    spec: '03 §4.1'
+    workspace: {files: {a.php: "<?php\n$n = max($a, $b);\n"}}
+    selector: 'max()'
+    do: [{unwrap: true}]
+    expect: {error: {code: not-applicable, step: 1}, unchanged: [a.php]}
+
+  - id: na-unwrap-call-no-args
+    spec: '03 §4.1'
+    workspace: {files: {a.php: "<?php\n$n = now();\n"}}
+    selector: 'now()'
+    do: [{unwrap: true}]
+    expect: {error: {code: not-applicable, step: 1}, unchanged: [a.php]}
+
+  - id: na-unwrap-if-with-else
+    spec: '03 §4.1'
+    workspace: {files: {a.php: "<?php\nif ($a) {\n    x();\n} else {\n    y();\n}\n"}}
+    selector: 'if'
+    do: [{unwrap: true}]
+    expect: {error: {code: not-applicable, step: 1}, unchanged: [a.php]}
+
+  - id: na-unwrap-if-with-elseif
+    spec: '03 §4.1'
+    workspace: {files: {a.php: "<?php\nif ($a) {\n    x();\n} elseif ($b) {\n    y();\n}\n"}}
+    selector: 'if'
+    do: [{unwrap: true}]
+    expect: {error: {code: not-applicable, step: 1}, unchanged: [a.php]}
+
+  - id: na-addflag-nullable-on-param
+    spec: '03 §4.1'
+    workspace: {files: {a.php: "<?php\nfunction f(int $a) {}\n"}}
+    selector: 'function#f/param'
+    do: [{addFlag: nullable}]
+    expect: {error: {code: not-applicable, step: 1}, unchanged: [a.php]}
+
+  - id: na-removeflag-optional-on-param
+    spec: '03 §4.1'
+    workspace: {files: {a.php: "<?php\nfunction f(int $a = 1) {}\n"}}
+    selector: 'function#f/param'
+    do: [{removeFlag: optional}]
+    expect: {error: {code: not-applicable, step: 1}, unchanged: [a.php]}
+
+  - id: na-toggleflag-generator-on-function
+    spec: '03 §4.1'
+    workspace: {files: {a.php: "<?php\nfunction f() { return 1; }\n"}}
+    selector: 'function#f'
+    do: [{toggleFlag: generator}]
+    expect: {error: {code: not-applicable, step: 1}, unchanged: [a.php]}
+
+  - id: na-attr-value-null-on-const
+    spec: '03 §4.1'
+    workspace: {files: {a.php: "<?php\nclass A {\n    const LIMIT = 10;\n}\n"}}
+    selector: 'const#LIMIT'
+    do: [{attr: {value: null}}]
+    expect: {error: {code: not-applicable, step: 1}, unchanged: [a.php]}
+
+  - id: na-addflag-abstract-on-method-with-body
+    spec: '03 §4.1'
+    workspace: {files: {a.php: "<?php\nabstract class A {\n    protected function run() {}\n}\n"}}
+    selector: 'method#run'
+    do: [{addFlag: abstract}]
+    expect: {error: {code: not-applicable, step: 1}, unchanged: [a.php]}
+
+  - id: na-removeflag-abstract-on-bodyless-method
+    spec: '03 §4.1'
+    workspace: {files: {a.php: "<?php\nabstract class A {\n    abstract protected function run();\n}\n"}}
+    selector: 'method.abstract'
+    do: [{removeFlag: abstract}]
+    expect: {error: {code: not-applicable, step: 1}, unchanged: [a.php]}
+
+  - id: na-attr-type-on-group-position
+    spec: '03 §4.1'
+    workspace: {files: {a.php: "<?php\nclass A {\n    public $a, $b;\n}\n"}}
+    selector: 'property#a'
+    do: [{attr: {type: int}}]
+    expect: {error: {code: not-applicable, step: 1}, unchanged: [a.php]}
+
+  - id: na-addflag-static-on-group-position
+    spec: '03 §4.1'
+    workspace: {files: {a.php: "<?php\nclass A {\n    public $a, $b;\n}\n"}}
+    selector: 'property#b'
+    do: [{addFlag: static}]
+    expect: {error: {code: not-applicable, step: 1}, unchanged: [a.php]}
+
+  - id: na-attr-visibility-on-group-const-position
+    spec: '03 §4.1'
+    workspace: {files: {a.php: "<?php\nclass A {\n    const X = 1, Y = 2;\n}\n"}}
+    selector: 'const#X'
+    do: [{attr: {visibility: private}}]
+    expect: {error: {code: not-applicable, step: 1}, unchanged: [a.php]}
+
+  - id: na-attr-type-on-all-group-positions
+    spec: '03 §4.1'
+    workspace: {files: {a.php: "<?php\nclass A {\n    public $a, $b;\n}\n"}}
+    selector: 'property'
+    do: [{attr: {type: int}}]
+    expect: {error: {code: not-applicable, step: 1}, unchanged: [a.php]}
+
+  - id: na-attr-visibility-null-on-sole-property-modifier
+    spec: '03 §4.1'
+    workspace: {files: {a.php: "<?php\nclass A {\n    public $x;\n}\n"}}
+    selector: 'property#x'
+    do: [{attr: {visibility: null}}]
+    expect: {error: {code: not-applicable, step: 1}, unchanged: [a.php]}
+
+  - id: na-removeflag-public-on-sole-property-modifier
+    spec: '03 §4.1'
+    workspace: {files: {a.php: "<?php\nclass A {\n    public $x;\n}\n"}}
+    selector: 'property#x'
+    do: [{removeFlag: public}]
+    expect: {error: {code: not-applicable, step: 1}, unchanged: [a.php]}
+
+  - id: na-attr-visibility-null-with-other-modifier-allowed
+    spec: '03 §4.1'
+    note: 'modyfikator widoczności nie jest jedynym modyfikatorem właściwości, więc usunięcie jest dozwolone'
+    workspace: {files: {a.php: "<?php\nclass A {\n    public static $x;\n}\n"}}
+    selector: 'property#x'
+    do: [{attr: {visibility: null}}]
+    expect: {files: {a.php: "<?php\nclass A {\n    static $x;\n}\n"}}
+
+  - id: na-error-is-atomic-across-hits
+    spec: '03 §4.1'
+    note: 'unwrap() ma zastosowanie do f($a), nie ma do g($a, $b); błąd dla jednego węzła odrzuca dyrektywę dla całej selekcji'
+    workspace: {files: {a.php: "<?php\n$x = f($a);\n$y = g($a, $b);\n"}}
+    selector: 'call.function'
+    do: [{unwrap: true}]
+    expect: {error: {code: not-applicable, step: 1}, unchanged: [a.php]}
+
+  - id: na-unwrap-try
+    spec: '03 §4.1'
+    workspace: {files: {a.php: "<?php\ntry {\n    a();\n} catch (E $e) {\n}\n"}}
+    selector: 'try'
+    do: [{unwrap: true}]
+    expect: {error: {code: not-applicable, step: 1}, unchanged: [a.php]}
+
+  # --- abstract na metodzie, ciało bez klamr ------------------------------
+  - id: na-addflag-abstract-on-bodyless-method
+    spec: '03 §4.1'
+    note: 'addFlag(abstract) na metodzie jest w 0.1 zawsze not-applicable, także gdy metoda nie ma ciała'
+    workspace: {files: {a.php: "<?php\nabstract class A {\n    protected function run();\n}\n"}}
+    selector: 'method#run'
+    do: [{addFlag: abstract}]
+    expect: {error: {code: not-applicable, step: 1}, unchanged: [a.php]}
+
+  - id: na-toggleflag-abstract-on-method
+    spec: '03 §4.1'
+    workspace: {files: {a.php: "<?php\nabstract class A {\n    abstract protected function run();\n}\n"}}
+    selector: 'method#run'
+    do: [{toggleFlag: abstract}]
+    expect: {error: {code: not-applicable, step: 1}, unchanged: [a.php]}
+
+  - id: na-remove-braceless-body-if
+    spec: '03 §4.1'
+    workspace: {files: {a.php: "<?php\nif ($d) log_it();\nnext_step();\n"}}
+    selector: 'expression-statement:has(>log_it())'
+    do: [{remove: true}]
+    expect: {error: {code: not-applicable, step: 1}, unchanged: [a.php]}
+
+  - id: na-remove-braceless-body-while
+    spec: '03 §4.1'
+    workspace: {files: {a.php: "<?php\nwhile (more()) step();\n"}}
+    selector: 'expression-statement:has(>step())'
+    do: [{remove: true}]
+    expect: {error: {code: not-applicable, step: 1}, unchanged: [a.php]}
+
+  - id: na-remove-braceless-body-else
+    spec: '03 §4.1'
+    workspace: {files: {a.php: "<?php\nif ($d) a(); else b();\n"}}
+    selector: 'expression-statement:has(>b())'
+    do: [{remove: true}]
+    expect: {error: {code: not-applicable, step: 1}, unchanged: [a.php]}
+
+  - id: na-before-braceless-body
+    spec: '03 §4.1'
+    note: 'wstawienie przed jedynym ciałem bez klamr wypchnęłoby instrukcję z if'
+    workspace: {files: {a.php: "<?php\nif ($d) log_it();\n"}}
+    selector: 'expression-statement:has(>log_it())'
+    do: [{before: 'x();'}]
+    expect: {error: {code: not-applicable, step: 1}, unchanged: [a.php]}
+
+  - id: na-after-braceless-body-own-line
+    spec: '03 §4.1'
+    workspace: {files: {a.php: "<?php\nif ($d)\n    log_it();\n"}}
+    selector: 'expression-statement:has(>log_it())'
+    do: [{after: 'x();'}]
+    expect: {error: {code: not-applicable, step: 1}, unchanged: [a.php]}
+
+  - id: na-append-to-if-with-braceless-body
+    spec: '03 §4.1'
+    workspace: {files: {a.php: "<?php\nif ($d) log_it();\n"}}
+    selector: 'if'
+    do: [{append: 'x();'}]
+    expect: {error: {code: not-applicable, step: 1}, unchanged: [a.php]}
+
+  - id: na-prepend-to-while-with-braceless-body
+    spec: '03 §4.1'
+    workspace: {files: {a.php: "<?php\nwhile (more()) step();\n"}}
+    selector: 'while'
+    do: [{prepend: 'x();'}]
+    expect: {error: {code: not-applicable, step: 1}, unchanged: [a.php]}
+
+  - id: na-unwrap-if-as-braceless-else-body
+    spec: '03 §4.1'
+    note: 'wewnętrzny if jest ciałem else bez klamr (else if); rozwinięcie wypchnęłoby y() z gałęzi else'
+    workspace: {files: {a.php: "<?php\nif ($a) {\n    w();\n} else if ($b) {\n    x();\n    y();\n}\n"}}
+    selector: 'else/if'
+    do: [{unwrap: true}]
+    expect: {error: {code: not-applicable, step: 1}, unchanged: [a.php]}
+
+  - id: na-unwrap-while-with-braceless-body
+    spec: '03 §4.1'
+    workspace: {files: {a.php: "<?php\nwhile (more()) step();\n"}}
+    selector: 'while'
+    do: [{unwrap: true}]
+    expect: {error: {code: not-applicable, step: 1}, unchanged: [a.php]}

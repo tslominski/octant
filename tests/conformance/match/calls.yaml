@@ -1,0 +1,347 @@
+suite: match
+workspace:
+  languages: {php: '8.2'}
+  files:
+    k.php: |
+      <?php
+      namespace App\Text;
+
+      use function Vendor\Str\slug;
+      use DB\Conn;
+
+      class Encoder
+      {
+          public static function toAscii(string $s, ?Encoder $o): string
+          {
+              $a = iconv('UTF-8', 'ASCII', $s);
+              $b = \iconv('UTF-8', 'ASCII', trim($s));
+              $c = slug($s);
+              $d = $this->save($a, ...$rest);
+              $e = $o?->save(mode: 'fast');
+              $f = Conn::open('x');
+              $g = new \DateTime('now');
+              $h = $fn($a);
+              $i = strlen(...);
+              $j = self::make();
+              return $o->load()->save($b);
+          }
+
+          public function other(): void
+          {
+              try {
+                  iconv('a', 'b', 'c');
+              } catch (\Exception $e) {
+              }
+              $m = 'save';
+              $this->$m();
+              iconv($x, $y);
+          }
+      }
+cases:
+  - id: call-sugar-function-name
+    spec: '02 §3.7, §6.7'
+    selector: 'iconv()'
+    equivalent: ['call.function#iconv', '"iconv"()', 'call.function[fqn=iconv]']
+    hits:
+      - {file: k.php, line: 11, kind: call, name: iconv, text: "iconv('UTF-8', 'ASCII', $s)"}
+      - {file: k.php, line: 12, kind: call, name: iconv, text: "\\iconv('UTF-8', 'ASCII', trim($s))"}
+      - {file: k.php, line: 27, kind: call, name: iconv, text: "iconv('a', 'b', 'c')"}
+      - {file: k.php, line: 32, kind: call, name: iconv, text: 'iconv($x, $y)'}
+
+  - id: call-flag-function
+    spec: '02 §2.6; 03 §10.3'
+    selector: 'call.function:not(.dynamic)'
+    hits:
+      - {file: k.php, line: 11, kind: call, name: iconv, text: "iconv('UTF-8', 'ASCII', $s)"}
+      - {file: k.php, line: 12, kind: call, name: iconv, text: "\\iconv('UTF-8', 'ASCII', trim($s))"}
+      - {file: k.php, line: 12, kind: call, name: trim, text: 'trim($s)'}
+      - {file: k.php, line: 13, kind: call, name: slug, text: 'slug($s)'}
+      - {file: k.php, line: 19, kind: call, name: strlen, text: 'strlen(...)'}
+      - {file: k.php, line: 27, kind: call, name: iconv, text: "iconv('a', 'b', 'c')"}
+      - {file: k.php, line: 32, kind: call, name: iconv, text: 'iconv($x, $y)'}
+
+  - id: call-flag-dynamic
+    spec: '02 §2.6, §6.7'
+    selector: 'call.dynamic'
+    hits:
+      - {file: k.php, line: 18, kind: call, text: '$fn($a)'}
+      - {file: k.php, line: 31, kind: call, text: '$this->$m()'}
+
+  - id: call-dynamic-function-keeps-function-flag
+    spec: '03 §10.3'
+    note: 'Expr\FuncCall z wyrażeniem zamiast nazwy ma obie flagi: .function i .dynamic.'
+    selector: 'call.function.dynamic'
+    hits:
+      - {file: k.php, line: 18, kind: call, text: '$fn($a)'}
+
+  - id: call-flag-method
+    spec: '02 §2.6, §3.8; 03 §10.3'
+    note: 'Wywołania $o->load()->save($b) i $o->load() zaczynają się w tym samym bajcie; przodek poprzedza potomka (02 §3.8).'
+    selector: 'call.method'
+    hits:
+      - {file: k.php, line: 14, kind: call, name: save, text: '$this->save($a, ...$rest)'}
+      - {file: k.php, line: 15, kind: call, name: save, text: "$o?->save(mode: 'fast')"}
+      - {file: k.php, line: 21, kind: call, name: save, text: '$o->load()->save($b)'}
+      - {file: k.php, line: 21, kind: call, name: load, text: '$o->load()'}
+      - {file: k.php, line: 31, kind: call, text: '$this->$m()'}
+
+  - id: call-method-by-name
+    spec: '02 §6.7'
+    selector: 'call.method#save'
+    hits:
+      - {file: k.php, line: 14, kind: call, name: save, text: '$this->save($a, ...$rest)'}
+      - {file: k.php, line: 15, kind: call, name: save, text: "$o?->save(mode: 'fast')"}
+      - {file: k.php, line: 21, kind: call, name: save, text: '$o->load()->save($b)'}
+
+  - id: call-flag-nullsafe
+    spec: '02 §2.6'
+    selector: 'call.nullsafe'
+    equivalent: ['call.method.nullsafe#save']
+    hits:
+      - {file: k.php, line: 15, kind: call, name: save, text: "$o?->save(mode: 'fast')"}
+
+  - id: call-flag-static
+    spec: '02 §2.6'
+    selector: 'call.static'
+    hits:
+      - {file: k.php, line: 16, kind: call, name: open, text: "Conn::open('x')"}
+      - {file: k.php, line: 20, kind: call, name: make, text: 'self::make()'}
+
+  - id: call-static-on-class-by-fqn
+    spec: '02 §2.6, §3.3, §6.7'
+    selector: 'call.static[class=DB\*]'
+    equivalent: ['call[fqn="DB\Conn::open"]', 'call.static[fqn^="DB\"]', 'call.static[class="DB\Conn"]', 'call.static[class=conn]', 'call.static#open']
+    note: 'Nazwą krótką call.static jest nazwa metody; atrybut class zawiera rozwiązaną nazwę klasy i porównuje się jak wzorzec nazwy (02 §2.6, §3.4).'
+    hits:
+      - {file: k.php, line: 16, kind: call, name: open, text: "Conn::open('x')", attrs: {fqn: 'DB\Conn::open'}}
+
+  - id: call-flag-new
+    spec: '02 §2.4, §6.7'
+    selector: 'call.new'
+    equivalent: ['call.new#DateTime', 'call.new[class=DateTime]', 'call[class=datetime]']
+    hits:
+      - {file: k.php, line: 17, kind: call, name: DateTime, text: "new \\DateTime('now')"}
+
+  - id: call-flag-callable-ref
+    spec: '02 §2.6'
+    selector: 'call.callable-ref'
+    hits:
+      - {file: k.php, line: 19, kind: call, name: strlen, text: 'strlen(...)'}
+
+  - id: call-ambiguous-namespace-iconv
+    spec: '02 §2.6, §6.7'
+    selector: 'call.function.ambiguous-namespace#iconv'
+    hits:
+      - {file: k.php, line: 11, kind: call, name: iconv, text: "iconv('UTF-8', 'ASCII', $s)"}
+      - {file: k.php, line: 27, kind: call, name: iconv, text: "iconv('a', 'b', 'c')"}
+      - {file: k.php, line: 32, kind: call, name: iconv, text: 'iconv($x, $y)'}
+
+  - id: call-ambiguous-namespace-all
+    spec: '02 §2.6'
+    selector: 'call.ambiguous-namespace'
+    hits:
+      - {file: k.php, line: 11, kind: call, name: iconv, text: "iconv('UTF-8', 'ASCII', $s)"}
+      - {file: k.php, line: 12, kind: call, name: trim, text: 'trim($s)'}
+      - {file: k.php, line: 19, kind: call, name: strlen, text: 'strlen(...)'}
+      - {file: k.php, line: 27, kind: call, name: iconv, text: "iconv('a', 'b', 'c')"}
+      - {file: k.php, line: 32, kind: call, name: iconv, text: 'iconv($x, $y)'}
+
+  - id: call-fqn-from-use-function
+    spec: '02 §2.6; 03 §7'
+    selector: 'call[fqn="Vendor\Str\slug"]'
+    equivalent: ['call#Vendor\Str\*', 'call#Vendor\Str\slug', 'slug()']
+    hits:
+      - {file: k.php, line: 13, kind: call, name: slug, text: 'slug($s)', attrs: {fqn: 'Vendor\Str\slug'}}
+
+  - id: call-fqn-not-ambiguous-with-use-function
+    spec: '02 §2.6'
+    selector: 'slug().ambiguous-namespace'
+    hits: []
+
+  - id: call-sugar-glob
+    spec: '02 §3.7'
+    selector: 's*()'
+    equivalent: ['"s*"()']
+    hits:
+      - {file: k.php, line: 13, kind: call, name: slug, text: 'slug($s)'}
+      - {file: k.php, line: 19, kind: call, name: strlen, text: 'strlen(...)'}
+
+  - id: call-args-count
+    spec: '02 §2.6'
+    selector: 'iconv()[args=3]'
+    hits:
+      - {file: k.php, line: 11, kind: call, name: iconv, text: "iconv('UTF-8', 'ASCII', $s)"}
+      - {file: k.php, line: 12, kind: call, name: iconv, text: "\\iconv('UTF-8', 'ASCII', trim($s))"}
+      - {file: k.php, line: 27, kind: call, name: iconv, text: "iconv('a', 'b', 'c')"}
+
+  - id: call-args-count-outside-try
+    spec: '02 §6.7'
+    selector: 'iconv()[args=3]:not(:in(try))'
+    hits:
+      - {file: k.php, line: 11, kind: call, name: iconv, text: "iconv('UTF-8', 'ASCII', $s)"}
+      - {file: k.php, line: 12, kind: call, name: iconv, text: "\\iconv('UTF-8', 'ASCII', trim($s))"}
+
+  - id: call-args-zero
+    spec: '02 §2.6'
+    selector: 'call[args=0]:not(.callable-ref)'
+    hits:
+      - {file: k.php, line: 20, kind: call, name: make, text: 'self::make()'}
+      - {file: k.php, line: 21, kind: call, name: load, text: '$o->load()'}
+      - {file: k.php, line: 31, kind: call, text: '$this->$m()'}
+
+  - id: call-arg-pseudo-variable
+    spec: '02 §3.6, §6.7'
+    selector: 'iconv():arg(3, variable)'
+    equivalent: ['iconv():has(>arg:nth(3)>:is(variable))', 'iconv():has(>arg:nth(3)>variable)']
+    hits:
+      - {file: k.php, line: 11, kind: call, name: iconv, text: "iconv('UTF-8', 'ASCII', $s)"}
+
+  - id: call-arg-pseudo-selector-list
+    spec: '02 §3.6'
+    selector: 'iconv():arg(1, string, variable)'
+    hits:
+      - {file: k.php, line: 11, kind: call, name: iconv, text: "iconv('UTF-8', 'ASCII', $s)"}
+      - {file: k.php, line: 12, kind: call, name: iconv, text: "\\iconv('UTF-8', 'ASCII', trim($s))"}
+      - {file: k.php, line: 27, kind: call, name: iconv, text: "iconv('a', 'b', 'c')"}
+      - {file: k.php, line: 32, kind: call, name: iconv, text: 'iconv($x, $y)'}
+
+  - id: call-arg-pseudo-missing-position
+    spec: '02 §3.6'
+    selector: 'iconv():arg(3, *)'
+    equivalent: ['iconv()[args>=3]']
+    hits:
+      - {file: k.php, line: 11, kind: call, name: iconv, text: "iconv('UTF-8', 'ASCII', $s)"}
+      - {file: k.php, line: 12, kind: call, name: iconv, text: "\\iconv('UTF-8', 'ASCII', trim($s))"}
+      - {file: k.php, line: 27, kind: call, name: iconv, text: "iconv('a', 'b', 'c')"}
+
+  - id: arg-third-of-iconv
+    spec: '02 §2.4, §2.8'
+    selector: 'iconv()>arg:nth(3)'
+    equivalent: ['iconv()>@args:nth(3)', 'iconv()>arg:last:not(:nth(2))']
+    hits:
+      - {file: k.php, line: 11, kind: arg, text: '$s'}
+      - {file: k.php, line: 12, kind: arg, text: 'trim($s)'}
+      - {file: k.php, line: 27, kind: arg, text: "'c'"}
+
+  - id: arg-index-attr
+    spec: '02 §2.6'
+    selector: 'iconv()>arg[index=3]'
+    equivalent: ['iconv()>arg:nth(3)']
+    hits:
+      - {file: k.php, line: 11, kind: arg, text: '$s'}
+      - {file: k.php, line: 12, kind: arg, text: 'trim($s)'}
+      - {file: k.php, line: 27, kind: arg, text: "'c'"}
+
+  - id: arg-flag-spread
+    spec: '02 §2.6'
+    selector: 'arg.spread'
+    hits:
+      - {file: k.php, line: 14, kind: arg, text: '...$rest'}
+
+  - id: arg-flag-named
+    spec: '02 §2.6'
+    selector: 'arg.named'
+    equivalent: ['arg[name=mode]', 'arg[name]']
+    hits:
+      - {file: k.php, line: 15, kind: arg, text: "mode: 'fast'", attrs: {name: mode}}
+
+  - id: arg-value-role
+    spec: '02 §2.4, §2.8'
+    selector: 'call.new>arg>@value'
+    hits:
+      - {file: k.php, line: 17, kind: string, text: "'now'"}
+
+  - id: arg-named-value
+    spec: '02 §2.8'
+    selector: 'arg.named>string@value'
+    hits:
+      - {file: k.php, line: 15, kind: string, text: "'fast'"}
+
+  - id: call-args-role
+    spec: '02 §2.8'
+    selector: 'call.static>@args'
+    equivalent: ['call.static>arg']
+    hits:
+      - {file: k.php, line: 16, kind: arg, text: "'x'"}
+
+  - id: call-receiver-role
+    spec: '02 §2.8, §3.8'
+    note: 'W linii 21 wywołanie $o->load() i zmienna $o zaczynają się w tym samym bajcie; przodek poprzedza potomka.'
+    selector: 'call.method>@receiver'
+    hits:
+      - {file: k.php, line: 14, kind: variable, name: this, text: '$this'}
+      - {file: k.php, line: 15, kind: variable, name: o, text: '$o'}
+      - {file: k.php, line: 21, kind: call, name: load, text: '$o->load()'}
+      - {file: k.php, line: 21, kind: variable, name: o, text: '$o'}
+      - {file: k.php, line: 31, kind: variable, name: this, text: '$this'}
+
+  - id: call-save-on-this
+    spec: '02 §6.7'
+    selector: 'call.method#save:has(>$this@receiver)'
+    hits:
+      - {file: k.php, line: 14, kind: call, name: save, text: '$this->save($a, ...$rest)'}
+
+  - id: call-callee-role-dynamic
+    spec: '02 §2.8'
+    note: 'Rola callee: wyrażenie wyznaczające wywoływaną funkcję albo nazwę metody w wywołaniu dynamicznym.'
+    selector: 'call.dynamic>variable@callee'
+    hits:
+      - {file: k.php, line: 18, kind: variable, name: fn, text: '$fn'}
+      - {file: k.php, line: 31, kind: variable, name: m, text: '$m'}
+
+  - id: call-nested-in-call
+    spec: '02 §5'
+    selector: 'call//call'
+    hits:
+      - {file: k.php, line: 12, kind: call, name: trim, text: 'trim($s)'}
+      - {file: k.php, line: 21, kind: call, name: load, text: '$o->load()'}
+
+  - id: call-in-static-method
+    spec: '02 §6.1, §6.7'
+    selector: 'method.static//iconv()'
+    hits:
+      - {file: k.php, line: 11, kind: call, name: iconv, text: "iconv('UTF-8', 'ASCII', $s)"}
+      - {file: k.php, line: 12, kind: call, name: iconv, text: "\\iconv('UTF-8', 'ASCII', trim($s))"}
+
+  - id: call-this-in-static-method
+    spec: '02 §6.7'
+    selector: 'method.static//$this'
+    hits:
+      - {file: k.php, line: 14, kind: variable, name: this, text: '$this'}
+
+  - id: calls-pseudo
+    spec: '02 §3.6'
+    selector: 'method:calls(iconv)'
+    equivalent: ['method:has(/call#iconv)']
+    hits:
+      - {file: k.php, line: 9, endLine: 22, kind: method, name: toAscii, head: 'public static function toAscii('}
+      - {file: k.php, line: 24, endLine: 33, kind: method, name: other, head: 'public function other(): void'}
+
+  - id: calls-pseudo-nested-argument
+    spec: '02 §3.6'
+    selector: 'method:calls(trim)'
+    hits:
+      - {file: k.php, line: 9, endLine: 22, kind: method, name: toAscii, head: 'public static function toAscii('}
+
+  - id: calls-pseudo-glob
+    spec: '02 §3.6'
+    selector: 'method:calls(lo*)'
+    hits:
+      - {file: k.php, line: 9, endLine: 22, kind: method, name: toAscii, head: 'public static function toAscii('}
+
+  - id: call-static-self-not-resolved
+    spec: '02 §2.6'
+    selector: 'call.static[class=self]'
+    equivalent: ['call[fqn="self::make"]', 'call.static#make']
+    note: 'Nazwy self, static i parent nie są rozwiązywane.'
+    hits:
+      - {file: k.php, line: 20, kind: call, name: make, text: 'self::make()'}
+
+  - id: call-class-attr-absent-on-function-call
+    spec: '02 §2.6, §3.4'
+    selector: 'call[class]'
+    note: 'Atrybut class mają tylko call.static i call.new.'
+    hits:
+      - {file: k.php, line: 16, kind: call, name: open, text: "Conn::open('x')"}
+      - {file: k.php, line: 17, kind: call, name: DateTime, text: "new \\DateTime('now')"}
+      - {file: k.php, line: 20, kind: call, name: make, text: 'self::make()'}

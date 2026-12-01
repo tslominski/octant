@@ -1,0 +1,442 @@
+suite: match
+workspace:
+  languages: {php: '8.2'}
+  files:
+    b.php: |
+      <?php
+      namespace App;
+
+      class Repo
+      {
+          public function find(int $id)
+          {
+              $rows = array_map(function ($r) {
+                  return clean($r);
+              }, $this->all());
+              $pick = fn ($x) => pick($x);
+              $anon = new class {
+                  public function inner()
+                  {
+                      return deep();
+                  }
+              };
+              if ($id > 0) {
+                  return first($rows);
+              }
+              return null;
+          }
+
+          public function all(): array
+          {
+              return [];
+          }
+      }
+
+      function helper()
+      {
+          return 1;
+      }
+cases:
+  - id: comb-descendant-crosses-boundaries
+    spec: '02 §3.5'
+    selector: 'method#find//return'
+    hits:
+      - {file: b.php, line: 9, kind: return, text: 'return clean($r);'}
+      - {file: b.php, line: 15, kind: return, text: 'return deep();'}
+      - {file: b.php, line: 19, kind: return, text: 'return first($rows);'}
+      - {file: b.php, line: 21, kind: return, text: 'return null;'}
+
+  - id: comb-direct-stops-at-closure-and-anonymous-class
+    spec: '02 §3.5'
+    selector: 'method#find/return'
+    hits:
+      - {file: b.php, line: 19, kind: return, text: 'return first($rows);'}
+      - {file: b.php, line: 21, kind: return, text: 'return null;'}
+
+  - id: comb-direct-calls-in-method
+    spec: '02 §3.5'
+    selector: 'method#find/call'
+    hits:
+      - {file: b.php, line: 8, endLine: 10, kind: call, name: array_map, head: 'array_map(function ($r) {'}
+      - {file: b.php, line: 10, kind: call, name: all, text: '$this->all()'}
+      - {file: b.php, line: 12, endLine: 17, kind: call, head: 'new class {', flags: [new]}
+      - {file: b.php, line: 19, kind: call, name: first, text: 'first($rows)'}
+
+  - id: comb-descendant-calls-in-method
+    spec: '02 §3.5'
+    selector: 'method#find//call'
+    hits:
+      - {file: b.php, line: 8, endLine: 10, kind: call, name: array_map, head: 'array_map(function ($r) {'}
+      - {file: b.php, line: 9, kind: call, name: clean, text: 'clean($r)'}
+      - {file: b.php, line: 10, kind: call, name: all, text: '$this->all()'}
+      - {file: b.php, line: 11, kind: call, name: pick, text: 'pick($x)'}
+      - {file: b.php, line: 12, endLine: 17, kind: call, head: 'new class {'}
+      - {file: b.php, line: 15, kind: call, name: deep, text: 'deep()'}
+      - {file: b.php, line: 19, kind: call, name: first, text: 'first($rows)'}
+
+  - id: comb-direct-from-closure
+    spec: '02 §3.5'
+    selector: 'closure/call'
+    hits:
+      - {file: b.php, line: 9, kind: call, name: clean, text: 'clean($r)'}
+      - {file: b.php, line: 11, kind: call, name: pick, text: 'pick($x)'}
+
+  - id: comb-arrow-function-is-boundary
+    spec: '02 §3.5'
+    selector: 'closure.arrow/call'
+    equivalent: ['closure.arrow//call']
+    hits:
+      - {file: b.php, line: 11, kind: call, name: pick, text: 'pick($x)'}
+
+  - id: comb-class-direct-methods
+    spec: '02 §3.5'
+    selector: 'class#Repo/method'
+    equivalent: ['class#Repo>method']
+    hits:
+      - {file: b.php, line: 6, endLine: 22, kind: method, name: find, head: 'public function find(int $id)'}
+      - {file: b.php, line: 24, endLine: 27, kind: method, name: all, head: 'public function all(): array'}
+
+  - id: comb-class-descendant-methods
+    spec: '02 §3.5'
+    selector: 'class#Repo//method'
+    hits:
+      - {file: b.php, line: 6, endLine: 22, kind: method, name: find, head: 'public function find(int $id)'}
+      - {file: b.php, line: 13, endLine: 16, kind: method, name: inner, head: 'public function inner()'}
+      - {file: b.php, line: 24, endLine: 27, kind: method, name: all, head: 'public function all(): array'}
+
+  - id: comb-any-class-direct-methods
+    spec: '02 §3.5, §5'
+    selector: 'class/method'
+    hits:
+      - {file: b.php, line: 6, endLine: 22, kind: method, name: find, head: 'public function find(int $id)'}
+      - {file: b.php, line: 13, endLine: 16, kind: method, name: inner, head: 'public function inner()'}
+      - {file: b.php, line: 24, endLine: 27, kind: method, name: all, head: 'public function all(): array'}
+
+  - id: comb-anonymous-class-methods
+    spec: '02 §3.5'
+    selector: 'class.anonymous/method'
+    hits:
+      - {file: b.php, line: 13, endLine: 16, kind: method, name: inner, head: 'public function inner()'}
+
+  - id: comb-file-direct-class-through-namespace
+    spec: '02 §3.5'
+    selector: 'file/class'
+    equivalent: ['namespace/class', 'namespace>class', 'file>namespace>class']
+    hits:
+      - {file: b.php, line: 4, endLine: 28, kind: class, name: Repo, head: 'class Repo'}
+
+  - id: comb-file-descendant-classes
+    spec: '02 §3.5'
+    selector: 'file//class'
+    hits:
+      - {file: b.php, line: 4, endLine: 28, kind: class, name: Repo, head: 'class Repo'}
+      - {file: b.php, line: 12, endLine: 17, kind: class, head: 'class {', flags: [anonymous]}
+
+  - id: comb-file-child-is-namespace
+    spec: '02 §3.5'
+    selector: 'file>class'
+    hits: []
+
+  - id: comb-file-direct-function
+    spec: '02 §3.5'
+    selector: 'file/function'
+    hits:
+      - {file: b.php, line: 30, endLine: 33, kind: function, name: helper, head: 'function helper()'}
+
+  - id: comb-file-direct-return-none
+    spec: '02 §3.5'
+    selector: 'file/return'
+    hits: []
+
+  - id: comb-child-return-of-method
+    spec: '02 §3.5'
+    selector: 'method#find>return'
+    hits:
+      - {file: b.php, line: 21, kind: return, text: 'return null;'}
+
+  - id: comb-child-return-of-if
+    spec: '02 §3.5'
+    selector: 'if>return'
+    hits:
+      - {file: b.php, line: 19, kind: return, text: 'return first($rows);'}
+
+  - id: comb-method-in-method
+    spec: '02 §3.5, §5'
+    selector: 'method//method'
+    hits:
+      - {file: b.php, line: 13, endLine: 16, kind: method, name: inner, head: 'public function inner()'}
+
+  - id: comb-method-direct-in-method-none
+    spec: '02 §3.5'
+    selector: 'method/method'
+    hits: []
+
+  - id: comb-three-steps-descendant
+    spec: '02 §5'
+    selector: 'class//method//return'
+    hits:
+      - {file: b.php, line: 9, kind: return, text: 'return clean($r);'}
+      - {file: b.php, line: 15, kind: return, text: 'return deep();'}
+      - {file: b.php, line: 19, kind: return, text: 'return first($rows);'}
+      - {file: b.php, line: 21, kind: return, text: 'return null;'}
+      - {file: b.php, line: 26, kind: return, text: 'return [];'}
+
+  - id: comb-three-steps-direct
+    spec: '02 §5'
+    selector: 'class/method/return'
+    hits:
+      - {file: b.php, line: 15, kind: return, text: 'return deep();'}
+      - {file: b.php, line: 19, kind: return, text: 'return first($rows);'}
+      - {file: b.php, line: 21, kind: return, text: 'return null;'}
+      - {file: b.php, line: 26, kind: return, text: 'return [];'}
+
+  - id: comb-three-steps-direct-named-class
+    spec: '02 §5'
+    selector: 'class#Repo/method/return'
+    hits:
+      - {file: b.php, line: 19, kind: return, text: 'return first($rows);'}
+      - {file: b.php, line: 21, kind: return, text: 'return null;'}
+      - {file: b.php, line: 26, kind: return, text: 'return [];'}
+
+  - id: comb-mixed-direct-then-descendant
+    spec: '02 §5'
+    selector: 'class#Repo/method//call#deep'
+    hits:
+      - {file: b.php, line: 15, kind: call, name: deep, text: 'deep()'}
+
+  - id: comb-next-sibling-method
+    spec: '02 §3.5'
+    selector: 'method + method'
+    equivalent: ['method#find + method', 'method#find ~ method', 'method#find+*']
+    hits:
+      - {file: b.php, line: 24, endLine: 27, kind: method, name: all, head: 'public function all(): array'}
+
+  - id: comb-next-sibling-class-function
+    spec: '02 §2.8, §3.5'
+    note: 'Instrukcje deklaracji namespace App; tworzą listę roli body węzła namespace.'
+    selector: 'class + function'
+    hits:
+      - {file: b.php, line: 30, endLine: 33, kind: function, name: helper, head: 'function helper()'}
+
+  - id: comb-next-sibling-statements
+    spec: '02 §3.5'
+    selector: 'expression-statement + expression-statement'
+    hits:
+      - {file: b.php, line: 11, kind: expression-statement, text: '$pick = fn ($x) => pick($x);'}
+      - {file: b.php, line: 12, endLine: 17, kind: expression-statement, head: '$anon = new class {'}
+
+  - id: comb-next-sibling-if
+    spec: '02 §3.5'
+    selector: 'expression-statement + if'
+    hits:
+      - {file: b.php, line: 18, endLine: 20, kind: if, head: 'if ($id > 0) {'}
+
+  - id: comb-following-siblings-no-duplicates
+    spec: '02 §3.5, §3.8'
+    selector: 'expression-statement ~ return'
+    hits:
+      - {file: b.php, line: 21, kind: return, text: 'return null;'}
+
+  - id: comb-following-siblings-all
+    spec: '02 §3.5'
+    selector: 'method#find>expression-statement:first ~ *'
+    hits:
+      - {file: b.php, line: 11, kind: expression-statement, text: '$pick = fn ($x) => pick($x);'}
+      - {file: b.php, line: 12, endLine: 17, kind: expression-statement, head: '$anon = new class {'}
+      - {file: b.php, line: 18, endLine: 20, kind: if, head: 'if ($id > 0) {'}
+      - {file: b.php, line: 21, kind: return, text: 'return null;'}
+
+  - id: comb-sibling-requires-same-role
+    spec: '02 §3.5, §5'
+    selector: 'if>binary@cond + return, if>binary@cond ~ return'
+    hits: []
+
+  - id: comb-sibling-args
+    spec: '02 §3.5'
+    selector: 'array_map()>arg + arg'
+    equivalent: ['array_map()>arg:first ~ arg']
+    hits:
+      - {file: b.php, line: 10, kind: arg, text: '$this->all()'}
+
+  - id: comb-context-direct
+    spec: '02 §3.5; 03 §8.5'
+    context: 'class#Repo'
+    selector: '/method'
+    equivalent: ['>method']
+    hits:
+      - {file: b.php, line: 6, endLine: 22, kind: method, name: find, head: 'public function find(int $id)'}
+      - {file: b.php, line: 24, endLine: 27, kind: method, name: all, head: 'public function all(): array'}
+
+  - id: comb-context-descendant-default
+    spec: '02 §3.5; 03 §8.5'
+    context: 'class#Repo'
+    selector: 'method'
+    equivalent: ['//method']
+    hits:
+      - {file: b.php, line: 6, endLine: 22, kind: method, name: find, head: 'public function find(int $id)'}
+      - {file: b.php, line: 13, endLine: 16, kind: method, name: inner, head: 'public function inner()'}
+      - {file: b.php, line: 24, endLine: 27, kind: method, name: all, head: 'public function all(): array'}
+
+  - id: comb-context-excludes-context-node
+    spec: '02 §5'
+    context: 'method#find'
+    selector: 'method'
+    hits:
+      - {file: b.php, line: 13, endLine: 16, kind: method, name: inner, head: 'public function inner()'}
+
+  - id: comb-context-next
+    spec: '02 §3.5; 03 §8.3'
+    context: 'method#find'
+    selector: '+ method'
+    equivalent: ['~ method', '+ *', '~ *']
+    hits:
+      - {file: b.php, line: 24, endLine: 27, kind: method, name: all, head: 'public function all(): array'}
+
+  - id: comb-context-child-not-deeper
+    spec: '03 §8.5'
+    context: 'method#find'
+    selector: '>return'
+    hits:
+      - {file: b.php, line: 21, kind: return, text: 'return null;'}
+
+  - id: comb-context-nested-contexts-direct
+    spec: '03 §8.5'
+    context: 'function-like'
+    selector: '/return'
+    hits:
+      - {file: b.php, line: 9, kind: return, text: 'return clean($r);'}
+      - {file: b.php, line: 15, kind: return, text: 'return deep();'}
+      - {file: b.php, line: 19, kind: return, text: 'return first($rows);'}
+      - {file: b.php, line: 21, kind: return, text: 'return null;'}
+      - {file: b.php, line: 26, kind: return, text: 'return [];'}
+      - {file: b.php, line: 32, kind: return, text: 'return 1;'}
+
+  - id: comb-context-nested-contexts-descendant-no-duplicates
+    spec: '03 §8.5'
+    context: 'class'
+    selector: '//return'
+    hits:
+      - {file: b.php, line: 9, kind: return, text: 'return clean($r);'}
+      - {file: b.php, line: 15, kind: return, text: 'return deep();'}
+      - {file: b.php, line: 19, kind: return, text: 'return first($rows);'}
+      - {file: b.php, line: 21, kind: return, text: 'return null;'}
+      - {file: b.php, line: 26, kind: return, text: 'return [];'}
+
+  - id: comb-context-nested-contexts-child
+    spec: '03 §8.5'
+    context: 'class'
+    selector: '>method'
+    hits:
+      - {file: b.php, line: 6, endLine: 22, kind: method, name: find, head: 'public function find(int $id)'}
+      - {file: b.php, line: 13, endLine: 16, kind: method, name: inner, head: 'public function inner()'}
+      - {file: b.php, line: 24, endLine: 27, kind: method, name: all, head: 'public function all(): array'}
+
+  - id: comb-list-document-order
+    spec: '02 §3.8'
+    selector: 'function, method#all, class#Repo'
+    hits:
+      - {file: b.php, line: 4, endLine: 28, kind: class, name: Repo, head: 'class Repo', via: 2}
+      - {file: b.php, line: 24, endLine: 27, kind: method, name: all, head: 'public function all(): array', via: 1}
+      - {file: b.php, line: 30, endLine: 33, kind: function, name: helper, head: 'function helper()', via: 0}
+
+  - id: comb-list-no-duplicates-first-selector-wins
+    spec: '02 §3.8; 03 §8.3'
+    selector: 'call#deep, call.function, deep()'
+    hits:
+      - {file: b.php, line: 8, endLine: 10, kind: call, name: array_map, head: 'array_map(function ($r) {', via: 1}
+      - {file: b.php, line: 9, kind: call, name: clean, text: 'clean($r)', via: 1}
+      - {file: b.php, line: 11, kind: call, name: pick, text: 'pick($x)', via: 1}
+      - {file: b.php, line: 15, kind: call, name: deep, text: 'deep()', via: 0}
+      - {file: b.php, line: 19, kind: call, name: first, text: 'first($rows)', via: 1}
+
+  - id: comb-list-with-is-grouping
+    spec: '02 §3.8'
+    selector: ':is(class, function)/return'
+    hits:
+      - {file: b.php, line: 32, kind: return, text: 'return 1;'}
+
+  - id: comb-calls-pseudo-stops-at-closure
+    spec: '02 §3.5, §3.6'
+    selector: 'method:calls(clean)'
+    equivalent: ['method:has(/call#clean)']
+    note: 'Wywołanie clean($r) leży w domknięciu; :calls() używa relacji /, która nie przekracza węzła granicznego.'
+    hits: []
+
+  - id: comb-has-descendant-crosses-closure
+    spec: '02 §3.6'
+    selector: 'method:has(//call#clean)'
+    equivalent: ['method:has(call#clean)']
+    hits:
+      - {file: b.php, line: 6, endLine: 22, kind: method, name: find, head: 'public function find(int $id)'}
+
+  - id: comb-calls-pseudo-stops-at-anonymous-class
+    spec: '02 §3.5, §3.6'
+    selector: 'method#find:calls(deep)'
+    note: 'Wywołanie deep() leży w metodzie klasy anonimowej.'
+    hits: []
+
+  - id: comb-calls-pseudo-own-call
+    spec: '02 §3.6'
+    selector: 'method:calls(deep)'
+    hits:
+      - {file: b.php, line: 13, endLine: 16, kind: method, name: inner, head: 'public function inner()'}
+
+  - id: comb-is-argument-sibling-combinator
+    spec: '02 §3.6; 03 §8.3'
+    selector: 'return:is(if ~ return)'
+    equivalent: ['return:is(if + return)', 'if + return']
+    note: 'Wcześniejsze kroki argumentu :is() dopasowują się do wcześniejszego rodzeństwa testowanego węzła.'
+    hits:
+      - {file: b.php, line: 21, kind: return, text: 'return null;'}
+
+  - id: comb-not-argument-sibling-combinator
+    spec: '02 §3.6'
+    selector: 'return:not(if + return)'
+    hits:
+      - {file: b.php, line: 9, kind: return, text: 'return clean($r);'}
+      - {file: b.php, line: 15, kind: return, text: 'return deep();'}
+      - {file: b.php, line: 19, kind: return, text: 'return first($rows);'}
+      - {file: b.php, line: 26, kind: return, text: 'return [];'}
+      - {file: b.php, line: 32, kind: return, text: 'return 1;'}
+
+  - id: comb-in-argument-sibling-combinator
+    spec: '02 §3.6'
+    selector: 'call:in(expression-statement ~ if)'
+    note: 'Przodkiem wywołania jest if, który ma wcześniejsze rodzeństwo expression-statement.'
+    hits:
+      - {file: b.php, line: 19, kind: call, name: first, text: 'first($rows)'}
+
+  - id: comb-is-argument-direct-combinator-stops-at-boundary
+    spec: '02 §3.5, §3.6'
+    selector: 'return:is(method/return)'
+    note: 'Kombinator / w argumencie :is() nie przekracza węzła granicznego: return w domknięciu (linia 9) nie pasuje.'
+    hits:
+      - {file: 'b.php', line: 15, kind: return, text: 'return deep();'}
+      - {file: 'b.php', line: 19, kind: return, text: 'return first($rows);'}
+      - {file: 'b.php', line: 21, kind: return, text: 'return null;'}
+      - {file: 'b.php', line: 26, kind: return, text: 'return [];'}
+
+  - id: comb-is-argument-next-sibling-only
+    spec: '02 §3.6, §5'
+    selector: 'return:is(expression-statement + return)'
+    note: 'Żaden return nie stoi bezpośrednio po expression-statement: przed return w linii 21 stoi if.'
+    hits: []
+
+  - id: comb-is-argument-later-sibling
+    spec: '02 §3.6, §5'
+    selector: 'return:is(expression-statement ~ return)'
+    hits:
+      - {file: 'b.php', line: 21, kind: return, text: 'return null;'}
+
+  - id: comb-namespace-body-role
+    spec: '02 §2.8'
+    selector: 'namespace>@body'
+    hits:
+      - {file: 'b.php', line: 4, kind: class, name: 'Repo', head: 'class Repo'}
+      - {file: 'b.php', line: 30, kind: function, name: 'helper', head: 'function helper()'}
+
+  - id: comb-class-members-are-not-statements
+    spec: '02 §2.3'
+    selector: 'class#Repo>statement'
+    note: 'Składowe klasy nie są rodzajami podrzędnymi statement.'
+    hits: []

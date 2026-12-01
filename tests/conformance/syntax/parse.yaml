@@ -1,0 +1,1415 @@
+suite: parse
+cases:
+  # --- krok: rodzaj -----------------------------------------------------------
+  - id: parse-kind-only
+    spec: '02 §3.2'
+    selector: 'class'
+    tree:
+      - - {kind: class}
+
+  - id: parse-kind-star
+    spec: '02 §3.2'
+    selector: '*'
+    tree:
+      - - {kind: '*'}
+
+  - id: parse-kind-with-hyphen
+    spec: '02 §2.3, §4'
+    selector: 'expression-statement'
+    tree:
+      - - {kind: expression-statement}
+
+  - id: parse-kind-parent
+    spec: '02 §2.3'
+    selector: 'class-like#*Interface'
+    tree:
+      - - {kind: class-like, names: [{glob: '*Interface'}]}
+
+  - id: parse-kind-plugin
+    spec: '02 §2.5'
+    selector: 'declare'
+    tree:
+      - - {kind: 'declare'}
+
+  - id: parse-kind-plugin-hyphen
+    spec: '02 §2.5'
+    selector: 'inline-html'
+    tree:
+      - - {kind: 'inline-html'}
+
+  - id: parse-kind-php-native
+    spec: '02 §2.5'
+    selector: 'php|Expr_FuncCall'
+    tree:
+      - - {kind: 'php|Expr_FuncCall'}
+
+  - id: parse-kind-other-language-prefix
+    spec: '02 §2.5'
+    selector: 'rust|impl'
+    tree:
+      - - {kind: 'rust|impl'}
+
+  # --- krok: nazwa ------------------------------------------------------------
+  - id: parse-name-plain
+    spec: '02 §3.3'
+    selector: 'method#create'
+    tree:
+      - - {kind: method, names: [{glob: create}]}
+
+  - id: parse-name-glob-star
+    spec: '02 §3.3'
+    selector: 'class#*Factory'
+    tree:
+      - - {kind: class, names: [{glob: '*Factory'}]}
+
+  - id: parse-name-glob-question
+    spec: '02 §3.3'
+    selector: 'method#get?'
+    tree:
+      - - {kind: method, names: [{glob: 'get?'}]}
+
+  - id: parse-name-underscore-digits
+    spec: '02 §3.3, §4'
+    selector: 'function#legacy_v2_*'
+    tree:
+      - - {kind: function, names: [{glob: 'legacy_v2_*'}]}
+
+  - id: parse-name-hyphen
+    spec: '02 §3.3'
+    selector: 'dir#my-dir'
+    tree:
+      - - {kind: dir, names: [{glob: my-dir}]}
+
+  - id: parse-name-backslash
+    spec: '02 §3.3'
+    selector: 'class#App\Models\*'
+    tree:
+      - - {kind: class, names: [{glob: 'App\Models\*'}]}
+
+  - id: parse-name-backslash-then-slash
+    spec: '02 §3.3, §6.3'
+    selector: 'namespace#App\Models/class'
+    tree:
+      - - {kind: namespace, names: [{glob: 'App\Models'}]}
+        - {comb: '/', kind: class}
+
+  - id: parse-name-quoted-dots
+    spec: '02 §3.3'
+    selector: 'file#"*.blade.php"'
+    tree:
+      - - {kind: file, names: [{glob: '*.blade.php'}]}
+
+  - id: parse-name-apostrophes-with-quote-inside
+    spec: '02 §3.3'
+    selector: 'file#''a "b".php'''
+    tree:
+      - - {kind: file, names: [{glob: 'a "b".php'}]}
+
+  - id: parse-name-quoted-trailing-backslash
+    spec: '02 §3.3'
+    selector: 'namespace#"App\Domain\"'
+    tree:
+      - - {kind: namespace, names: [{glob: 'App\Domain\'}]}
+
+  - id: parse-name-quoted-slash-and-space
+    spec: '02 §3.3'
+    selector: 'file#"src/**/my file.php"'
+    tree:
+      - - {kind: file, names: [{glob: 'src/**/my file.php'}]}
+
+  - id: parse-name-regex
+    spec: '02 §3.3'
+    selector: 'method#r"^(get|set)[A-Z]"'
+    tree:
+      - - {kind: method, names: [{regex: '^(get|set)[A-Z]', flags: ''}]}
+
+  - id: parse-name-regex-flag
+    spec: '02 §3.3'
+    selector: 'class#r"dto$"i'
+    tree:
+      - - {kind: class, names: [{regex: 'dto$', flags: i}]}
+
+  - id: parse-name-regex-apostrophes
+    spec: '02 §3.3'
+    selector: 'method#r''^a"b'''
+    tree:
+      - - {kind: method, names: [{regex: '^a"b', flags: ''}]}
+
+  - id: parse-name-regex-then-combinator
+    spec: '02 §4, §6.6'
+    selector: 'loop//call#r"^(mysql|mysqli)_query$"'
+    tree:
+      - - {kind: loop}
+        - {comb: '//', kind: call, names: [{regex: '^(mysql|mysqli)_query$', flags: ''}]}
+
+  - id: parse-name-starting-with-r
+    spec: '02 §4 reguła 4'
+    selector: 'method#render'
+    tree:
+      - - {kind: method, names: [{glob: render}]}
+
+  - id: parse-name-unicode
+    spec: '02 §4'
+    selector: 'class#Zażółć*'
+    tree:
+      - - {kind: class, names: [{glob: 'Zażółć*'}]}
+
+  - id: parse-name-then-flag
+    spec: '02 §3.2'
+    selector: 'method#create.static'
+    tree:
+      - - {kind: method, names: [{glob: create}], flags: [static]}
+
+  # --- krok: flagi, role ------------------------------------------------------
+  - id: parse-flag
+    spec: '02 §3.2'
+    selector: 'method.static'
+    tree:
+      - - {kind: method, flags: [static]}
+
+  - id: parse-flags-two
+    spec: '02 §3.2'
+    selector: 'method.public.static'
+    tree:
+      - - {kind: method, flags: [public, static]}
+
+  - id: parse-flag-with-hyphen
+    spec: '02 §2.6'
+    selector: 'call.function.ambiguous-namespace#iconv'
+    tree:
+      - - {kind: call, flags: [function, ambiguous-namespace], names: [{glob: iconv}]}
+
+  - id: parse-role
+    spec: '02 §3.2'
+    selector: 'if>assign@cond'
+    tree:
+      - - {kind: if}
+        - {comb: '>', kind: assign, roles: [cond]}
+
+  - id: parse-role-without-kind
+    spec: '02 §3.2, §6.6'
+    selector: 'if>@cond//assign'
+    tree:
+      - - {kind: if}
+        - {comb: '>', roles: [cond]}
+        - {comb: '//', kind: assign}
+
+  - id: parse-role-then-name
+    spec: '02 §6.6'
+    selector: 'catch:has(>@type#Exception)'
+    tree:
+      - - kind: catch
+          pseudos:
+            - name: has
+              args:
+                - selectors:
+                    - - {comb: '>', roles: [type], names: [{glob: Exception}]}
+
+  # --- krok bez rodzaju -------------------------------------------------------
+  - id: parse-step-flag-only
+    spec: '02 §3.2, §4'
+    selector: '.static'
+    tree:
+      - - {flags: [static]}
+
+  - id: parse-step-name-only
+    spec: '02 §3.2, §4'
+    selector: '#create'
+    tree:
+      - - {names: [{glob: create}]}
+
+  - id: parse-step-pseudo-only
+    spec: '02 §6.2'
+    selector: ':lang(php<8.1)//class#*Enum'
+    tree:
+      - - {pseudos: [{name: lang, args: [{raw: 'php<8.1'}]}]}
+        - {comb: '//', kind: class, names: [{glob: '*Enum'}]}
+
+  # --- atrybuty węzła ---------------------------------------------------------
+  - id: parse-attr-exists
+    spec: '02 §3.4'
+    selector: 'function[returns]'
+    tree:
+      - - {kind: function, attrs: [{key: returns}]}
+
+  - id: parse-attr-eq
+    spec: '02 §3.4'
+    selector: 'method[visibility=private]'
+    tree:
+      - - {kind: method, attrs: [{key: visibility, op: '=', value: {raw: private}}]}
+
+  - id: parse-attr-ne
+    spec: '02 §3.4'
+    selector: 'file[ext!=php]'
+    tree:
+      - - {kind: file, attrs: [{key: ext, op: '!=', value: {raw: php}}]}
+
+  - id: parse-attr-prefix-string-with-backslash
+    spec: '02 §3.3, §3.4'
+    selector: 'class[fqn^="App\Domain\"]'
+    tree:
+      - - {kind: class, attrs: [{key: fqn, op: '^=', value: {string: 'App\Domain\'}}]}
+
+  - id: parse-attr-suffix
+    spec: '02 §3.4'
+    selector: 'class[name$=Test]'
+    tree:
+      - - {kind: class, attrs: [{key: name, op: '$=', value: {raw: Test}}]}
+
+  - id: parse-attr-substring
+    spec: '02 §3.4'
+    selector: 'comment[text*="TODO"]'
+    tree:
+      - - {kind: comment, attrs: [{key: text, op: '*=', value: {string: TODO}}]}
+
+  - id: parse-attr-list-contains
+    spec: '02 §3.4'
+    selector: 'class[implements~=Countable]'
+    tree:
+      - - {kind: class, attrs: [{key: implements, op: '~=', value: {raw: Countable}}]}
+
+  - id: parse-attr-lt
+    spec: '02 §3.4'
+    selector: 'method[lines<10]'
+    tree:
+      - - {kind: method, attrs: [{key: lines, op: '<', value: {raw: '10'}}]}
+
+  - id: parse-attr-le
+    spec: '02 §3.4, §4 reguła 6'
+    selector: 'method[lines<=10]'
+    tree:
+      - - {kind: method, attrs: [{key: lines, op: '<=', value: {raw: '10'}}]}
+
+  - id: parse-attr-gt
+    spec: '02 §3.4'
+    selector: 'statement[lines>30]'
+    tree:
+      - - {kind: statement, attrs: [{key: lines, op: '>', value: {raw: '30'}}]}
+
+  - id: parse-attr-ge
+    spec: '02 §3.4'
+    selector: 'method[params>=5]'
+    tree:
+      - - {kind: method, attrs: [{key: params, op: '>=', value: {raw: '5'}}]}
+
+  - id: parse-attr-relative-date
+    spec: '02 §3.4, §4 reguła 2'
+    selector: 'file[mtime>-7d]'
+    tree:
+      - - {kind: file, attrs: [{key: mtime, op: '>', value: {raw: '-7d'}}]}
+
+  - id: parse-attr-size-suffix
+    spec: '02 §3.4'
+    selector: 'file[size<10k]'
+    tree:
+      - - {kind: file, attrs: [{key: size, op: '<', value: {raw: 10k}}]}
+
+  - id: parse-attr-date-with-zone
+    spec: '02 §3.4, §4 reguła 2'
+    selector: 'file[mtime>=2026-11-20T14:00:00+01:00]'
+    tree:
+      - - {kind: file, attrs: [{key: mtime, op: '>=', value: {raw: '2026-11-20T14:00:00+01:00'}}]}
+
+  - id: parse-attr-version
+    spec: '02 §2.7, §3.4'
+    selector: 'file[lang-version<8.0]'
+    tree:
+      - - {kind: file, attrs: [{key: lang-version, op: '<', value: {raw: '8.0'}}]}
+
+  - id: parse-attr-string-of-operators
+    spec: '02 §6.7'
+    selector: 'binary[op="=="]'
+    tree:
+      - - {kind: binary, attrs: [{key: op, op: '=', value: {string: '=='}}]}
+
+  - id: parse-attr-raw-with-slash
+    spec: '02 §4 reguła 2'
+    selector: 'file[path=src/Foo.php]'
+    tree:
+      - - {kind: file, attrs: [{key: path, op: '=', value: {raw: src/Foo.php}}]}
+
+  - id: parse-attr-string-with-combinator-chars
+    spec: '02 §4 reguła 2'
+    selector: 'file[path="src//a > b ~ c.php"]/class'
+    tree:
+      - - {kind: file, attrs: [{key: path, op: '=', value: {string: 'src//a > b ~ c.php'}}]}
+        - {comb: '/', kind: class}
+
+  - id: parse-attr-raw-type-union
+    spec: '02 §3.4'
+    selector: 'param[type=int|string|null]'
+    tree:
+      - - {kind: param, attrs: [{key: type, op: '=', value: {raw: 'int|string|null'}}]}
+
+  - id: parse-attr-raw-nullable-type
+    spec: '02 §3.4'
+    selector: 'param[type=?int]'
+    tree:
+      - - {kind: param, attrs: [{key: type, op: '=', value: {raw: '?int'}}]}
+
+  - id: parse-attr-regex-value
+    spec: '02 §3.4'
+    selector: 'class[fqn=r"\\Dto\\"]'
+    tree:
+      - - {kind: class, attrs: [{key: fqn, op: '=', value: {regex: '\\Dto\\', flags: ''}}]}
+
+  - id: parse-attr-regex-value-flags
+    spec: '02 §3.3, §3.4'
+    selector: 'class[name=r"^abstract"i]'
+    tree:
+      - - {kind: class, attrs: [{key: name, op: '=', value: {regex: '^abstract', flags: i}}]}
+
+  - id: parse-attr-raw-starting-with-r
+    spec: '02 §4 reguła 4'
+    selector: 'method[name=render]'
+    tree:
+      - - {kind: method, attrs: [{key: name, op: '=', value: {raw: render}}]}
+
+  - id: parse-attr-whitespace-inside
+    spec: '02 §3.1'
+    selector: 'method[ lines > 50 ]'
+    tree:
+      - - {kind: method, attrs: [{key: lines, op: '>', value: {raw: '50'}}]}
+
+  - id: parse-attr-two
+    spec: '02 §6.2'
+    selector: 'file[mtime>=2026-11-01][size>100k]'
+    tree:
+      - - kind: file
+          attrs:
+            - {key: mtime, op: '>=', value: {raw: '2026-11-01'}}
+            - {key: size, op: '>', value: {raw: 100k}}
+
+  - id: parse-attr-string-trailing-space
+    spec: '02 §6.7'
+    selector: 'string[value*="SELECT "]'
+    tree:
+      - - {kind: string, attrs: [{key: value, op: '*=', value: {string: 'SELECT '}}]}
+
+  # --- kombinatory ------------------------------------------------------------
+  - id: parse-comb-descendant
+    spec: '02 §3.5'
+    selector: 'method//call'
+    tree:
+      - - {kind: method}
+        - {comb: '//', kind: call}
+
+  - id: parse-comb-directly-in
+    spec: '02 §3.5'
+    selector: 'class/method'
+    tree:
+      - - {kind: class}
+        - {comb: '/', kind: method}
+
+  - id: parse-comb-child
+    spec: '02 §3.5'
+    selector: 'if>block'
+    tree:
+      - - {kind: if}
+        - {comb: '>', kind: block}
+
+  - id: parse-comb-next
+    spec: '02 §3.5, §6.5'
+    selector: 'return + statement'
+    tree:
+      - - {kind: return}
+        - {comb: '+', kind: statement}
+
+  - id: parse-comb-following
+    spec: '02 §3.5'
+    selector: 'return~statement'
+    tree:
+      - - {kind: return}
+        - {comb: '~', kind: statement}
+
+  - id: parse-comb-three-steps
+    spec: '02 §6.6'
+    selector: 'foreach//foreach//foreach'
+    tree:
+      - - {kind: foreach}
+        - {comb: '//', kind: foreach}
+        - {comb: '//', kind: foreach}
+
+  - id: parse-comb-leading-default
+    spec: '02 §3.5'
+    selector: 'class.final'
+    tree:
+      - - {comb: '//', kind: class, flags: [final]}
+
+  - id: parse-comb-leading-slash
+    spec: '02 §3.5'
+    selector: '/file'
+    tree:
+      - - {comb: '/', kind: file}
+
+  - id: parse-comb-leading-child
+    spec: '02 §3.5'
+    selector: '>block'
+    tree:
+      - - {comb: '>', kind: block}
+
+  - id: parse-comb-leading-next
+    spec: '02 §3.5, 03 §8.3'
+    selector: '+ statement'
+    tree:
+      - - {comb: '+', kind: statement}
+
+  - id: parse-comb-leading-following
+    spec: '02 §3.5, 03 §8.3'
+    selector: '~statement'
+    tree:
+      - - {comb: '~', kind: statement}
+
+  # --- białe znaki, lista -----------------------------------------------------
+  - id: parse-ws-newlines-tabs
+    spec: '02 §3.1'
+    selector: "class.final#*Factory\n\t/ method.static#create\n"
+    tree:
+      - - {kind: class, names: [{glob: '*Factory'}], flags: [final]}
+        - {comb: '/', kind: method, names: [{glob: create}], flags: [static]}
+
+  - id: parse-ws-leading-trailing
+    spec: '02 §3.1'
+    selector: '   class   '
+    tree:
+      - - {kind: class}
+
+  - id: parse-list-two
+    spec: '02 §3.8'
+    selector: 'interface, trait'
+    tree:
+      - - {kind: interface}
+      - - {kind: trait}
+
+  - id: parse-list-complex
+    spec: '02 §3.8'
+    selector: 'class.abstract/method,class.final//call'
+    tree:
+      - - {kind: class, flags: [abstract]}
+        - {comb: '/', kind: method}
+      - - {kind: class, flags: [final]}
+        - {comb: '//', kind: call}
+
+  - id: parse-list-leading-combinator-in-second
+    spec: '02 §3.5, §4'
+    selector: '/file, >dir'
+    tree:
+      - - {comb: '/', kind: file}
+      - - {comb: '>', kind: dir}
+
+  # --- pseudoklasy ------------------------------------------------------------
+  - id: parse-pseudo-is
+    spec: '02 §3.6, §3.8'
+    selector: ':is(class, trait)/method.static'
+    tree:
+      - - pseudos:
+            - name: is
+              args:
+                - selectors:
+                    - - {comb: null, kind: class}
+                    - - {comb: null, kind: trait}
+        - {comb: '/', kind: method, flags: [static]}
+
+  - id: parse-pseudo-not-flag
+    spec: '02 §3.6'
+    selector: 'class:not(.final):not(.abstract)'
+    tree:
+      - - kind: class
+          pseudos:
+            - {name: not, args: [{selectors: [[{comb: null, flags: [final]}]]}]}
+            - {name: not, args: [{selectors: [[{comb: null, flags: [abstract]}]]}]}
+
+  - id: parse-pseudo-not-attr
+    spec: '02 §6.4'
+    selector: 'method.public:not([modifiers~=public])'
+    tree:
+      - - kind: method
+          flags: [public]
+          pseudos:
+            - name: not
+              args:
+                - selectors:
+                    - - {comb: null, attrs: [{key: modifiers, op: '~=', value: {raw: public}}]}
+
+  - id: parse-pseudo-has-default-combinator
+    spec: '02 §3.6'
+    selector: 'class:has(method.static)'
+    tree:
+      - - kind: class
+          pseudos:
+            - {name: has, args: [{selectors: [[{comb: '//', kind: method, flags: [static]}]]}]}
+
+  - id: parse-pseudo-has-slash
+    spec: '02 §3.6'
+    selector: 'class:has(/method.static)'
+    tree:
+      - - kind: class
+          pseudos:
+            - {name: has, args: [{selectors: [[{comb: '/', kind: method, flags: [static]}]]}]}
+
+  - id: parse-pseudo-has-list
+    spec: '02 §3.6'
+    selector: 'method:has(/throw, >@doc)'
+    tree:
+      - - kind: method
+          pseudos:
+            - name: has
+              args:
+                - selectors:
+                    - - {comb: '/', kind: throw}
+                    - - {comb: '>', roles: [doc]}
+
+  - id: parse-pseudo-has-two-steps
+    spec: '02 §3.6'
+    selector: 'class:has(/method.static//iconv())'
+    tree:
+      - - kind: class
+          pseudos:
+            - name: has
+              args:
+                - selectors:
+                    - - {comb: '/', kind: method, flags: [static]}
+                      - {comb: '//', kind: call, flags: [function], names: [{glob: iconv}]}
+
+  - id: parse-pseudo-not-has-nested
+    spec: '02 §6.3'
+    selector: 'interface:not(:has(/method))'
+    tree:
+      - - kind: interface
+          pseudos:
+            - name: not
+              args:
+                - selectors:
+                    - - comb: null
+                        pseudos:
+                          - {name: has, args: [{selectors: [[{comb: '/', kind: method}]]}]}
+
+  - id: parse-pseudo-has-has-nested
+    spec: '02 §6.4'
+    selector: 'method[returns=void]:has(/return:has(>@value))'
+    tree:
+      - - kind: method
+          attrs: [{key: returns, op: '=', value: {raw: void}}]
+          pseudos:
+            - name: has
+              args:
+                - selectors:
+                    - - comb: '/'
+                        kind: return
+                        pseudos:
+                          - {name: has, args: [{selectors: [[{comb: '>', roles: [value]}]]}]}
+
+  - id: parse-pseudo-in
+    spec: '02 §3.6, §3.9'
+    selector: 'call#iconv:in(method.static)'
+    tree:
+      - - kind: call
+          names: [{glob: iconv}]
+          pseudos:
+            - {name: in, args: [{selectors: [[{comb: null, kind: method, flags: [static]}]]}]}
+
+  - id: parse-pseudo-nth
+    spec: '02 §3.6'
+    selector: 'method/param:nth(1)[type~=null]'
+    tree:
+      - - {kind: method}
+        - comb: '/'
+          kind: param
+          attrs: [{key: type, op: '~=', value: {raw: 'null'}}]
+          pseudos: [{name: nth, args: [{raw: '1'}]}]
+
+  - id: parse-pseudo-nth-negative
+    spec: '02 §3.6, §4 reguła 1'
+    selector: 'param:nth(-1)'
+    tree:
+      - - {kind: param, pseudos: [{name: nth, args: [{raw: '-1'}]}]}
+
+  - id: parse-pseudo-first
+    spec: '02 §3.6, §6.5'
+    selector: 'method>@body:first'
+    tree:
+      - - {kind: method}
+        - {comb: '>', roles: [body], pseudos: [{name: nth, args: [{raw: '1'}]}]}
+
+  - id: parse-pseudo-last
+    spec: '02 §3.6'
+    selector: 'param:last'
+    tree:
+      - - {kind: param, pseudos: [{name: nth, args: [{raw: '-1'}]}]}
+
+  - id: parse-pseudo-empty
+    spec: '02 §3.6'
+    selector: 'block:empty'
+    tree:
+      - - {kind: block, pseudos: [{name: empty, args: []}]}
+
+  - id: parse-pseudo-as
+    spec: '02 §3.6, §3.9, §6.8'
+    selector: 'class:as(c)/method.static:as(m)//iconv()'
+    tree:
+      - - {kind: class, pseudos: [{name: as, args: [{string: c}]}]}
+        - {comb: '/', kind: method, flags: [static], pseudos: [{name: as, args: [{string: m}]}]}
+        - {comb: '//', kind: call, flags: [function], names: [{glob: iconv}]}
+
+  - id: parse-pseudo-contains
+    spec: '02 §3.6, §6.7'
+    selector: 'string.interpolated:contains("SELECT ")'
+    tree:
+      - - {kind: string, flags: [interpolated], pseudos: [{name: contains, args: [{string: 'SELECT '}]}]}
+
+  - id: parse-pseudo-contains-special-chars
+    spec: '02 §4 reguła 2'
+    selector: 'comment:contains("a // b > c, (d)")'
+    tree:
+      - - {kind: comment, pseudos: [{name: contains, args: [{string: 'a // b > c, (d)'}]}]}
+
+  - id: parse-pseudo-matches
+    spec: '02 §3.6, §6.5'
+    selector: 'line:matches(r"TODO|FIXME")'
+    tree:
+      - - {kind: line, pseudos: [{name: matches, args: [{regex: 'TODO|FIXME', flags: ''}]}]}
+
+  - id: parse-pseudo-matches-flags
+    spec: '02 §3.3, §3.6'
+    selector: 'comment:matches(r"todo"iu)'
+    tree:
+      - - {kind: comment, pseudos: [{name: matches, args: [{regex: todo, flags: iu}]}]}
+
+  - id: parse-pseudo-line
+    spec: '02 §3.6'
+    selector: 'statement:line(120)'
+    tree:
+      - - {kind: statement, pseudos: [{name: line, args: [{raw: '120'}]}]}
+
+  - id: parse-pseudo-lines
+    spec: '02 §3.6, §4 reguła 1'
+    selector: '*:lines(10..20)'
+    tree:
+      - - {kind: '*', pseudos: [{name: lines, args: [{raw: '10..20'}]}]}
+
+  - id: parse-pseudo-lang
+    spec: '02 §3.6'
+    selector: 'file[mtime>-7d]:lang(php)'
+    tree:
+      - - kind: file
+          attrs: [{key: mtime, op: '>', value: {raw: '-7d'}}]
+          pseudos: [{name: lang, args: [{raw: php}]}]
+
+  - id: parse-pseudo-lang-version
+    spec: '02 §2.7, §3.6, §4 reguła 2'
+    selector: ':lang(php>=8.1)'
+    tree:
+      - - {pseudos: [{name: lang, args: [{raw: 'php>=8.1'}]}]}
+
+  - id: parse-pseudo-path
+    spec: '02 §3.6, §6.2'
+    selector: 'file:not(:path("vendor/**"))/class'
+    tree:
+      - - kind: file
+          pseudos:
+            - name: not
+              args:
+                - selectors:
+                    - - {comb: null, pseudos: [{name: path, args: [{glob: 'vendor/**'}]}]}
+        - {comb: '/', kind: class}
+
+  - id: parse-pseudo-extends-implements
+    spec: '02 §3.6, §6.3'
+    selector: 'class:extends(Model):implements(JsonSerializable)'
+    tree:
+      - - kind: class
+          pseudos:
+            - {name: extends, args: [{glob: Model}]}
+            - {name: implements, args: [{glob: JsonSerializable}]}
+
+  - id: parse-pseudo-extends-fqn
+    spec: '02 §3.3, §3.6'
+    selector: 'class:extends(App\Models\Base*)'
+    tree:
+      - - {kind: class, pseudos: [{name: extends, args: [{glob: 'App\Models\Base*'}]}]}
+
+  - id: parse-pseudo-implements-quoted
+    spec: '02 §3.6'
+    selector: 'class:implements("Json*")'
+    tree:
+      - - {kind: class, pseudos: [{name: implements, args: [{glob: 'Json*'}]}]}
+
+  - id: parse-pseudo-uses-regex
+    spec: '02 §3.6'
+    selector: 'class:uses(r"^Has[A-Z]"i)'
+    tree:
+      - - {kind: class, pseudos: [{name: uses, args: [{regex: '^Has[A-Z]', flags: i}]}]}
+
+  - id: parse-pseudo-calls
+    spec: '02 §3.6, 03 §8.1'
+    selector: 'method:calls(iconv)'
+    tree:
+      - - kind: method
+          pseudos:
+            - {name: has, args: [{selectors: [[{comb: '/', kind: call, names: [{glob: iconv}]}]]}]}
+
+  - id: parse-pseudo-arg
+    spec: '02 §3.6, §6.7'
+    selector: 'iconv():arg(3, variable)'
+    tree:
+      - - kind: call
+          flags: [function]
+          names: [{glob: iconv}]
+          pseudos:
+            - {name: arg, args: [{raw: '3'}, {selectors: [[{comb: null, kind: variable}]]}]}
+
+  - id: parse-pseudo-arg-selector-list
+    spec: '02 §3.6'
+    selector: 'iconv():arg(1, string, int)'
+    tree:
+      - - kind: call
+          flags: [function]
+          names: [{glob: iconv}]
+          pseudos:
+            - name: arg
+              args:
+                - {raw: '1'}
+                - selectors:
+                    - - {comb: null, kind: string}
+                    - - {comb: null, kind: int}
+
+  - id: parse-pseudo-whitespace-in-arguments
+    spec: '02 §3.1'
+    selector: 'class:is( .final , .abstract )'
+    tree:
+      - - kind: class
+          pseudos:
+            - name: is
+              args:
+                - selectors:
+                    - - {comb: null, flags: [final]}
+                    - - {comb: null, flags: [abstract]}
+
+  - id: parse-pseudo-user-with-argument
+    spec: '02 §9, 03 §6.4'
+    pseudos: {long: {args: [raw], optional: 1}}
+    selector: 'method:long(80)'
+    tree:
+      - - {kind: method, pseudos: [{name: long, args: [{raw: '80'}]}]}
+
+  - id: parse-pseudo-user-optional-argument-omitted
+    spec: '02 §9, 03 §6.4'
+    pseudos: {long: {args: [raw], optional: 1}}
+    selector: 'method:long'
+    tree:
+      - - {kind: method, pseudos: [{name: long, args: []}]}
+
+  - id: parse-pseudo-user-alias
+    spec: '02 §9, 03 §6.4'
+    aliases: {controllers: 'class#*Controller:not(.abstract)'}
+    note: 'Alias nie jest rozwijany w drzewie: zostaje pseudoklasą o swojej nazwie.'
+    selector: ':controllers/method.public'
+    tree:
+      - - {pseudos: [{name: controllers, args: []}]}
+        - {comb: '/', kind: method, flags: [public]}
+
+  # --- skróty -----------------------------------------------------------------
+  - id: parse-sugar-call
+    spec: '02 §3.7'
+    selector: 'iconv()'
+    tree:
+      - - {kind: call, flags: [function], names: [{glob: iconv}]}
+
+  - id: parse-sugar-call-glob
+    spec: '02 §3.7'
+    selector: 'str_*()'
+    tree:
+      - - {kind: call, flags: [function], names: [{glob: 'str_*'}]}
+
+  - id: parse-sugar-call-quoted
+    spec: '02 §3.7'
+    selector: '"mb_*"()'
+    tree:
+      - - {kind: call, flags: [function], names: [{glob: 'mb_*'}]}
+
+  - id: parse-sugar-call-fqn
+    spec: '02 §3.3, §3.7'
+    selector: 'App\Util\slug()'
+    tree:
+      - - {kind: call, flags: [function], names: [{glob: 'App\Util\slug'}]}
+
+  - id: parse-sugar-call-with-qualifiers
+    spec: '02 §6.7'
+    selector: 'iconv()[args=3]:not(:in(try))'
+    tree:
+      - - kind: call
+          flags: [function]
+          names: [{glob: iconv}]
+          attrs: [{key: args, op: '=', value: {raw: '3'}}]
+          pseudos:
+            - name: not
+              args:
+                - selectors:
+                    - - comb: null
+                        pseudos:
+                          - {name: in, args: [{selectors: [[{comb: null, kind: try}]]}]}
+
+  - id: parse-sugar-call-with-role-in-has
+    spec: '02 §6.7'
+    selector: 'assign:has(>json_decode()@right)'
+    tree:
+      - - kind: assign
+          pseudos:
+            - name: has
+              args:
+                - selectors:
+                    - - {comb: '>', kind: call, flags: [function], names: [{glob: json_decode}], roles: [right]}
+
+  - id: parse-sugar-variable
+    spec: '02 §3.7'
+    selector: 'method.static//$this'
+    tree:
+      - - {kind: method, flags: [static]}
+        - {comb: '//', kind: variable, names: [{glob: this}]}
+
+  - id: parse-sugar-variable-glob
+    spec: '02 §3.7'
+    selector: '$*Id'
+    tree:
+      - - {kind: variable, names: [{glob: '*Id'}]}
+
+  - id: parse-sugar-variable-star-with-flags
+    spec: '02 §6.7'
+    selector: 'function/$*.write:not(.read)'
+    tree:
+      - - {kind: function}
+        - comb: '/'
+          kind: variable
+          names: [{glob: '*'}]
+          flags: [write]
+          pseudos:
+            - {name: not, args: [{selectors: [[{comb: null, flags: [read]}]]}]}
+
+  - id: parse-sugar-variable-in-has
+    spec: '02 §6.7'
+    selector: 'call.method#save:has(>$this@receiver)'
+    tree:
+      - - kind: call
+          flags: [method]
+          names: [{glob: save}]
+          pseudos:
+            - name: has
+              args:
+                - selectors:
+                    - - {comb: '>', kind: variable, names: [{glob: this}], roles: [receiver]}
+
+  - id: parse-sugar-variable-unicode
+    spec: '02 §3.7, §4'
+    selector: '$größe'
+    tree:
+      - - {kind: variable, names: [{glob: größe}]}
+
+  - id: parse-sugar-path
+    spec: '02 §3.7'
+    selector: '"src/**/*.php"'
+    tree:
+      - - {kind: file, pseudos: [{name: path, args: [{glob: 'src/**/*.php'}]}]}
+
+  - id: parse-sugar-path-apostrophes
+    spec: '02 §3.3, §3.7'
+    selector: '''src/**/*.php''/class'
+    tree:
+      - - {kind: file, pseudos: [{name: path, args: [{glob: 'src/**/*.php'}]}]}
+        - {comb: '/', kind: class}
+
+  - id: parse-sugar-path-then-line
+    spec: '02 §2.4, §6.5'
+    selector: '"src/Foo.php"/line:matches(r"\s+$")'
+    tree:
+      - - {kind: file, pseudos: [{name: path, args: [{glob: src/Foo.php}]}]}
+        - {comb: '/', kind: line, pseudos: [{name: matches, args: [{regex: '\s+$', flags: ''}]}]}
+
+  - id: parse-sugar-path-with-qualifiers
+    spec: '02 §3.7, §4'
+    selector: '"src/**"[lines>1000]//statement:line(120)'
+    tree:
+      - - kind: file
+          attrs: [{key: lines, op: '>', value: {raw: '1000'}}]
+          pseudos: [{name: path, args: [{glob: 'src/**'}]}]
+        - {comb: '//', kind: statement, pseudos: [{name: line, args: [{raw: '120'}]}]}
+
+  - id: parse-sugar-path-in-list
+    spec: '02 §3.7, §3.8'
+    selector: '"src/**", "tests/**"'
+    tree:
+      - - {kind: file, pseudos: [{name: path, args: [{glob: 'src/**'}]}]}
+      - - {kind: file, pseudos: [{name: path, args: [{glob: 'tests/**'}]}]}
+
+  # --- przykłady złożone ------------------------------------------------------
+  - id: parse-example-initial-1
+    spec: '02 §6.1'
+    selector: 'file[ext=php]/class.sealed#*Factory/method.static#create'
+    tree:
+      - - {kind: file, attrs: [{key: ext, op: '=', value: {raw: php}}]}
+        - {comb: '/', kind: class, flags: [sealed], names: [{glob: '*Factory'}]}
+        - {comb: '/', kind: method, flags: [static], names: [{glob: create}]}
+
+  - id: parse-example-initial-2
+    spec: '02 §6.1'
+    selector: 'function#sum/param[type=int]'
+    tree:
+      - - {kind: function, names: [{glob: sum}]}
+        - {comb: '/', kind: param, attrs: [{key: type, op: '=', value: {raw: int}}]}
+
+  - id: parse-example-controller-without-route
+    spec: '02 §6.4'
+    selector: 'class#*Controller/method.public:not(:has(/annotation#Route))'
+    tree:
+      - - {kind: class, names: [{glob: '*Controller'}]}
+        - comb: '/'
+          kind: method
+          flags: [public]
+          pseudos:
+            - name: not
+              args:
+                - selectors:
+                    - - comb: null
+                        pseudos:
+                          - name: has
+                            args:
+                              - selectors:
+                                  - - {comb: '/', kind: annotation, names: [{glob: Route}]}
+
+  - id: parse-example-dir-file
+    spec: '02 §6.2'
+    selector: 'dir#tests//file#"*Test.php"'
+    tree:
+      - - {kind: dir, names: [{glob: tests}]}
+        - {comb: '//', kind: file, names: [{glob: '*Test.php'}]}
+
+  - id: parse-example-enum-case-regex
+    spec: '02 §6.3'
+    selector: 'enum/enum-case:matches(r"^case [a-z]")'
+    tree:
+      - - {kind: enum}
+        - {comb: '/', kind: enum-case, pseudos: [{name: matches, args: [{regex: '^case [a-z]', flags: ''}]}]}
+
+  # --- argumenty pseudoklas według deklaracji ----------------------------------
+  - id: parse-pseudo-contains-bare
+    spec: '02 §3.6, §4 reguła 3'
+    selector: 'comment:contains(TODO)'
+    note: 'Argument typu napis przyjmuje ciąg bez cudzysłowu dosłownie.'
+    tree:
+      - - {kind: comment, pseudos: [{name: contains, args: [{string: TODO}]}]}
+
+  - id: parse-pseudo-path-bare
+    spec: '02 §3.6'
+    selector: 'file:path(vendor/**)'
+    note: 'Argument typu wzorzec bez cudzysłowu to cały raw-arg; wymóg cudzysłowu z 02 §3.3 dotyczy wzorca po #.'
+    tree:
+      - - {kind: file, pseudos: [{name: path, args: [{glob: 'vendor/**'}]}]}
+
+  - id: parse-pseudo-path-regex
+    spec: '02 §3.6'
+    selector: 'file:path(r"^src/.*Test\.php$")'
+    tree:
+      - - {kind: file, pseudos: [{name: path, args: [{regex: '^src/.*Test\.php$', flags: ''}]}]}
+
+  - id: parse-pseudo-arg-selector-with-combinator
+    spec: '02 §4 reguła 1'
+    selector: 'iconv():arg(1, call/arg)'
+    note: 'Tryb argumentu ustala się osobno dla każdego argumentu; drugi argument :arg() jest listą selektorów.'
+    tree:
+      - - kind: call
+          flags: [function]
+          names: [{glob: iconv}]
+          pseudos:
+            - name: arg
+              args:
+                - {raw: '1'}
+                - selectors:
+                    - - {comb: null, kind: call}
+                      - {comb: '/', kind: arg}
+
+  - id: parse-pseudo-arg-selector-with-attr
+    spec: '02 §4 reguła 1'
+    selector: 'iconv():arg(2, string[value="x"])'
+    tree:
+      - - kind: call
+          flags: [function]
+          names: [{glob: iconv}]
+          pseudos:
+            - name: arg
+              args:
+                - {raw: '2'}
+                - selectors:
+                    - - {comb: null, kind: string, attrs: [{key: value, op: '=', value: {string: x}}]}
+
+  - id: parse-pseudo-arg-negative-index
+    spec: '02 §3.6'
+    selector: 'iconv():arg(-1, variable)'
+    tree:
+      - - kind: call
+          flags: [function]
+          names: [{glob: iconv}]
+          pseudos:
+            - name: arg
+              args:
+                - {raw: '-1'}
+                - selectors:
+                    - - {comb: null, kind: variable}
+
+  - id: parse-pseudo-has-next-sibling
+    spec: '02 §3.6, §5'
+    selector: 'return:has(+ statement)'
+    tree:
+      - - kind: return
+          pseudos:
+            - name: has
+              args:
+                - selectors:
+                    - - {comb: '+', kind: statement}
+
+  - id: parse-pseudo-has-following-sibling
+    spec: '02 §3.6, §5'
+    selector: 'return:has(~statement)'
+    tree:
+      - - kind: return
+          pseudos:
+            - name: has
+              args:
+                - selectors:
+                    - - {comb: '~', kind: statement}
+
+  - id: parse-pseudo-has-line-under-file
+    spec: '02 §2.4'
+    selector: 'file:has(/line:matches(r"x"))'
+    tree:
+      - - kind: file
+          pseudos:
+            - name: has
+              args:
+                - selectors:
+                    - - {comb: '/', kind: line, pseudos: [{name: matches, args: [{regex: x, flags: ''}]}]}
+
+  - id: parse-sugar-path-descendant-line
+    spec: '02 §2.4'
+    selector: '"src/Foo.php"//line'
+    tree:
+      - - {kind: file, pseudos: [{name: path, args: [{glob: src/Foo.php}]}]}
+        - {comb: '//', kind: line}
+
+  - id: parse-pseudo-lines-open-end
+    spec: '02 §3.6'
+    selector: 'statement:lines(10..)'
+    tree:
+      - - {kind: statement, pseudos: [{name: lines, args: [{raw: '10..'}]}]}
+
+  - id: parse-pseudo-lines-open-start
+    spec: '02 §3.6'
+    selector: 'statement:lines(..20)'
+    tree:
+      - - {kind: statement, pseudos: [{name: lines, args: [{raw: '..20'}]}]}
+
+  - id: parse-pseudo-lines-single
+    spec: '02 §3.6'
+    selector: 'statement:lines(10)'
+    tree:
+      - - {kind: statement, pseudos: [{name: lines, args: [{raw: '10'}]}]}
+
+  - id: parse-pseudo-lang-version-equal
+    spec: '02 §2.7, §3.6'
+    selector: ':lang(php=8.1)'
+    tree:
+      - - {pseudos: [{name: lang, args: [{raw: 'php=8.1'}]}]}
+
+  - id: parse-pseudo-lang-version-not-equal
+    spec: '02 §2.7, §3.6'
+    selector: ':lang(php!=8.1)'
+    tree:
+      - - {pseudos: [{name: lang, args: [{raw: 'php!=8.1'}]}]}
+
+  # --- wyrażenia regularne: flagi i dialekt PCRE --------------------------------
+  - id: parse-name-regex-flag-repeated
+    spec: '02 §4 reguła 4'
+    selector: 'class#r"x"ii'
+    note: 'Flagi tworzą zbiór; powtórzenie nie ma znaczenia.'
+    tree:
+      - - {kind: class, names: [{regex: x, flags: i}]}
+
+  - id: parse-name-regex-flag-s
+    spec: '02 §3.3'
+    selector: 'comment:matches(r"a.b"s)'
+    tree:
+      - - {kind: comment, pseudos: [{name: matches, args: [{regex: a.b, flags: s}]}]}
+
+  - id: parse-name-regex-flag-x
+    spec: '02 §3.3'
+    selector: 'class#r"d t o"x'
+    tree:
+      - - {kind: class, names: [{regex: d t o, flags: x}]}
+
+  - id: parse-name-regex-quote-escape
+    spec: '02 §3.3'
+    selector: 'method#r"a\x22b"'
+    note: 'Treść wyrażenia zostaje bez zamiany; \x22 interpretuje silnik wyrażeń regularnych.'
+    tree:
+      - - {kind: method, names: [{regex: 'a\x22b', flags: ''}]}
+
+  - id: parse-name-regex-pcre-lookbehind
+    spec: '02 §3.3'
+    selector: 'method#r"(?<=get)Name"'
+    note: 'Składnia wnętrza to PCRE: asercja wsteczna.'
+    tree:
+      - - {kind: method, names: [{regex: '(?<=get)Name', flags: ''}]}
+
+  - id: parse-name-regex-pcre-backreference
+    spec: '02 §3.3'
+    selector: 'method#r"^(a)\1"'
+    note: 'Składnia wnętrza to PCRE: odwołanie wsteczne.'
+    tree:
+      - - {kind: method, names: [{regex: '^(a)\1', flags: ''}]}
+
+  - id: parse-name-regex-pcre-unicode-property
+    spec: '02 §3.3'
+    selector: 'class#r"^\p{Lu}"u'
+    note: 'Składnia wnętrza to PCRE: właściwość Unicode.'
+    tree:
+      - - {kind: class, names: [{regex: '^\p{Lu}', flags: u}]}
+
+  - id: parse-name-regex-empty
+    spec: '02 §4'
+    selector: 'class#r""'
+    tree:
+      - - {kind: class, names: [{regex: '', flags: ''}]}
+
+  # --- wzorce nazw i identyfikatory ---------------------------------------------
+  - id: parse-name-glob-double-star-bare
+    spec: '02 §3.3'
+    selector: 'class#App\**'
+    note: 'Znaki *, ?, ** znaczą to samo w cudzysłowie i bez.'
+    tree:
+      - - {kind: class, names: [{glob: 'App\**'}]}
+
+  - id: parse-name-quoted-dotted
+    spec: '02 §3.3'
+    selector: 'class#"com.example.*"'
+    tree:
+      - - {kind: class, names: [{glob: com.example.*}]}
+
+  - id: parse-name-empty-glob
+    spec: '02 §4'
+    selector: 'class#""'
+    tree:
+      - - {kind: class, names: [{glob: ''}]}
+
+  - id: parse-name-two-names
+    spec: '02 §3.2'
+    selector: 'method#get*#*Id'
+    note: 'Kwalifikatory jednego kroku łączy koniunkcja, także dwie nazwy.'
+    tree:
+      - - {kind: method, names: [{glob: 'get*'}, {glob: '*Id'}]}
+
+  - id: parse-name-combining-mark-nfd
+    spec: '02 §4'
+    selector: "class#café"
+    note: 'Dalsze znaki identyfikatora i nazwy bez cudzysłowu dopuszczają kategorie Mn i Mc; tekst nie jest normalizowany do NFC.'
+    tree:
+      - - {kind: class, names: [{glob: "café"}]}
+
+  - id: parse-name-spacing-mark-devanagari
+    spec: '02 §4'
+    selector: 'class#हिंदी'
+    tree:
+      - - {kind: class, names: [{glob: हिंदी}]}
+
+  - id: parse-roles-two
+    spec: '02 §3.2'
+    selector: 'if>@cond@value'
+    tree:
+      - - {kind: if}
+        - {comb: '>', roles: [cond, value]}
+
+  - id: parse-step-attr-only
+    spec: '02 §3.2'
+    selector: '[lines>50]'
+    tree:
+      - - {attrs: [{key: lines, op: '>', value: {raw: '50'}}]}
+
+  - id: parse-kind-array-item
+    spec: '02 §2.4'
+    selector: 'array>array-item@items'
+    tree:
+      - - {kind: array}
+        - {comb: '>', kind: array-item, roles: [items]}
+
+  - id: parse-kind-elseif
+    spec: '02 §2.4, §2.8'
+    selector: 'if>elseif>@cond'
+    tree:
+      - - {kind: if}
+        - {comb: '>', kind: elseif}
+        - {comb: '>', roles: [cond]}
+
+  - id: parse-sugar-call-named-like-kind
+    spec: '02 §4 reguła 5'
+    selector: 'class()'
+    note: 'Skrót wywołania ma pierwszeństwo przed nazwą rodzaju.'
+    tree:
+      - - {kind: call, flags: [function], names: [{glob: class}]}
+
+  # --- wartości atrybutów ---------------------------------------------------------
+  - id: parse-attr-operator-longest-match
+    spec: '02 §3.4, §4'
+    selector: 'binary[op===]'
+    note: 'Operator dopasowuje się najdłuższy od lewej: = i wartość ==.'
+    tree:
+      - - {kind: binary, attrs: [{key: op, op: '=', value: {raw: '=='}}]}
+
+  - id: parse-attr-size-suffix-uppercase-k
+    spec: '02 §3.4'
+    selector: 'file[size<10K]'
+    note: 'Przyrostki rozmiaru k, m, g bez rozróżniania wielkości liter.'
+    tree:
+      - - {kind: file, attrs: [{key: size, op: '<', value: {raw: 10K}}]}
+
+  - id: parse-attr-size-suffix-lowercase-m
+    spec: '02 §3.4'
+    selector: 'file[size<10m]'
+    tree:
+      - - {kind: file, attrs: [{key: size, op: '<', value: {raw: 10m}}]}
+
+  - id: parse-attr-number-quoted
+    spec: '02 §3.4, 03 §3.3'
+    selector: 'method[lines>"50"]'
+    note: 'Wartość w cudzysłowie dla atrybutu liczbowego jest poprawna, jeżeli tekst da się odczytać jako liczbę.'
+    tree:
+      - - {kind: method, attrs: [{key: lines, op: '>', value: {string: '50'}}]}
+
+  - id: parse-attr-string-with-apostrophe
+    spec: '02 §4'
+    selector: 'comment[text*="it''s"]'
+    tree:
+      - - {kind: comment, attrs: [{key: text, op: '*=', value: {string: "it's"}}]}
+
+  - id: parse-attr-const-modifiers
+    spec: '02 §2.6'
+    selector: 'const[modifiers~=public]'
+    tree:
+      - - {kind: const, attrs: [{key: modifiers, op: '~=', value: {raw: public}}]}
+
+  - id: parse-attr-import-alias
+    spec: '02 §2.6'
+    selector: 'import[alias=S][fqn^="App\"]'
+    tree:
+      - - kind: import
+          attrs:
+            - {key: alias, op: '=', value: {raw: S}}
+            - {key: fqn, op: '^=', value: {string: 'App\'}}
+
+  - id: parse-kind-php-native-trailing-underscore-class
+    spec: '02 §2.5'
+    selector: 'php|Stmt_Return'
+    note: 'Nazwa rodzaju natywnego to wynik getType(): klasa Stmt\Return_ daje Stmt_Return.'
+    tree:
+      - - {kind: 'php|Stmt_Return'}
+
+  - id: parse-line-first-step-leading-slash
+    spec: '02 §2.4'
+    selector: '/line'
+    tree:
+      - - {comb: '/', kind: line}
+
+  - id: parse-pseudo-as-quoted
+    spec: '02 §3.6'
+    selector: 'class:as("c")'
+    tree:
+      - - {kind: class, pseudos: [{name: as, args: [{string: c}]}]}
+
+  - id: parse-name-bare-starts-with-combining-mark
+    spec: '02 §4'
+    selector: "class#\u0301x"
+    note: 'bare-char obejmuje znaki Mn i Mc na każdej pozycji, także pierwszej.'
+    tree:
+      - - {kind: class, names: [{glob: "\u0301x"}]}
+
+  - id: parse-pseudo-not-line
+    spec: '02 §2.4'
+    selector: 'class:not(line)'
+    note: 'Krok line jako pierwszy krok argumentu :not() jest dozwolony.'
+    tree:
+      - - kind: class
+          pseudos:
+            - name: not
+              args:
+                - selectors:
+                    - - {comb: null, kind: line}
+
+  # --- sekwencja \\ (02 §3.3) --------------------------------------------------------
+  - id: parse-escape-double-backslash-in-string
+    spec: '02 §3.3'
+    selector: 'namespace#"App\\Domain\\"'
+    note: 'W napisie \\ oznacza jeden znak \; drzewo jest takie samo jak dla "App\Domain\".'
+    tree:
+      - - {kind: namespace, names: [{glob: 'App\Domain\'}]}
+
+  - id: parse-escape-double-backslash-in-apostrophes
+    spec: '02 §3.3'
+    selector: "namespace#'App\\\\Domain'"
+    tree:
+      - - {kind: namespace, names: [{glob: 'App\Domain'}]}
+
+  - id: parse-escape-double-backslash-in-bare-glob
+    spec: '02 §3.3'
+    selector: 'class#App\\Models\\*'
+    note: 'Glob bez cudzysłowu stosuje tę samą regułę.'
+    tree:
+      - - {kind: class, names: [{glob: 'App\Models\*'}]}
+
+  - id: parse-escape-four-backslashes-are-two
+    spec: '02 §3.3'
+    selector: 'class#"a\\\\b"'
+    note: 'Zamiana idzie od lewej bez nakładania: cztery znaki \ dają dwa.'
+    tree:
+      - - {kind: class, names: [{glob: 'a\\b'}]}
+
+  - id: parse-escape-three-backslashes-are-two
+    spec: '02 §3.3'
+    selector: 'class#"a\\\b"'
+    note: 'Pierwsza para daje jeden znak \, trzeci znak \ jest zwykłym znakiem.'
+    tree:
+      - - {kind: class, names: [{glob: 'a\\b'}]}
+
+  - id: parse-escape-single-backslash-before-closing-quote
+    spec: '02 §3.3'
+    selector: 'class[fqn^="App\"]'
+    note: 'Pojedynczy znak \ nie chroni cudzysłowu zamykającego.'
+    tree:
+      - - {kind: class, attrs: [{key: fqn, op: '^=', value: {string: 'App\'}}]}
+
+  - id: parse-escape-regex-is-verbatim
+    spec: '02 §3.3'
+    selector: 'class#r"\\d+"'
+    note: 'Treść wyrażenia regularnego nie podlega zamianie.'
+    tree:
+      - - {kind: class, names: [{regex: '\\d+', flags: ''}]}
+
+  - id: parse-escape-attr-string-value
+    spec: '02 §3.3, §3.4'
+    selector: 'import[fqn^="App\\Infrastructure\\"]'
+    tree:
+      - - {kind: import, attrs: [{key: fqn, op: '^=', value: {string: 'App\Infrastructure\'}}]}
+
+  - id: parse-escape-attr-raw-value
+    spec: '02 §3.3, §3.4'
+    selector: 'class[fqn=App\\Models\\User]'
+    note: 'Wartość bez cudzysłowu stosuje tę samą regułę.'
+    tree:
+      - - {kind: class, attrs: [{key: fqn, op: '=', value: {raw: 'App\Models\User'}}]}
+
+  - id: parse-escape-contains-argument
+    spec: '02 §3.3, §3.6'
+    selector: 'string:contains("C:\\temp")'
+    tree:
+      - - {kind: string, pseudos: [{name: contains, args: [{string: 'C:\temp'}]}]}
+
+  - id: parse-escape-pattern-argument-bare
+    spec: '02 §3.3, §3.6'
+    selector: 'class:extends(App\\Base)'
+    tree:
+      - - {kind: class, pseudos: [{name: extends, args: [{glob: 'App\Base'}]}]}

@@ -1,0 +1,778 @@
+# Funkcje, metody, domknięcia, parametry; kombinator / i węzły graniczne (02 §3.5).
+suite: match
+workspace:
+  languages: {php: '8.2'}
+  files:
+    a.php: |
+      <?php
+
+      function sum(int $a, int $b = 0, float ...$rest): int
+      {
+          return $a + $b;
+      }
+
+      function swap(array &$items, ?int $index = null, $flag = false)
+      {
+          $callback = function (int|string $key) use ($items) {
+              return $key;
+          };
+          $double = fn (int $x): int => $x * 2;
+          $lazy = static fn () => 1;
+          return $callback;
+      }
+
+      function numbers(): iterable
+      {
+          yield 1;
+          yield 2;
+      }
+
+      if (!function_exists('legacy_sum')) {
+          function legacy_sum($a, $b)
+          {
+              return $a + $b;
+          }
+      }
+    b.php: |
+      <?php
+
+      abstract class Repo
+      {
+          public function __construct(private readonly PDO $db, protected int $limit = 10, array $options = [])
+          {
+          }
+
+          function find(int $id): ?array
+          {
+              if ($id < 0) {
+                  return null;
+              }
+              $mapper = function (array $row) {
+                  return $row;
+              };
+              return $mapper([]);
+          }
+
+          public static function create(): static
+          {
+              return new class extends Repo {
+                  public function name(): string
+                  {
+                      return 'anon';
+                  }
+              };
+          }
+
+          abstract protected function count(): int;
+
+          final protected function reset(): void
+          {
+          }
+
+          private function log(string $message, string ...$context): void
+          {
+          }
+      }
+cases:
+  - id: fn-function-all
+    spec: '02 §2.4'
+    selector: 'function'
+    hits:
+      - {file: 'a.php', line: 3, kind: function, name: 'sum', endLine: 6, head: 'function sum(int $a, int $b = 0, float ...$rest): int'}
+      - {file: 'a.php', line: 8, kind: function, name: 'swap', endLine: 16, head: 'function swap(array &$items, ?int $index = null, $flag = false)'}
+      - {file: 'a.php', line: 18, kind: function, name: 'numbers', endLine: 22, head: 'function numbers(): iterable'}
+      - {file: 'a.php', line: 25, kind: function, name: 'legacy_sum', endLine: 28, head: 'function legacy_sum($a, $b)'}
+
+  - id: fn-file-function-direct
+    spec: '02 §3.5'
+    selector: 'file/function'
+    note: 'Funkcja zadeklarowana wewnątrz if na poziomie pliku pasuje do file/function, bo if nie jest graniczny.'
+    hits:
+      - {file: 'a.php', line: 3, kind: function, name: 'sum', endLine: 6, head: 'function sum(int $a, int $b = 0, float ...$rest): int'}
+      - {file: 'a.php', line: 8, kind: function, name: 'swap', endLine: 16, head: 'function swap(array &$items, ?int $index = null, $flag = false)'}
+      - {file: 'a.php', line: 18, kind: function, name: 'numbers', endLine: 22, head: 'function numbers(): iterable'}
+      - {file: 'a.php', line: 25, kind: function, name: 'legacy_sum', endLine: 28, head: 'function legacy_sum($a, $b)'}
+
+  - id: fn-file-function-child
+    spec: '02 §3.5'
+    selector: 'file>function'
+    hits:
+      - {file: 'a.php', line: 3, kind: function, name: 'sum', endLine: 6, head: 'function sum(int $a, int $b = 0, float ...$rest): int'}
+      - {file: 'a.php', line: 8, kind: function, name: 'swap', endLine: 16, head: 'function swap(array &$items, ?int $index = null, $flag = false)'}
+      - {file: 'a.php', line: 18, kind: function, name: 'numbers', endLine: 22, head: 'function numbers(): iterable'}
+
+  - id: fn-function-in-if
+    spec: '02 §3.5'
+    selector: 'if/function'
+    equivalent: ['if//function']
+    hits:
+      - {file: 'a.php', line: 25, kind: function, name: 'legacy_sum', endLine: 28, head: 'function legacy_sum($a, $b)'}
+
+  - id: fn-function-glob
+    spec: '02 §6.7'
+    selector: 'function#legacy_*'
+    hits:
+      - {file: 'a.php', line: 25, kind: function, name: 'legacy_sum', endLine: 28, head: 'function legacy_sum($a, $b)'}
+
+  - id: fn-function-exact-name
+    spec: '02 §3.3'
+    selector: 'function#sum'
+    note: 'Glob bez znaków * i ? wymaga całej nazwy; legacy_sum nie pasuje.'
+    hits:
+      - {file: 'a.php', line: 3, kind: function, name: 'sum', endLine: 6, head: 'function sum(int $a, int $b = 0, float ...$rest): int'}
+
+  - id: fn-method-all
+    spec: '02 §2.4'
+    selector: 'method'
+    hits:
+      - {file: 'b.php', line: 5, kind: method, name: '__construct', endLine: 7, head: 'public function __construct(private readonly PDO $db, protected int $limit = 10, array $options = [])'}
+      - {file: 'b.php', line: 9, kind: method, name: 'find', endLine: 18, head: 'function find(int $id): ?array'}
+      - {file: 'b.php', line: 20, kind: method, name: 'create', endLine: 28, head: 'public static function create(): static'}
+      - {file: 'b.php', line: 23, kind: method, name: 'name', endLine: 26, head: 'public function name(): string'}
+      - {file: 'b.php', line: 30, kind: method, name: 'count', text: 'abstract protected function count(): int;'}
+      - {file: 'b.php', line: 32, kind: method, name: 'reset', endLine: 34, head: 'final protected function reset(): void'}
+      - {file: 'b.php', line: 36, kind: method, name: 'log', endLine: 38, head: 'private function log(string $message, string ...$context): void'}
+
+  - id: fn-class-method-direct
+    spec: '02 §3.5'
+    selector: 'class#Repo/method'
+    note: 'Metoda klasy anonimowej leży za granicą metody create i klasy anonimowej.'
+    hits:
+      - {file: 'b.php', line: 5, kind: method, name: '__construct', endLine: 7, head: 'public function __construct(private readonly PDO $db, protected int $limit = 10, array $options = [])'}
+      - {file: 'b.php', line: 9, kind: method, name: 'find', endLine: 18, head: 'function find(int $id): ?array'}
+      - {file: 'b.php', line: 20, kind: method, name: 'create', endLine: 28, head: 'public static function create(): static'}
+      - {file: 'b.php', line: 30, kind: method, name: 'count', text: 'abstract protected function count(): int;'}
+      - {file: 'b.php', line: 32, kind: method, name: 'reset', endLine: 34, head: 'final protected function reset(): void'}
+      - {file: 'b.php', line: 36, kind: method, name: 'log', endLine: 38, head: 'private function log(string $message, string ...$context): void'}
+
+  - id: fn-class-method-descendant
+    spec: '02 §3.5'
+    selector: 'class#Repo//method'
+    hits:
+      - {file: 'b.php', line: 5, kind: method, name: '__construct', endLine: 7, head: 'public function __construct(private readonly PDO $db, protected int $limit = 10, array $options = [])'}
+      - {file: 'b.php', line: 9, kind: method, name: 'find', endLine: 18, head: 'function find(int $id): ?array'}
+      - {file: 'b.php', line: 20, kind: method, name: 'create', endLine: 28, head: 'public static function create(): static'}
+      - {file: 'b.php', line: 23, kind: method, name: 'name', endLine: 26, head: 'public function name(): string'}
+      - {file: 'b.php', line: 30, kind: method, name: 'count', text: 'abstract protected function count(): int;'}
+      - {file: 'b.php', line: 32, kind: method, name: 'reset', endLine: 34, head: 'final protected function reset(): void'}
+      - {file: 'b.php', line: 36, kind: method, name: 'log', endLine: 38, head: 'private function log(string $message, string ...$context): void'}
+
+  - id: fn-anonymous-class-method
+    spec: '02 §3.5'
+    selector: 'class.anonymous/method'
+    hits:
+      - {file: 'b.php', line: 23, kind: method, name: 'name', endLine: 26, head: 'public function name(): string'}
+
+  - id: fn-file-class-direct
+    spec: '02 §3.5'
+    selector: 'file/class'
+    hits:
+      - {file: 'b.php', line: 3, kind: class, name: 'Repo', endLine: 39, head: 'abstract class Repo'}
+
+  - id: fn-file-class-anonymous-direct
+    spec: '02 §3.5'
+    selector: 'file/class.anonymous'
+    hits: []
+
+  - id: fn-file-class-anonymous-descendant
+    spec: '02 §3.5'
+    selector: 'file//class.anonymous'
+    hits:
+      - {file: 'b.php', line: 22, kind: class, endLine: 27, head: 'class extends Repo {'}
+
+  - id: fn-class-anonymous-in-method
+    spec: '02 §6.3'
+    selector: 'class.anonymous:in(method)'
+    equivalent: ['method#create/class']
+    hits:
+      - {file: 'b.php', line: 22, kind: class, endLine: 27, head: 'class extends Repo {'}
+
+  - id: fn-closure-all
+    spec: '02 §2.4'
+    selector: 'closure'
+    hits:
+      - {file: 'a.php', line: 10, kind: closure, endLine: 12, head: 'function (int|string $key) use ($items) {'}
+      - {file: 'a.php', line: 13, kind: closure, text: 'fn (int $x): int => $x * 2'}
+      - {file: 'a.php', line: 14, kind: closure, text: 'static fn () => 1'}
+      - {file: 'b.php', line: 14, kind: closure, endLine: 16, head: 'function (array $row) {'}
+
+  - id: fn-closure-arrow
+    spec: '02 §2.4'
+    selector: 'closure.arrow'
+    hits:
+      - {file: 'a.php', line: 13, kind: closure, text: 'fn (int $x): int => $x * 2'}
+      - {file: 'a.php', line: 14, kind: closure, text: 'static fn () => 1'}
+
+  - id: fn-closure-not-arrow
+    spec: '02 §2.4'
+    selector: 'closure:not(.arrow)'
+    hits:
+      - {file: 'a.php', line: 10, kind: closure, endLine: 12, head: 'function (int|string $key) use ($items) {'}
+      - {file: 'b.php', line: 14, kind: closure, endLine: 16, head: 'function (array $row) {'}
+
+  - id: fn-closure-static
+    spec: '02 §2.6'
+    selector: 'closure.static'
+    hits:
+      - {file: 'a.php', line: 14, kind: closure, text: 'static fn () => 1'}
+
+  - id: fn-closure-static-not-arrow
+    spec: '02 §6.4'
+    selector: 'closure.static:not(.arrow)'
+    hits: []
+
+  - id: fn-closure-in-function-direct
+    spec: '02 §3.5'
+    selector: 'function#swap/closure'
+    hits:
+      - {file: 'a.php', line: 10, kind: closure, endLine: 12, head: 'function (int|string $key) use ($items) {'}
+      - {file: 'a.php', line: 13, kind: closure, text: 'fn (int $x): int => $x * 2'}
+      - {file: 'a.php', line: 14, kind: closure, text: 'static fn () => 1'}
+
+  - id: fn-closure-at-file-level
+    spec: '02 §3.5'
+    selector: 'file/closure'
+    note: 'Domknięcia leżą w funkcjach i metodach, czyli za węzłem granicznym.'
+    hits: []
+
+  - id: fn-closure-in-method
+    spec: '02 §3.5'
+    selector: 'method/closure'
+    hits:
+      - {file: 'b.php', line: 14, kind: closure, endLine: 16, head: 'function (array $row) {'}
+
+  - id: fn-function-like-in-file
+    spec: '02 §2.3'
+    selector: '"a.php"//function-like'
+    hits:
+      - {file: 'a.php', line: 3, kind: function, name: 'sum', endLine: 6, head: 'function sum(int $a, int $b = 0, float ...$rest): int'}
+      - {file: 'a.php', line: 8, kind: function, name: 'swap', endLine: 16, head: 'function swap(array &$items, ?int $index = null, $flag = false)'}
+      - {file: 'a.php', line: 10, kind: closure, endLine: 12, head: 'function (int|string $key) use ($items) {'}
+      - {file: 'a.php', line: 13, kind: closure, text: 'fn (int $x): int => $x * 2'}
+      - {file: 'a.php', line: 14, kind: closure, text: 'static fn () => 1'}
+      - {file: 'a.php', line: 18, kind: function, name: 'numbers', endLine: 22, head: 'function numbers(): iterable'}
+      - {file: 'a.php', line: 25, kind: function, name: 'legacy_sum', endLine: 28, head: 'function legacy_sum($a, $b)'}
+
+  - id: fn-function-generator
+    spec: '02 §2.6'
+    selector: 'function.generator'
+    hits:
+      - {file: 'a.php', line: 18, kind: function, name: 'numbers', endLine: 22, head: 'function numbers(): iterable'}
+
+  - id: fn-function-not-generator
+    spec: '02 §2.6'
+    selector: 'function:not(.generator)'
+    hits:
+      - {file: 'a.php', line: 3, kind: function, name: 'sum', endLine: 6, head: 'function sum(int $a, int $b = 0, float ...$rest): int'}
+      - {file: 'a.php', line: 8, kind: function, name: 'swap', endLine: 16, head: 'function swap(array &$items, ?int $index = null, $flag = false)'}
+      - {file: 'a.php', line: 25, kind: function, name: 'legacy_sum', endLine: 28, head: 'function legacy_sum($a, $b)'}
+
+  - id: fn-function-with-returns
+    spec: '02 §3.4'
+    selector: 'function[returns]'
+    hits:
+      - {file: 'a.php', line: 3, kind: function, name: 'sum', endLine: 6, head: 'function sum(int $a, int $b = 0, float ...$rest): int'}
+      - {file: 'a.php', line: 18, kind: function, name: 'numbers', endLine: 22, head: 'function numbers(): iterable'}
+
+  - id: fn-function-without-returns
+    spec: '02 §6.4'
+    selector: 'function:not([returns])'
+    hits:
+      - {file: 'a.php', line: 8, kind: function, name: 'swap', endLine: 16, head: 'function swap(array &$items, ?int $index = null, $flag = false)'}
+      - {file: 'a.php', line: 25, kind: function, name: 'legacy_sum', endLine: 28, head: 'function legacy_sum($a, $b)'}
+
+  - id: fn-function-returns-int
+    spec: '02 §3.4'
+    selector: 'function[returns=int]'
+    hits:
+      - {file: 'a.php', line: 3, kind: function, name: 'sum', endLine: 6, head: 'function sum(int $a, int $b = 0, float ...$rest): int'}
+
+  - id: fn-function-like-returns-int
+    spec: '02 §2.3, §3.4'
+    selector: 'function-like[returns=int]'
+    hits:
+      - {file: 'a.php', line: 3, kind: function, name: 'sum', endLine: 6, head: 'function sum(int $a, int $b = 0, float ...$rest): int'}
+      - {file: 'a.php', line: 13, kind: closure, text: 'fn (int $x): int => $x * 2'}
+      - {file: 'b.php', line: 30, kind: method, name: 'count', text: 'abstract protected function count(): int;'}
+
+  - id: fn-method-returns-void
+    spec: '02 §6.4'
+    selector: 'method[returns=void]'
+    hits:
+      - {file: 'b.php', line: 32, kind: method, name: 'reset', endLine: 34, head: 'final protected function reset(): void'}
+      - {file: 'b.php', line: 36, kind: method, name: 'log', endLine: 38, head: 'private function log(string $message, string ...$context): void'}
+
+  - id: fn-method-returns-static
+    spec: '02 §3.4'
+    selector: 'method[returns=static]'
+    hits:
+      - {file: 'b.php', line: 20, kind: method, name: 'create', endLine: 28, head: 'public static function create(): static'}
+
+  - id: fn-returns-role-type
+    spec: '02 §2.8'
+    selector: 'function#sum>@returns'
+    hits:
+      - {file: 'a.php', line: 3, kind: type, col: 51, text: 'int'}
+
+  - id: fn-function-params-three
+    spec: '02 §2.6'
+    selector: 'function[params=3]'
+    hits:
+      - {file: 'a.php', line: 3, kind: function, name: 'sum', endLine: 6, head: 'function sum(int $a, int $b = 0, float ...$rest): int'}
+      - {file: 'a.php', line: 8, kind: function, name: 'swap', endLine: 16, head: 'function swap(array &$items, ?int $index = null, $flag = false)'}
+
+  - id: fn-function-params-zero
+    spec: '02 §2.6'
+    selector: 'function[params=0]'
+    hits:
+      - {file: 'a.php', line: 18, kind: function, name: 'numbers', endLine: 22, head: 'function numbers(): iterable'}
+
+  - id: fn-method-params-at-least-two
+    spec: '02 §6.4'
+    selector: 'method[params>=2]'
+    hits:
+      - {file: 'b.php', line: 5, kind: method, name: '__construct', endLine: 7, head: 'public function __construct(private readonly PDO $db, protected int $limit = 10, array $options = [])'}
+      - {file: 'b.php', line: 36, kind: method, name: 'log', endLine: 38, head: 'private function log(string $message, string ...$context): void'}
+
+  - id: fn-method-params-five
+    spec: '02 §6.4'
+    selector: 'method[params>=5]'
+    hits: []
+
+  - id: fn-method-public
+    spec: '02 §2.6'
+    selector: 'method.public'
+    equivalent: ['method[visibility=public]']
+    note: 'Flaga domyślna public: metoda find nie ma modyfikatora widoczności (02 §2.6, lista flag domyślnych).'
+    hits:
+      - {file: 'b.php', line: 5, kind: method, name: '__construct', endLine: 7, head: 'public function __construct(private readonly PDO $db, protected int $limit = 10, array $options = [])'}
+      - {file: 'b.php', line: 9, kind: method, name: 'find', endLine: 18, head: 'function find(int $id): ?array'}
+      - {file: 'b.php', line: 20, kind: method, name: 'create', endLine: 28, head: 'public static function create(): static'}
+      - {file: 'b.php', line: 23, kind: method, name: 'name', endLine: 26, head: 'public function name(): string'}
+
+  - id: fn-method-public-implicit
+    spec: '02 §2.6, §6.4'
+    selector: 'method.public:not([modifiers~=public])'
+    hits:
+      - {file: 'b.php', line: 9, kind: method, name: 'find', endLine: 18, head: 'function find(int $id): ?array'}
+
+  - id: fn-method-public-explicit
+    spec: '02 §2.6'
+    selector: 'method[modifiers~=public]'
+    hits:
+      - {file: 'b.php', line: 5, kind: method, name: '__construct', endLine: 7, head: 'public function __construct(private readonly PDO $db, protected int $limit = 10, array $options = [])'}
+      - {file: 'b.php', line: 20, kind: method, name: 'create', endLine: 28, head: 'public static function create(): static'}
+      - {file: 'b.php', line: 23, kind: method, name: 'name', endLine: 26, head: 'public function name(): string'}
+
+  - id: fn-method-protected
+    spec: '02 §2.6'
+    selector: 'method.protected'
+    equivalent: ['method[visibility=protected]']
+    hits:
+      - {file: 'b.php', line: 30, kind: method, name: 'count', text: 'abstract protected function count(): int;'}
+      - {file: 'b.php', line: 32, kind: method, name: 'reset', endLine: 34, head: 'final protected function reset(): void'}
+
+  - id: fn-method-private
+    spec: '02 §2.6'
+    selector: 'method.private'
+    hits:
+      - {file: 'b.php', line: 36, kind: method, name: 'log', endLine: 38, head: 'private function log(string $message, string ...$context): void'}
+
+  - id: fn-method-static
+    spec: '02 §2.6'
+    selector: 'method.static'
+    equivalent: ['method.public.static']
+    hits:
+      - {file: 'b.php', line: 20, kind: method, name: 'create', endLine: 28, head: 'public static function create(): static'}
+
+  - id: fn-method-abstract
+    spec: '02 §2.6'
+    selector: 'method.abstract'
+    hits:
+      - {file: 'b.php', line: 30, kind: method, name: 'count', text: 'abstract protected function count(): int;'}
+
+  - id: fn-method-final
+    spec: '02 §2.6'
+    selector: 'method.final'
+    hits:
+      - {file: 'b.php', line: 32, kind: method, name: 'reset', endLine: 34, head: 'final protected function reset(): void'}
+
+  - id: fn-method-not-public
+    spec: '02 §3.6'
+    selector: 'method:not(.public)'
+    hits:
+      - {file: 'b.php', line: 30, kind: method, name: 'count', text: 'abstract protected function count(): int;'}
+      - {file: 'b.php', line: 32, kind: method, name: 'reset', endLine: 34, head: 'final protected function reset(): void'}
+      - {file: 'b.php', line: 36, kind: method, name: 'log', endLine: 38, head: 'private function log(string $message, string ...$context): void'}
+
+  - id: fn-method-protected-or-private
+    spec: '02 §3.6'
+    selector: 'method:is(.protected, .private)'
+    hits:
+      - {file: 'b.php', line: 30, kind: method, name: 'count', text: 'abstract protected function count(): int;'}
+      - {file: 'b.php', line: 32, kind: method, name: 'reset', endLine: 34, head: 'final protected function reset(): void'}
+      - {file: 'b.php', line: 36, kind: method, name: 'log', endLine: 38, head: 'private function log(string $message, string ...$context): void'}
+
+  - id: fn-method-void-returning-value
+    spec: '02 §6.4'
+    selector: 'method[returns=void]:has(/return:has(>@value))'
+    hits: []
+
+  - id: fn-param-of-sum
+    spec: '02 §3.5'
+    selector: 'function#sum/param'
+    equivalent: ['function#sum>param', 'function#sum>@params']
+    hits:
+      - {file: 'a.php', line: 3, kind: param, name: 'a', text: 'int $a'}
+      - {file: 'a.php', line: 3, kind: param, name: 'b', text: 'int $b = 0'}
+      - {file: 'a.php', line: 3, kind: param, name: 'rest', text: 'float ...$rest'}
+
+  - id: fn-param-type-int-of-sum
+    spec: '02 §6.1, §6.4'
+    selector: 'function#sum/param[type=int]'
+    hits:
+      - {file: 'a.php', line: 3, kind: param, name: 'a', text: 'int $a'}
+      - {file: 'a.php', line: 3, kind: param, name: 'b', text: 'int $b = 0'}
+
+  - id: fn-param-name
+    spec: '02 §3.2'
+    selector: 'param#a'
+    note: 'Nazwa parametru nie zawiera znaku $.'
+    hits:
+      - {file: 'a.php', line: 3, kind: param, name: 'a', text: 'int $a'}
+      - {file: 'a.php', line: 25, kind: param, name: 'a', text: '$a'}
+
+  - id: fn-param-variadic
+    spec: '02 §2.6'
+    selector: 'param.variadic'
+    hits:
+      - {file: 'a.php', line: 3, kind: param, name: 'rest', text: 'float ...$rest'}
+      - {file: 'b.php', line: 36, kind: param, name: 'context', text: 'string ...$context'}
+
+  - id: fn-param-by-ref
+    spec: '02 §2.6'
+    selector: 'param.by-ref'
+    hits:
+      - {file: 'a.php', line: 8, kind: param, name: 'items', text: 'array &$items'}
+
+  - id: fn-param-with-default-role
+    spec: '02 §2.8'
+    selector: 'param:has(>@default)'
+    hits:
+      - {file: 'a.php', line: 3, kind: param, name: 'b', text: 'int $b = 0'}
+      - {file: 'a.php', line: 8, kind: param, name: 'index', text: '?int $index = null'}
+      - {file: 'a.php', line: 8, kind: param, name: 'flag', text: '$flag = false'}
+      - {file: 'b.php', line: 5, kind: param, name: 'limit', text: 'protected int $limit = 10'}
+      - {file: 'b.php', line: 5, kind: param, name: 'options', text: 'array $options = []'}
+
+  - id: fn-param-optional
+    spec: '02 §2.6'
+    selector: 'param.optional'
+    note: 'Flaga optional: parametr można pominąć w wywołaniu, czyli ma wartość domyślną albo jest variadic (02 §2.6).'
+    hits:
+      - {file: 'a.php', line: 3, kind: param, name: 'b', text: 'int $b = 0'}
+      - {file: 'a.php', line: 3, kind: param, name: 'rest', text: 'float ...$rest'}
+      - {file: 'a.php', line: 8, kind: param, name: 'index', text: '?int $index = null'}
+      - {file: 'a.php', line: 8, kind: param, name: 'flag', text: '$flag = false'}
+      - {file: 'b.php', line: 5, kind: param, name: 'limit', text: 'protected int $limit = 10'}
+      - {file: 'b.php', line: 5, kind: param, name: 'options', text: 'array $options = []'}
+      - {file: 'b.php', line: 36, kind: param, name: 'context', text: 'string ...$context'}
+
+  - id: fn-param-nullable
+    spec: '02 §2.6'
+    selector: 'param.nullable'
+    note: 'Parametr bez typu ($flag = false, $a, $b) nie ma flagi nullable (02 §2.6).'
+    hits:
+      - {file: 'a.php', line: 8, kind: param, name: 'index', text: '?int $index = null'}
+
+  - id: fn-param-promoted
+    spec: '02 §3.5, §6.4'
+    selector: 'method#__construct/param.promoted'
+    equivalent: ['param.promoted']
+    hits:
+      - {file: 'b.php', line: 5, kind: param, name: 'db', text: 'private readonly PDO $db'}
+      - {file: 'b.php', line: 5, kind: param, name: 'limit', text: 'protected int $limit = 10'}
+
+  - id: fn-param-not-promoted
+    spec: '02 §3.5'
+    selector: 'method#__construct/param:not(.promoted)'
+    hits:
+      - {file: 'b.php', line: 5, kind: param, name: 'options', text: 'array $options = []'}
+
+  - id: fn-promoted-is-not-property
+    spec: '02 §3.5'
+    selector: 'class#Repo/property'
+    note: 'Parametr promowany konstruktora jest węzłem param.promoted, nie property.'
+    hits: []
+
+  - id: fn-param-without-type
+    spec: '02 §6.4'
+    selector: 'param:not([type])'
+    hits:
+      - {file: 'a.php', line: 8, kind: param, name: 'flag', text: '$flag = false'}
+      - {file: 'a.php', line: 25, kind: param, name: 'a', text: '$a'}
+      - {file: 'a.php', line: 25, kind: param, name: 'b', text: '$b'}
+
+  - id: fn-method-param-without-type
+    spec: '02 §6.4'
+    selector: 'method/param:not([type])'
+    hits: []
+
+  - id: fn-param-type-exact-int
+    spec: '02 §3.4'
+    selector: 'param[type=int]'
+    note: '[type=int] wymaga typu dokładnie int: ?int i int|string nie pasują.'
+    hits:
+      - {file: 'a.php', line: 3, kind: param, name: 'a', text: 'int $a'}
+      - {file: 'a.php', line: 3, kind: param, name: 'b', text: 'int $b = 0'}
+      - {file: 'a.php', line: 13, kind: param, name: 'x', text: 'int $x'}
+      - {file: 'b.php', line: 5, kind: param, name: 'limit', text: 'protected int $limit = 10'}
+      - {file: 'b.php', line: 9, kind: param, name: 'id', text: 'int $id'}
+
+  - id: fn-param-type-contains-int
+    spec: '02 §3.4'
+    selector: 'param[type~=int]'
+    hits:
+      - {file: 'a.php', line: 3, kind: param, name: 'a', text: 'int $a'}
+      - {file: 'a.php', line: 3, kind: param, name: 'b', text: 'int $b = 0'}
+      - {file: 'a.php', line: 8, kind: param, name: 'index', text: '?int $index = null'}
+      - {file: 'a.php', line: 10, kind: param, name: 'key', text: 'int|string $key'}
+      - {file: 'a.php', line: 13, kind: param, name: 'x', text: 'int $x'}
+      - {file: 'b.php', line: 5, kind: param, name: 'limit', text: 'protected int $limit = 10'}
+      - {file: 'b.php', line: 9, kind: param, name: 'id', text: 'int $id'}
+
+  - id: fn-param-type-contains-null
+    spec: '02 §3.4, §6.4'
+    selector: 'param[type~=null]'
+    hits:
+      - {file: 'a.php', line: 8, kind: param, name: 'index', text: '?int $index = null'}
+
+  - id: fn-param-type-contains-string
+    spec: '02 §3.4'
+    selector: 'param[type~=string]'
+    hits:
+      - {file: 'a.php', line: 10, kind: param, name: 'key', text: 'int|string $key'}
+      - {file: 'b.php', line: 36, kind: param, name: 'message', text: 'string $message'}
+      - {file: 'b.php', line: 36, kind: param, name: 'context', text: 'string ...$context'}
+
+  - id: fn-param-type-exact-string
+    spec: '02 §3.4'
+    selector: 'param[type=string]'
+    note: 'Atrybut type parametru variadic to typ elementu, bez wielokropka.'
+    hits:
+      - {file: 'b.php', line: 36, kind: param, name: 'message', text: 'string $message'}
+      - {file: 'b.php', line: 36, kind: param, name: 'context', text: 'string ...$context'}
+
+  - id: fn-param-nth-second-nullable
+    spec: '02 §6.4'
+    selector: 'function/param:nth(2)[type~=null]'
+    hits:
+      - {file: 'a.php', line: 8, kind: param, name: 'index', text: '?int $index = null'}
+
+  - id: fn-param-first
+    spec: '02 §3.6'
+    selector: 'param:first'
+    equivalent: ['param:nth(1)']
+    hits:
+      - {file: 'a.php', line: 3, kind: param, name: 'a', text: 'int $a'}
+      - {file: 'a.php', line: 8, kind: param, name: 'items', text: 'array &$items'}
+      - {file: 'a.php', line: 10, kind: param, name: 'key', text: 'int|string $key'}
+      - {file: 'a.php', line: 13, kind: param, name: 'x', text: 'int $x'}
+      - {file: 'a.php', line: 25, kind: param, name: 'a', text: '$a'}
+      - {file: 'b.php', line: 5, kind: param, name: 'db', text: 'private readonly PDO $db'}
+      - {file: 'b.php', line: 9, kind: param, name: 'id', text: 'int $id'}
+      - {file: 'b.php', line: 14, kind: param, name: 'row', text: 'array $row'}
+      - {file: 'b.php', line: 36, kind: param, name: 'message', text: 'string $message'}
+
+  - id: fn-param-last
+    spec: '02 §3.6'
+    selector: 'param:last'
+    equivalent: ['param:nth(-1)']
+    hits:
+      - {file: 'a.php', line: 3, kind: param, name: 'rest', text: 'float ...$rest'}
+      - {file: 'a.php', line: 8, kind: param, name: 'flag', text: '$flag = false'}
+      - {file: 'a.php', line: 10, kind: param, name: 'key', text: 'int|string $key'}
+      - {file: 'a.php', line: 13, kind: param, name: 'x', text: 'int $x'}
+      - {file: 'a.php', line: 25, kind: param, name: 'b', text: '$b'}
+      - {file: 'b.php', line: 5, kind: param, name: 'options', text: 'array $options = []'}
+      - {file: 'b.php', line: 9, kind: param, name: 'id', text: 'int $id'}
+      - {file: 'b.php', line: 14, kind: param, name: 'row', text: 'array $row'}
+      - {file: 'b.php', line: 36, kind: param, name: 'context', text: 'string ...$context'}
+
+  - id: fn-param-only
+    spec: '02 §3.6'
+    selector: 'param:first:last'
+    hits:
+      - {file: 'a.php', line: 10, kind: param, name: 'key', text: 'int|string $key'}
+      - {file: 'a.php', line: 13, kind: param, name: 'x', text: 'int $x'}
+      - {file: 'b.php', line: 9, kind: param, name: 'id', text: 'int $id'}
+      - {file: 'b.php', line: 14, kind: param, name: 'row', text: 'array $row'}
+
+  - id: fn-param-index-attr
+    spec: '02 §2.6'
+    selector: 'param[index=1]'
+    equivalent: ['param:nth(1)']
+    hits:
+      - {file: 'a.php', line: 3, kind: param, name: 'a', text: 'int $a'}
+      - {file: 'a.php', line: 8, kind: param, name: 'items', text: 'array &$items'}
+      - {file: 'a.php', line: 10, kind: param, name: 'key', text: 'int|string $key'}
+      - {file: 'a.php', line: 13, kind: param, name: 'x', text: 'int $x'}
+      - {file: 'a.php', line: 25, kind: param, name: 'a', text: '$a'}
+      - {file: 'b.php', line: 5, kind: param, name: 'db', text: 'private readonly PDO $db'}
+      - {file: 'b.php', line: 9, kind: param, name: 'id', text: 'int $id'}
+      - {file: 'b.php', line: 14, kind: param, name: 'row', text: 'array $row'}
+      - {file: 'b.php', line: 36, kind: param, name: 'message', text: 'string $message'}
+
+  - id: fn-param-default-text
+    spec: '02 §2.6'
+    selector: 'param[default=0]'
+    note: 'Atrybut default to tekst źródłowy wartości domyślnej.'
+    hits:
+      - {file: 'a.php', line: 3, kind: param, name: 'b', text: 'int $b = 0'}
+
+  - id: fn-param-role-nth
+    spec: '02 §2.8, §3.6'
+    selector: 'function#sum>@params:nth(2)'
+    hits:
+      - {file: 'a.php', line: 3, kind: param, name: 'b', text: 'int $b = 0'}
+
+  - id: fn-boundary-function-params
+    spec: '02 §3.5'
+    selector: 'function#swap/param'
+    hits:
+      - {file: 'a.php', line: 8, kind: param, name: 'items', text: 'array &$items'}
+      - {file: 'a.php', line: 8, kind: param, name: 'index', text: '?int $index = null'}
+      - {file: 'a.php', line: 8, kind: param, name: 'flag', text: '$flag = false'}
+
+  - id: fn-boundary-function-params-descendant
+    spec: '02 §3.5'
+    selector: 'function#swap//param'
+    hits:
+      - {file: 'a.php', line: 8, kind: param, name: 'items', text: 'array &$items'}
+      - {file: 'a.php', line: 8, kind: param, name: 'index', text: '?int $index = null'}
+      - {file: 'a.php', line: 8, kind: param, name: 'flag', text: '$flag = false'}
+      - {file: 'a.php', line: 10, kind: param, name: 'key', text: 'int|string $key'}
+      - {file: 'a.php', line: 13, kind: param, name: 'x', text: 'int $x'}
+
+  - id: fn-boundary-function-return
+    spec: '02 §3.5'
+    selector: 'function#swap/return'
+    note: 'Instrukcja return w domknięciu nie należy bezpośrednio do funkcji swap.'
+    hits:
+      - {file: 'a.php', line: 15, kind: return, text: 'return $callback;'}
+
+  - id: fn-boundary-function-return-descendant
+    spec: '02 §3.5'
+    selector: 'function#swap//return'
+    hits:
+      - {file: 'a.php', line: 11, kind: return, text: 'return $key;'}
+      - {file: 'a.php', line: 15, kind: return, text: 'return $callback;'}
+
+  - id: fn-boundary-method-return
+    spec: '02 §3.5'
+    selector: 'method#find/return'
+    note: 'Instrukcja if nie jest graniczna; domknięcie jest.'
+    hits:
+      - {file: 'b.php', line: 12, kind: return, text: 'return null;'}
+      - {file: 'b.php', line: 17, kind: return, text: 'return $mapper([]);'}
+
+  - id: fn-boundary-method-return-descendant
+    spec: '02 §3.5'
+    selector: 'method#find//return'
+    hits:
+      - {file: 'b.php', line: 12, kind: return, text: 'return null;'}
+      - {file: 'b.php', line: 15, kind: return, text: 'return $row;'}
+      - {file: 'b.php', line: 17, kind: return, text: 'return $mapper([]);'}
+
+  - id: fn-boundary-closure-return
+    spec: '02 §3.5'
+    selector: 'closure/return'
+    hits:
+      - {file: 'a.php', line: 11, kind: return, text: 'return $key;'}
+      - {file: 'b.php', line: 15, kind: return, text: 'return $row;'}
+
+  - id: fn-boundary-anonymous-class-return
+    spec: '02 §3.5'
+    selector: 'method#create/return'
+    hits:
+      - {file: 'b.php', line: 22, kind: return, endLine: 27, head: 'return new class extends Repo {'}
+
+  - id: fn-boundary-anonymous-class-return-descendant
+    spec: '02 §3.5'
+    selector: 'method#create//return'
+    hits:
+      - {file: 'b.php', line: 22, kind: return, endLine: 27, head: 'return new class extends Repo {'}
+      - {file: 'b.php', line: 25, kind: return, text: 'return ''anon'';'}
+
+  - id: fn-boundary-method-in-method
+    spec: '02 §3.5'
+    selector: 'method#create/method'
+    hits: []
+
+  - id: fn-boundary-method-in-method-descendant
+    spec: '02 §3.5'
+    selector: 'method#create//method'
+    hits:
+      - {file: 'b.php', line: 23, kind: method, name: 'name', endLine: 26, head: 'public function name(): string'}
+
+  - id: fn-boundary-class-return
+    spec: '02 §3.5'
+    selector: 'class#Repo/return'
+    note: 'Każda instrukcja return leży w metodzie, a metoda jest węzłem granicznym.'
+    hits: []
+
+  - id: fn-boundary-arrow-function
+    spec: '02 §3.5'
+    selector: 'function#swap/binary'
+    note: 'Funkcja strzałkowa jest graniczna jak każde domknięcie.'
+    hits: []
+
+  - id: fn-boundary-arrow-function-descendant
+    spec: '02 §3.5'
+    selector: 'function#swap//binary'
+    equivalent: ['closure.arrow/binary']
+    hits:
+      - {file: 'a.php', line: 13, kind: binary, text: '$x * 2'}
+
+  - id: fn-boundary-function-in-if-return
+    spec: '02 §3.5'
+    selector: 'if/return'
+    note: 'Instrukcja return z legacy_sum leży za granicą funkcji; return z metody find leży bezpośrednio w if.'
+    hits:
+      - {file: 'b.php', line: 12, kind: return, text: 'return null;'}
+
+  - id: fn-body-role-children
+    spec: '02 §2.8'
+    selector: 'method#find>@body'
+    note: 'Rola body zawiera listę instrukcji bezpośrednio, bez węzła bloku.'
+    hits:
+      - {file: 'b.php', line: 11, kind: if, endLine: 13, head: 'if ($id < 0) {'}
+      - {file: 'b.php', line: 14, kind: expression-statement, endLine: 16, head: '$mapper = function (array $row) {'}
+      - {file: 'b.php', line: 17, kind: return, text: 'return $mapper([]);'}
+
+  - id: fn-body-role-first
+    spec: '02 §6.5'
+    selector: 'method#find>@body:first'
+    hits:
+      - {file: 'b.php', line: 11, kind: if, endLine: 13, head: 'if ($id < 0) {'}
+
+  - id: fn-param-optional-not-variadic
+    spec: '02 §2.6, §2.8'
+    selector: 'param.optional:not(:has(>@default))'
+    equivalent: ['param.optional.variadic']
+    hits:
+      - {file: 'a.php', line: 3, kind: param, name: 'rest', text: 'float ...$rest'}
+      - {file: 'b.php', line: 36, kind: param, name: 'context', text: 'string ...$context'}
+
+  - id: fn-order-equal-start-ancestor-first
+    spec: '02 §3.8'
+    selector: 'function#swap>@body:first>assign, function#swap>@body:first'
+    note: 'Instrukcja i jej wyrażenie zaczynają się w tym samym bajcie; przodek poprzedza potomka.'
+    hits:
+      - {file: 'a.php', line: 10, kind: expression-statement, endLine: 12, head: '$callback = function (int|string $key) use ($items) {', via: 1}
+      - {file: 'a.php', line: 10, kind: assign, endLine: 12, head: '$callback = function (int|string $key) use ($items) {', via: 0}
+
+  - id: fn-param-name-case-sensitive
+    spec: '02 §3.3'
+    selector: 'param#A'
+    hits: []

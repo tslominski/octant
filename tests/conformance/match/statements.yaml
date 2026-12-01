@@ -1,0 +1,317 @@
+suite: match
+workspace:
+  languages: {php: '8.2'}
+  files:
+    s.php: |
+      <?php
+      declare(strict_types=1);
+
+      function plain(array $items): int
+      {
+          $total = 0;
+          foreach ($items as $item) {
+              if ($item < 0) {
+                  continue;
+              }
+              $total += $item;
+          }
+          return $total;
+      }
+
+      function php_only(int $limit): void
+      {
+          global $registry;
+          static $calls = 0;
+          {
+              $calls++;
+          }
+          while (true) {
+              break;
+          }
+          echo $limit, "\n";
+          return;
+      }
+
+      function gen(int $n)
+      {
+          yield $n;
+          yield from inner();
+          throw new LogicException('done');
+      }
+
+      function dead(): int
+      {
+          return 1;
+          log_it();
+          cleanup();
+      }
+      ?>
+      <p>tail</p>
+cases:
+  - id: stmt-all-in-function
+    spec: '02 §2.3'
+    selector: 'function#plain/statement'
+    hits:
+      - {file: s.php, line: 6, kind: expression-statement, text: '$total = 0;'}
+      - {file: s.php, line: 7, endLine: 12, kind: foreach, head: 'foreach ($items as $item) {'}
+      - {file: s.php, line: 8, endLine: 10, kind: if, head: 'if ($item < 0) {'}
+      - {file: s.php, line: 9, kind: continue, text: 'continue;'}
+      - {file: s.php, line: 11, kind: expression-statement, text: '$total += $item;'}
+      - {file: s.php, line: 13, kind: return, text: 'return $total;'}
+
+  - id: stmt-children-of-function-body
+    spec: '02 §2.8, §3.5'
+    selector: 'function#plain>statement@body'
+    equivalent: ['function#plain>@body']
+    hits:
+      - {file: s.php, line: 6, kind: expression-statement, text: '$total = 0;'}
+      - {file: s.php, line: 7, endLine: 12, kind: foreach, head: 'foreach ($items as $item) {'}
+      - {file: s.php, line: 13, kind: return, text: 'return $total;'}
+
+  - id: stmt-first-of-each-function
+    spec: '02 §6.5'
+    selector: 'function>@body:first'
+    hits:
+      - {file: s.php, line: 6, kind: expression-statement, text: '$total = 0;'}
+      - {file: s.php, line: 18, kind: 'global', text: 'global $registry;'}
+      - {file: s.php, line: 32, kind: expression-statement, text: 'yield $n;'}
+      - {file: s.php, line: 39, kind: return, text: 'return 1;'}
+
+  - id: stmt-last-of-each-function
+    spec: '02 §3.6'
+    selector: 'function>@body:last'
+    hits:
+      - {file: s.php, line: 13, kind: return, text: 'return $total;'}
+      - {file: s.php, line: 27, kind: return, text: 'return;'}
+      - {file: s.php, line: 34, kind: expression-statement, text: "throw new LogicException('done');"}
+      - {file: s.php, line: 41, kind: expression-statement, text: 'cleanup();'}
+
+  - id: stmt-expression-statement
+    spec: '02 §2.4'
+    selector: 'expression-statement'
+    hits:
+      - {file: s.php, line: 6, kind: expression-statement, text: '$total = 0;'}
+      - {file: s.php, line: 11, kind: expression-statement, text: '$total += $item;'}
+      - {file: s.php, line: 21, kind: expression-statement, text: '$calls++;'}
+      - {file: s.php, line: 32, kind: expression-statement, text: 'yield $n;'}
+      - {file: s.php, line: 33, kind: expression-statement, text: 'yield from inner();'}
+      - {file: s.php, line: 34, kind: expression-statement, text: "throw new LogicException('done');"}
+      - {file: s.php, line: 40, kind: expression-statement, text: 'log_it();'}
+      - {file: s.php, line: 41, kind: expression-statement, text: 'cleanup();'}
+
+  - id: stmt-return-all
+    spec: '02 §2.4'
+    selector: 'return'
+    hits:
+      - {file: s.php, line: 13, kind: return, text: 'return $total;'}
+      - {file: s.php, line: 27, kind: return, text: 'return;'}
+      - {file: s.php, line: 39, kind: return, text: 'return 1;'}
+
+  - id: stmt-return-with-value
+    spec: '02 §2.8, §6.4'
+    selector: 'return:has(>@value)'
+    hits:
+      - {file: s.php, line: 13, kind: return, text: 'return $total;'}
+      - {file: s.php, line: 39, kind: return, text: 'return 1;'}
+
+  - id: stmt-return-without-value
+    spec: '02 §2.8'
+    selector: 'return:not(:has(>@value))'
+    equivalent: ['return:empty']
+    hits:
+      - {file: s.php, line: 27, kind: return, text: 'return;'}
+
+  - id: stmt-return-value-role
+    spec: '02 §2.8'
+    selector: 'return>@value'
+    hits:
+      - {file: s.php, line: 13, kind: variable, name: total, text: '$total'}
+      - {file: s.php, line: 39, kind: int, text: '1'}
+
+  - id: stmt-break-continue
+    spec: '02 §2.4'
+    selector: 'break, continue'
+    hits:
+      - {file: s.php, line: 9, kind: continue, text: 'continue;', via: 1}
+      - {file: s.php, line: 24, kind: break, text: 'break;', via: 0}
+
+  - id: stmt-throw
+    spec: '02 §2.3, §2.4; 03 §10.3'
+    note: 'Rodzaj throw jest wyrażeniem (Expr\Throw_, bez średnika) i nie należy do statement; instrukcją jest otaczający expression-statement (02 §2.3).'
+    selector: 'throw'
+    hits:
+      - {file: s.php, line: 34, kind: throw, text: "throw new LogicException('done')"}
+
+  - id: stmt-throw-value
+    spec: '02 §2.8'
+    selector: 'throw>call.new@value'
+    hits:
+      - {file: s.php, line: 34, kind: call, name: LogicException, text: "new LogicException('done')"}
+
+  - id: stmt-yield
+    spec: '02 §2.4, §2.6; 03 §10.3'
+    selector: 'yield'
+    hits:
+      - {file: s.php, line: 32, kind: yield, text: 'yield $n'}
+      - {file: s.php, line: 33, kind: yield, text: 'yield from inner()'}
+
+  - id: stmt-yield-from
+    spec: '02 §2.6; 03 §10.3'
+    selector: 'yield.from'
+    hits:
+      - {file: s.php, line: 33, kind: yield, text: 'yield from inner()'}
+
+  - id: stmt-yield-not-from
+    spec: '02 §2.6'
+    selector: 'yield:not(.from)'
+    hits:
+      - {file: s.php, line: 32, kind: yield, text: 'yield $n'}
+
+  - id: stmt-yield-value
+    spec: '02 §2.8'
+    selector: 'yield>$n@value'
+    hits:
+      - {file: s.php, line: 32, kind: variable, name: n, text: '$n'}
+
+  - id: stmt-block
+    spec: '02 §2.4, §2.8'
+    note: 'Rodzaj block to Stmt\Block (03 §10.3), czyli samodzielny blok { }; rola body zawiera instrukcje bezpośrednio, bez węzła block (02 §2.8).'
+    selector: 'block'
+    hits:
+      - {file: s.php, line: 20, endLine: 22, kind: block, head: '{'}
+
+  - id: stmt-dead-code-after-return
+    spec: '02 §6.5'
+    selector: 'return + statement'
+    hits:
+      - {file: s.php, line: 40, kind: expression-statement, text: 'log_it();'}
+
+  - id: stmt-all-after-return
+    spec: '02 §3.5'
+    selector: 'return ~ statement'
+    hits:
+      - {file: s.php, line: 40, kind: expression-statement, text: 'log_it();'}
+      - {file: s.php, line: 41, kind: expression-statement, text: 'cleanup();'}
+
+  - id: stmt-lines-attr
+    spec: '02 §2.6'
+    selector: 'function#plain/statement[lines>2]'
+    hits:
+      - {file: s.php, line: 7, endLine: 12, kind: foreach, head: 'foreach ($items as $item) {'}
+      - {file: s.php, line: 8, endLine: 10, kind: if, head: 'if ($item < 0) {'}
+
+  - id: stmt-php-declare
+    spec: '02 §2.5; 03 §10.3'
+    selector: 'declare'
+    hits:
+      - {file: s.php, line: 2, kind: 'declare', text: 'declare(strict_types=1);'}
+
+  - id: stmt-php-global
+    spec: '03 §10.3'
+    selector: 'global'
+    hits:
+      - {file: s.php, line: 18, kind: 'global', text: 'global $registry;'}
+
+  - id: stmt-php-static-var
+    spec: '03 §10.3'
+    selector: 'function#php_only/static-var'
+    hits:
+      - {file: s.php, line: 19, kind: 'static-var', text: 'static $calls = 0;'}
+
+  - id: stmt-php-echo
+    spec: '03 §10.3'
+    selector: 'echo'
+    hits:
+      - {file: s.php, line: 26, kind: 'echo', text: 'echo $limit, "\n";'}
+
+  - id: stmt-php-inline-html
+    spec: '03 §10.3, §12'
+    selector: 'inline-html'
+    hits:
+      - {file: s.php, line: 44, kind: 'inline-html', head: '<p>tail</p>'}
+
+  - id: stmt-native-kind
+    spec: '02 §2.5'
+    selector: 'php|Expr_FuncCall'
+    equivalent: ['call.function']
+    note: 'Rodzaj dopasowanego węzła w wyniku jest rodzajem ze schematu (call), także gdy selektor użył rodzaju natywnego.'
+    hits:
+      - {file: s.php, line: 33, kind: call, name: inner, text: 'inner()', flags: [function]}
+      - {file: s.php, line: 40, kind: call, name: log_it, text: 'log_it()', flags: [function]}
+      - {file: s.php, line: 41, kind: call, name: cleanup, text: 'cleanup()', flags: [function]}
+
+  - id: stmt-native-kind-return
+    spec: '02 §2.5'
+    selector: 'function#dead/php|Stmt_Return'
+    equivalent: ['function#dead/return']
+    note: 'Jak stmt-native-kind: pole kind podaje rodzaj ze schematu.'
+    hits:
+      - {file: s.php, line: 39, kind: return, text: 'return 1;'}
+
+  - id: stmt-loop-body-role
+    spec: '02 §2.8'
+    selector: 'loop>@body'
+    note: 'Pętle while i do mają role cond i body, tak jak for i foreach.'
+    hits:
+      - {file: s.php, line: 8, endLine: 10, kind: if, head: 'if ($item < 0) {'}
+      - {file: s.php, line: 11, kind: expression-statement, text: '$total += $item;'}
+      - {file: s.php, line: 24, kind: break, text: 'break;'}
+
+  - id: stmt-throw-is-not-statement
+    spec: '02 §2.3'
+    selector: 'function#gen/statement'
+    note: 'Wyrażenia yield i throw nie należą do statement; w linii 34 instrukcją jest tylko expression-statement.'
+    hits:
+      - {file: s.php, line: 32, kind: expression-statement, text: 'yield $n;'}
+      - {file: s.php, line: 33, kind: expression-statement, text: 'yield from inner();'}
+      - {file: s.php, line: 34, kind: expression-statement, text: "throw new LogicException('done');"}
+
+  - id: stmt-throw-is-expression
+    spec: '02 §2.3'
+    selector: 'expression-statement>throw'
+    hits:
+      - {file: s.php, line: 34, kind: throw, text: "throw new LogicException('done')"}
+
+  - id: stmt-php-kinds-under-statement
+    spec: '02 §2.3; 03 §10.3'
+    selector: 'function#php_only/statement'
+    note: 'Rodzaje global, static-var i echo są podrzędne statement.'
+    hits:
+      - {file: s.php, line: 18, kind: 'global', text: 'global $registry;'}
+      - {file: s.php, line: 19, kind: 'static-var', text: 'static $calls = 0;'}
+      - {file: s.php, line: 20, endLine: 22, kind: block, head: '{'}
+      - {file: s.php, line: 21, kind: expression-statement, text: '$calls++;'}
+      - {file: s.php, line: 23, endLine: 25, kind: while, head: 'while (true) {'}
+      - {file: s.php, line: 24, kind: break, text: 'break;'}
+      - {file: s.php, line: 26, kind: 'echo', text: 'echo $limit, "\n";'}
+      - {file: s.php, line: 27, kind: return, text: 'return;'}
+
+  - id: stmt-php-file-level-statements
+    spec: '02 §2.3, §2.8'
+    selector: 'file>statement:not(function)'
+    note: 'Rodzaje declare i inline-html są podrzędne statement; instrukcje najwyższego poziomu są dziećmi pliku w roli body.'
+    hits:
+      - {file: s.php, line: 2, kind: 'declare', text: 'declare(strict_types=1);'}
+      - {file: s.php, line: 44, kind: 'inline-html', head: '<p>tail</p>'}
+
+  - id: stmt-expression-includes-throw-and-yield
+    spec: '02 §2.3'
+    selector: 'expression-statement>expression'
+    note: 'Rodzaje throw i yield są podrzędne expression.'
+    hits:
+      - {file: 's.php', line: 6, kind: assign, text: '$total = 0'}
+      - {file: 's.php', line: 11, kind: assign, text: '$total += $item'}
+      - {file: 's.php', line: 21, kind: unary, text: '$calls++'}
+      - {file: 's.php', line: 32, kind: yield, text: 'yield $n'}
+      - {file: 's.php', line: 33, kind: yield, text: 'yield from inner()'}
+      - {file: 's.php', line: 34, kind: throw, text: 'throw new LogicException(''done'')'}
+      - {file: 's.php', line: 40, kind: call, text: 'log_it()'}
+      - {file: 's.php', line: 41, kind: call, text: 'cleanup()'}
+
+  - id: stmt-end-line-of-node-ending-with-eol
+    spec: '02 §2.2'
+    selector: 'inline-html:lines(44)'
+    equivalent: ['inline-html[lines=1]']
+    note: 'Linia końca to linia ostatniego bajtu zakresu; znak końca linii kończący węzeł należy do linii 44.'
+    hits:
+      - {file: 's.php', line: 44, kind: 'inline-html', head: '<p>tail</p>'}

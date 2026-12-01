@@ -1,0 +1,17 @@
+#!/usr/bin/env php
+<?php
+
+declare(strict_types=1);
+
+// Pakiet zainstalowany jako zależność ma autoloader dwa katalogi wyżej niż pakiet rozwijany samodzielnie.
+foreach ([__DIR__ . '/../vendor/autoload.php', __DIR__ . '/../../../autoload.php'] as $autoload) {
+    if (is_file($autoload)) {
+        require $autoload;
+        break;
+    }
+}
+
+$result = (new Octant\Cli\Application())->run(array_slice($argv, 1), (string) getcwd());
+fwrite(STDOUT, $result->stdout);
+fwrite(STDERR, $result->stderr);
+exit($result->exit);

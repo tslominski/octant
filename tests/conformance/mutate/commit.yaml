@@ -1,0 +1,1082 @@
+suite: mutate
+# mutate(): migawka, zatwierdzenie, mutate-conflict, stale-node, wersja języka (dokument 03, rozdziały 4.3, 4.5, 5.3, 5.4).
+cases:
+  # --- migawka i zatwierdzenie -----------------------------------------------------
+  - id: mutc-commit-then-query
+    spec: '03 §4.3, §4.5'
+    note: Po commit() zapytanie widzi kod po mutacji.
+    workspace:
+      files:
+        a.php: |
+          <?php
+
+          namespace App;
+
+          /**
+           * Fabryka.
+           */
+          class Factory
+          {
+              // tworzy obiekt
+              public static function create(int $a,  int $b): self   // uwaga
+              {
+                  $x = [1,2,
+                        3];   /* dziwne wcięcie */
+
+                  return new self();
+              }
+
+              private static $cache = [];
+          }
+    steps:
+      - selector: 'method#create'
+        mutate: rename-make
+      - selector: 'method#make'
+        do:
+          - removeFlag: static
+    expect:
+      files:
+        a.php: |
+          <?php
+
+          namespace App;
+
+          /**
+           * Fabryka.
+           */
+          class Factory
+          {
+              // tworzy obiekt
+              public function make(int $a,  int $b): self   // uwaga
+              {
+                  $x = [1,2,
+                        3];   /* dziwne wcięcie */
+
+                  return new self();
+              }
+
+              private static $cache = [];
+          }
+
+  - id: mutc-two-mutations-one-commit-different-nodes
+    spec: 03 §4.5
+    note: Kilka wywołań mutate() na jednym pliku w jednym zatwierdzeniu składa się w jeden wydruk pliku.
+    workspace:
+      files:
+        a.php: |
+          <?php
+
+          namespace App;
+
+          /**
+           * Fabryka.
+           */
+          class Factory
+          {
+              // tworzy obiekt
+              public static function create(int $a,  int $b): self   // uwaga
+              {
+                  $x = [1,2,
+                        3];   /* dziwne wcięcie */
+
+                  return new self();
+              }
+
+              private static $cache = [];
+          }
+    steps:
+      - selector: 'method#create'
+        mutate: rename-make
+        commit: false
+      - selector: 'class#Factory'
+        mutate: add-final
+    expect:
+      files:
+        a.php: |
+          <?php
+
+          namespace App;
+
+          /**
+           * Fabryka.
+           */
+          final class Factory
+          {
+              // tworzy obiekt
+              public static function make(int $a,  int $b): self   // uwaga
+              {
+                  $x = [1,2,
+                        3];   /* dziwne wcięcie */
+
+                  return new self();
+              }
+
+              private static $cache = [];
+          }
+
+  - id: mutc-two-mutations-one-commit-same-node
+    spec: 03 §4.5
+    note: Druga selekcja wykonuje się na tej samej migawce (metoda nadal nazywa się create); obie mutacje dotyczą tego samego węzła.
+    workspace:
+      files:
+        a.php: |
+          <?php
+
+          namespace App;
+
+          /**
+           * Fabryka.
+           */
+          class Factory
+          {
+              // tworzy obiekt
+              public static function create(int $a,  int $b): self   // uwaga
+              {
+                  $x = [1,2,
+                        3];   /* dziwne wcięcie */
+
+                  return new self();
+              }
+
+              private static $cache = [];
+          }
+    steps:
+      - selector: 'method#create'
+        mutate: rename-make
+        commit: false
+      - selector: 'method#create'
+        mutate: remove-static
+    expect:
+      files:
+        a.php: |
+          <?php
+
+          namespace App;
+
+          /**
+           * Fabryka.
+           */
+          class Factory
+          {
+              // tworzy obiekt
+              public function make(int $a,  int $b): self   // uwaga
+              {
+                  $x = [1,2,
+                        3];   /* dziwne wcięcie */
+
+                  return new self();
+              }
+
+              private static $cache = [];
+          }
+
+  - id: mutc-two-commits
+    spec: '03 §4.3, §4.5'
+    workspace:
+      files:
+        a.php: |
+          <?php
+
+          namespace App;
+
+          /**
+           * Fabryka.
+           */
+          class Factory
+          {
+              // tworzy obiekt
+              public static function create(int $a,  int $b): self   // uwaga
+              {
+                  $x = [1,2,
+                        3];   /* dziwne wcięcie */
+
+                  return new self();
+              }
+
+              private static $cache = [];
+          }
+    steps:
+      - selector: 'method#create'
+        mutate: remove-static
+      - selector: 'method#create'
+        mutate: make-private
+    expect:
+      files:
+        a.php: |
+          <?php
+
+          namespace App;
+
+          /**
+           * Fabryka.
+           */
+          class Factory
+          {
+              // tworzy obiekt
+              private function create(int $a,  int $b): self   // uwaga
+              {
+                  $x = [1,2,
+                        3];   /* dziwne wcięcie */
+
+                  return new self();
+              }
+
+              private static $cache = [];
+          }
+
+  - id: mutc-mutate-and-directive-different-files
+    spec: 03 §4.5
+    note: mutate-conflict dotyczy jednego pliku; mutacja jednego pliku i dyrektywa na innym pliku mieszczą się w jednym zatwierdzeniu.
+    workspace:
+      files:
+        a.php: |
+          <?php
+          class A { public static function make() {} }
+        b.php: |
+          <?php
+          class B {}
+    steps:
+      - selector: 'method#make'
+        mutate: remove-static
+        commit: false
+      - selector: 'class#B'
+        do:
+          - addFlag: final
+    expect:
+      files:
+        a.php: |
+          <?php
+          class A { public function make() {} }
+        b.php: |
+          <?php
+          final class B {}
+
+  # --- mutate-conflict -------------------------------------------------------------
+  - id: mutc-conflict-mutate-then-directive
+    spec: '03 §4.5, §5.4'
+    note: 'Błąd zgłasza zatwierdzenie, czyli krok 2.'
+    workspace:
+      files:
+        a.php: |
+          <?php
+          class A
+          {
+              public static function make() {}
+
+              public function other() {}
+          }
+    steps:
+      - selector: 'method#make'
+        mutate: remove-static
+        commit: false
+      - selector: 'method#make'
+        do:
+          - rename: build
+    expect:
+      error:
+        code: mutate-conflict
+        step: 2
+      unchanged:
+        - a.php
+
+  - id: mutc-conflict-directive-then-mutate
+    spec: '03 §4.5, §5.4'
+    workspace:
+      files:
+        a.php: |
+          <?php
+          class A
+          {
+              public static function make() {}
+
+              public function other() {}
+          }
+    steps:
+      - selector: 'method#make'
+        do:
+          - rename: build
+        commit: false
+      - selector: 'method#make'
+        mutate: remove-static
+    expect:
+      error:
+        code: mutate-conflict
+        step: 2
+      unchanged:
+        - a.php
+
+  - id: mutc-conflict-different-nodes-same-file
+    spec: '03 §4.5, §5.4'
+    note: 'Konflikt dotyczy pliku, nie węzła.'
+    workspace:
+      files:
+        a.php: |
+          <?php
+          class A
+          {
+              public static function make() {}
+
+              public function other() {}
+          }
+    steps:
+      - selector: 'method#make'
+        mutate: remove-static
+        commit: false
+      - selector: 'method#other'
+        do:
+          - rename: another
+    expect:
+      error:
+        code: mutate-conflict
+        step: 2
+      unchanged:
+        - a.php
+
+  - id: mutc-conflict-rejects-other-files-too
+    spec: '03 §4.5, §5.3'
+    note: 'Zatwierdzenie jest niepodzielne: żaden plik nie wchodzi do nowej migawki, a zbiór zmian zostaje pełny (dokument 03, rozdział 5.3).'
+    workspace:
+      files:
+        a.php: |
+          <?php
+          class A
+          {
+              public static function make() {}
+
+              public function other() {}
+          }
+        b.php: |
+          <?php
+          class B {}
+    steps:
+      - selector: 'method#make'
+        mutate: remove-static
+        commit: false
+      - selector: 'class'
+        do:
+          - addFlag: final
+    expect:
+      error:
+        code: mutate-conflict
+        step: 2
+      unchanged:
+        - a.php
+        - b.php
+
+  - id: mutc-noop-mutation-does-not-conflict
+    spec: 03 §4.5
+    note: 'Mutacja, która nie zmienia wydruku pliku, nie daje edycji (dokument 03, rozdział 4.5, reguła 4), więc plik nie jest zmieniany przez mutate() i dyrektywa się wykonuje.'
+    workspace:
+      files:
+        a.php: |
+          <?php
+          class A
+          {
+              public static function make() {}
+
+              public function other() {}
+          }
+    steps:
+      - selector: 'method#make'
+        mutate: noop
+        commit: false
+      - selector: 'method#make'
+        do:
+          - rename: build
+    expect:
+      files:
+        a.php: |
+          <?php
+          class A
+          {
+              public static function build() {}
+
+              public function other() {}
+          }
+
+  - id: mutc-separate-commits-no-conflict
+    spec: '03 §4.3, §4.5'
+    note: Mutacja i dyrektywa na tym samym pliku w osobnych zatwierdzeniach.
+    workspace:
+      files:
+        a.php: |
+          <?php
+          class A
+          {
+              public static function make() {}
+
+              public function other() {}
+          }
+    steps:
+      - selector: 'method#make'
+        mutate: remove-static
+      - selector: 'method#make'
+        do:
+          - rename: build
+    expect:
+      files:
+        a.php: |
+          <?php
+          class A
+          {
+              public function build() {}
+
+              public function other() {}
+          }
+
+  # --- stale-node ------------------------------------------------------------------
+  - id: mutc-stale-after-mutate
+    spec: 03 §4.3
+    note: Selekcja zmaterializowana przez mutate() przed commit() nie przyjmuje mutate() po commit().
+    workspace:
+      files:
+        a.php: |
+          <?php
+          class A
+          {
+              public static function make() {}
+
+              public function other() {}
+          }
+    steps:
+      - selector: 'method#make'
+        mutate: remove-static
+      - reuse: 1
+        mutate: make-private
+    expect:
+      error:
+        code: stale-node
+        step: 2
+      files:
+        a.php: |
+          <?php
+          class A
+          {
+              public function make() {}
+
+              public function other() {}
+          }
+
+  - id: mutc-stale-after-directive
+    spec: 03 §4.3
+    workspace:
+      files:
+        a.php: |
+          <?php
+          class A
+          {
+              public static function make() {}
+
+              public function other() {}
+          }
+    steps:
+      - selector: 'method#make'
+        do:
+          - rename: build
+      - reuse: 1
+        mutate: remove-static
+    expect:
+      error:
+        code: stale-node
+        step: 2
+      files:
+        a.php: |
+          <?php
+          class A
+          {
+              public static function build() {}
+
+              public function other() {}
+          }
+
+  - id: mutc-stale-directive-after-mutate
+    spec: 03 §4.3
+    workspace:
+      files:
+        a.php: |
+          <?php
+          class A
+          {
+              public static function make() {}
+
+              public function other() {}
+          }
+    steps:
+      - selector: 'method#make'
+        mutate: remove-static
+      - reuse: 1
+        do:
+          - rename: build
+    expect:
+      error:
+        code: stale-node
+        step: 2
+      files:
+        a.php: |
+          <?php
+          class A
+          {
+              public function make() {}
+
+              public function other() {}
+          }
+
+  # --- wersja języka ---------------------------------------------------------------
+  - id: mutc-version-readonly-property-80-rejected
+    spec: '03 §5.3, §6.3'
+    note: 'Wynik mutacji przechodzi tę samą kontrolę wersji co wynik dyrektyw (dokument 03, rozdział 5.3, krok 5). Edycja obejmuje zakres węzła selekcji, a węzły w tym zakresie liczą się jako wstawione (rozdział 4.5, reguła 7); błąd zgłasza zatwierdzenie.'
+    workspace:
+      languages:
+        php: '8.0'
+      files:
+        a.php: |
+          <?php
+          class Point
+          {
+              public int $n;
+          }
+    selector: 'property-group'
+    mutate: add-readonly
+    expect:
+      error:
+        code: version
+        step: 1
+      unchanged:
+        - a.php
+
+  - id: mutc-version-readonly-property-81-accepted
+    spec: '03 §5.3, §6.3'
+    workspace:
+      languages:
+        php: '8.1'
+      files:
+        a.php: |
+          <?php
+          class Point
+          {
+              public int $n;
+          }
+    selector: 'property-group'
+    mutate: add-readonly
+    expect:
+      files:
+        a.php: |
+          <?php
+          class Point
+          {
+              public readonly int $n;
+          }
+
+  - id: mutc-version-readonly-class-81-rejected
+    spec: '03 §5.3, §6.3'
+    workspace:
+      languages:
+        php: '8.1'
+      files:
+        a.php: |
+          <?php
+          class Point
+          {
+              public int $n;
+          }
+    selector: 'class#Point'
+    mutate: add-readonly
+    expect:
+      error:
+        code: version
+        step: 1
+      unchanged:
+        - a.php
+
+  - id: mutc-version-readonly-class-82-accepted
+    spec: '03 §5.3, §6.3'
+    workspace:
+      languages:
+        php: '8.2'
+      files:
+        a.php: |
+          <?php
+          class Point
+          {
+              public int $n;
+          }
+    selector: 'class#Point'
+    mutate: add-readonly
+    expect:
+      files:
+        a.php: |
+          <?php
+          readonly class Point
+          {
+              public int $n;
+          }
+
+  - id: mutc-version-never-80-rejected
+    spec: '03 §5.3, §6.3'
+    workspace:
+      languages:
+        php: '8.0'
+      files:
+        a.php: |
+          <?php
+          function stop()
+          {
+              exit(1);
+          }
+    selector: 'function#stop'
+    mutate: return-never
+    expect:
+      error:
+        code: version
+        step: 1
+      unchanged:
+        - a.php
+
+  - id: mutc-version-never-81-accepted
+    spec: '03 §5.3, §6.3'
+    workspace:
+      languages:
+        php: '8.1'
+      files:
+        a.php: |
+          <?php
+          function stop()
+          {
+              exit(1);
+          }
+    selector: 'function#stop'
+    mutate: return-never
+    expect:
+      files:
+        a.php: |
+          <?php
+          function stop(): never
+          {
+              exit(1);
+          }
+
+  - id: mutc-version-per-file
+    spec: '03 §5.3, §6.3'
+    note: Błąd wersji jednego pliku odrzuca całe zatwierdzenie.
+    workspace:
+      languages:
+        php: '8.1'
+      overrides:
+        - paths: 'old/**'
+          php: '7.4'
+      files:
+        new/a.php: |
+          <?php
+          class Point
+          {
+              public int $n;
+          }
+        old/a.php: |
+          <?php
+          class Point
+          {
+              public int $n;
+          }
+    selector: 'property-group'
+    mutate: add-readonly
+    expect:
+      error:
+        code: version
+        step: 1
+      unchanged:
+        - new/a.php
+        - old/a.php
+
+  # --- węzły bez węzła natywnego ---------------------------------------------------
+  - id: mutc-not-applicable-file
+    spec: '03 §4.5, §5.4'
+    note: 'Węzły file, dir, line i comment nie mają węzła natywnego parsera; mutate() na takim węźle jest błędem not-applicable, zgłaszanym przez wywołanie mutate().'
+    workspace:
+      files:
+        src/a.php: |
+          <?php
+          // uwaga
+          function load($id) { return $id; }
+    selector: 'file'
+    mutate: noop
+    expect:
+      error:
+        code: not-applicable
+        step: 1
+      unchanged:
+        - src/a.php
+
+  - id: mutc-not-applicable-dir
+    spec: '03 §4.5, §5.4'
+    workspace:
+      files:
+        src/a.php: |
+          <?php
+          // uwaga
+          function load($id) { return $id; }
+    selector: 'dir'
+    mutate: noop
+    expect:
+      error:
+        code: not-applicable
+        step: 1
+      unchanged:
+        - src/a.php
+
+  - id: mutc-not-applicable-line
+    spec: '03 §4.5, §5.4'
+    workspace:
+      files:
+        src/a.php: |
+          <?php
+          // uwaga
+          function load($id) { return $id; }
+    selector: 'line:contains("load")'
+    mutate: noop
+    expect:
+      error:
+        code: not-applicable
+        step: 1
+      unchanged:
+        - src/a.php
+
+  - id: mutc-not-applicable-comment
+    spec: '03 §4.5, §5.4'
+    workspace:
+      files:
+        src/a.php: |
+          <?php
+          // uwaga
+          function load($id) { return $id; }
+    selector: 'comment'
+    mutate: noop
+    expect:
+      error:
+        code: not-applicable
+        step: 1
+      unchanged:
+        - src/a.php
+
+  - id: mutc-not-applicable-mixed-selection
+    spec: '03 §4.1, §4.5'
+    note: 'Jak przy dyrektywach: jeden węzeł bez zastosowania odrzuca mutate() dla całej selekcji.'
+    workspace:
+      files:
+        src/a.php: |
+          <?php
+          // uwaga
+          function load($id) { return $id; }
+    selector: 'function#load, comment'
+    mutate: rename-make
+    expect:
+      error:
+        code: not-applicable
+        step: 1
+      unchanged:
+        - src/a.php
+
+  - id: mutc-not-applicable-file-without-plugin
+    spec: '03 §4.5, §5.4'
+    note: 'Plik bez wtyczki języka ma tylko węzły file i line; przypadek sprawdza line w pliku .txt.'
+    workspace:
+      files:
+        notes.txt: |
+          load
+    selector: 'line:contains("load")'
+    mutate: noop
+    expect:
+      error:
+        code: not-applicable
+        step: 1
+      unchanged:
+        - notes.txt
+
+  # --- chwila zgłoszenia błędu (dokument 03, rozdział 4.5, reguły 2, 5 i 7) -----------
+  - id: mutc-not-applicable-reported-by-call
+    spec: '03 §4.5, §5.4'
+    note: 'Błąd not-applicable zgłasza wywołanie mutate(), nie zatwierdzenie: krok 1 nie zatwierdza, a błąd ma numer kroku 1.'
+    workspace:
+      files:
+        a.php: |
+          <?php
+          function load($id) { return $id; }
+        b.php: |
+          <?php
+          function other($id) { return $id; }
+    steps:
+      - selector: 'file#"a.php"'
+        mutate: noop
+        commit: false
+      - selector: 'function#other'
+        do:
+          - rename: another
+    expect:
+      error:
+        code: not-applicable
+        step: 1
+      unchanged:
+        - a.php
+        - b.php
+
+  - id: mutc-not-applicable-runs-no-closure
+    spec: '03 §4.5'
+    note: 'Węzeł bez węzła natywnego odrzuca mutate() dla całej selekcji i żadne domknięcie się nie wykonuje: funkcja stoi w selekcji przed komentarzem, a jej nazwa zostaje. Pole fails kroku oznacza oczekiwany błąd wywołania, po którym runner wykonuje dalsze kroki.'
+    workspace:
+      files:
+        a.php: |
+          <?php
+          function load($id) { return $id; }
+          // uwaga
+    steps:
+      - selector: 'function#load, comment'
+        mutate: rename-make
+        fails: not-applicable
+      - selector: 'function#load'
+        mutate: noop
+    expect:
+      unchanged:
+        - a.php
+
+  - id: mutc-version-reported-by-commit
+    spec: '03 §4.5, §5.3'
+    note: 'Błąd version zgłasza zatwierdzenie, nie wywołanie mutate(): krok 1 nie zatwierdza, a błąd ma numer kroku 2.'
+    workspace:
+      languages:
+        php: '8.0'
+      files:
+        a.php: |
+          <?php
+          class Point
+          {
+              public int $n;
+          }
+        b.php: |
+          <?php
+          function other($id) { return $id; }
+    steps:
+      - selector: 'property-group'
+        mutate: add-readonly
+        commit: false
+      - selector: 'function#other'
+        do:
+          - rename: another
+    expect:
+      error:
+        code: version
+        step: 2
+      unchanged:
+        - a.php
+        - b.php
+
+  - id: mutc-conflict-reported-by-commit
+    spec: '03 §4.5, §5.4'
+    note: 'Błąd mutate-conflict zgłasza zatwierdzenie, nie wywołanie dyrektywy: kroki 1 i 2 nie zatwierdzają, a błąd ma numer kroku 3.'
+    workspace:
+      files:
+        a.php: |
+          <?php
+          class A
+          {
+              public static function make() {}
+
+              public function other() {}
+          }
+        b.php: |
+          <?php
+          class B {}
+    steps:
+      - selector: 'method#make'
+        mutate: remove-static
+        commit: false
+      - selector: 'method#other'
+        do:
+          - rename: another
+        commit: false
+      - selector: 'class#B'
+        do:
+          - addFlag: final
+    expect:
+      error:
+        code: mutate-conflict
+        step: 3
+      unchanged:
+        - a.php
+        - b.php
+
+  - id: mutc-same-print-does-not-conflict
+    spec: '03 §4.5'
+    note: 'Mutacja same-name podmienia węzeł nazwy na równy: drzewo się zmienia, wydruk nie. Kryterium reguły 4 to wydruk pliku, więc dyrektywa na tym samym pliku się wykonuje.'
+    workspace:
+      files:
+        a.php: |
+          <?php
+          function load($id) { return $id; }
+    steps:
+      - selector: 'function#load'
+        mutate: same-name
+        commit: false
+      - selector: 'function#load'
+        do:
+          - rename: build
+    expect:
+      files:
+        a.php: |
+          <?php
+          function build($id) { return $id; }
+
+  - id: mutc-directive-without-edit-does-not-conflict
+    spec: '03 §4.1, §4.5'
+    note: 'Dyrektywa, której stan docelowy jest równy faktycznemu, nie tworzy edycji (dokument 03, rozdział 4.1), więc plik nie ma edycji z dyrektyw i mutate() się wykonuje.'
+    workspace:
+      files:
+        a.php: |
+          <?php
+          class A
+          {
+              function load() {}
+          }
+    steps:
+      - selector: 'method#load'
+        do:
+          - addFlag: public
+        commit: false
+      - selector: 'method#load'
+        mutate: rename-make
+    expect:
+      files:
+        a.php: |
+          <?php
+          class A
+          {
+              function make() {}
+          }
+
+  # --- wspólna kopia drzewa (dokument 03, rozdział 4.5, reguła 1) ----------------------
+  - id: mutc-second-mutation-sees-first
+    spec: '03 §4.5'
+    note: 'Kolejne mutate() na tym samym pliku przed zatwierdzeniem działa na tej samej kopii drzewa: selektor kroku 2 wykonuje się na migawce (funkcja nazywa się load), a domknięcie dostaje węzeł kopii, już z nazwą make.'
+    workspace:
+      files:
+        a.php: |
+          <?php
+          function load($id)
+          {
+              return $id;
+          }
+    steps:
+      - selector: 'function#load'
+        mutate: rename-make
+        commit: false
+      - selector: 'function#load'
+        mutate: prepend-log
+    expect:
+      files:
+        a.php: |
+          <?php
+          function make($id)
+          {
+              log_call('make');
+              return $id;
+          }
+
+  # --- wyjątek z domknięcia (dokument 03, rozdział 4.5, reguła 3) ----------------------
+  - id: mutc-exception-propagates
+    spec: '03 §4.5'
+    note: 'Wyjątek rzucony przez domknięcie przechodzi do wywołującego (fails: exception). Zmiana wykonana przez domknięcie przed wyjątkiem nie trafia do wydruku.'
+    workspace:
+      files:
+        a.php: |
+          <?php
+          function load($id) { return $id; }
+    steps:
+      - selector: 'function#load'
+        mutate: rename-make-then-throw
+        fails: exception
+      - selector: 'function#load'
+        mutate: noop
+    expect:
+      unchanged:
+        - a.php
+
+  - id: mutc-exception-rolls-back-whole-call
+    spec: '03 §4.5'
+    note: 'Wyjątek przy drugim węźle selekcji cofa także zmianę pierwszego węzła z tego samego wywołania; następne mutate() działa.'
+    workspace:
+      files:
+        a.php: |
+          <?php
+          class A
+          {
+              public function load() {}
+
+              public function other() {}
+          }
+    steps:
+      - selector: 'method'
+        mutate: rename-make-throw-on-other
+        fails: exception
+        commit: false
+      - selector: 'class#A'
+        mutate: add-final
+    expect:
+      files:
+        a.php: |
+          <?php
+          final class A
+          {
+              public function load() {}
+
+              public function other() {}
+          }
+
+  - id: mutc-exception-keeps-earlier-mutations
+    spec: '03 §4.5'
+    note: 'Kopia drzewa wraca do stanu sprzed wywołania, które rzuciło wyjątek; wcześniejsze mutate() tego samego zatwierdzenia zostaje.'
+    workspace:
+      files:
+        a.php: |
+          <?php
+          class A
+          {
+              public static function load() {}
+          }
+    steps:
+      - selector: 'method#load'
+        mutate: remove-static
+        commit: false
+      - selector: 'method#load'
+        mutate: rename-make-then-throw
+        fails: exception
+        commit: false
+      - selector: 'class#A'
+        mutate: add-final
+    expect:
+      files:
+        a.php: |
+          <?php
+          final class A
+          {
+              public function load() {}
+          }
+
+  - id: mutc-type-error-is-exception
+    spec: '03 §4.5'
+    note: 'Domknięcie o typie parametru niezgodnym z węzłem natywnym (PropertyItem zamiast Stmt\Property) kończy się wyjątkiem TypeError, który przechodzi do wywołującego jak każdy inny.'
+    workspace:
+      files:
+        a.php: |
+          <?php
+          class A
+          {
+              private static $cache = [];
+          }
+    steps:
+      - selector: 'property#cache'
+        mutate: remove-static
+        fails: exception
+      - selector: 'class#A'
+        mutate: noop
+    expect:
+      unchanged:
+        - a.php
+

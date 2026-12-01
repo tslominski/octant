@@ -1,0 +1,241 @@
+suite: edit
+# Dyrektywa addImport (dokument 03, rozdział 4.1).
+cases:
+  - id: imp-after-last-use
+    spec: '03 §4.1'
+    note: "Import trafia po ostatniej deklaracji use przestrzeni nazw."
+    workspace: {files: {a.php: "<?php\nnamespace App;\n\nuse X\\Y;\nuse X\\Z;\n\nclass A {}\n"}}
+    selector: "class#A"
+    do: [{"addImport":"App\\Domain\\Logger"}]
+    expect: {files: {a.php: "<?php\nnamespace App;\n\nuse X\\Y;\nuse X\\Z;\nuse App\\Domain\\Logger;\n\nclass A {}\n"}}
+
+  - id: imp-after-last-use-of-any-type
+    spec: '03 §4.1'
+    note: "Deklaracje use function i use const liczą się przy wyborze miejsca."
+    workspace: {files: {a.php: "<?php\nnamespace App;\n\nuse X\\Y;\nuse function X\\f;\n\nclass A {}\n"}}
+    selector: "class#A"
+    do: [{"addImport":"Vendor\\Tool"}]
+    expect: {files: {a.php: "<?php\nnamespace App;\n\nuse X\\Y;\nuse function X\\f;\nuse Vendor\\Tool;\n\nclass A {}\n"}}
+
+  - id: imp-no-imports-after-namespace
+    spec: '03 §4.1'
+    note: "Bez importów: po deklaracji namespace, z pustą linią przed i po."
+    workspace: {files: {a.php: "<?php\nnamespace App;\n\nclass A {}\n"}}
+    selector: "class#A"
+    do: [{"addImport":"App\\Domain\\Logger"}]
+    expect: {files: {a.php: "<?php\nnamespace App;\n\nuse App\\Domain\\Logger;\n\nclass A {}\n"}}
+
+  - id: imp-no-imports-no-blank-line
+    spec: '03 §4.1'
+    note: "Deklaracja bezpośrednio pod namespace: import dostaje pustą linię z obu stron."
+    workspace: {files: {a.php: "<?php\nnamespace App;\nclass A {}\n"}}
+    selector: "namespace"
+    do: [{"addImport":"App\\Domain\\Logger"}]
+    expect: {files: {a.php: "<?php\nnamespace App;\n\nuse App\\Domain\\Logger;\n\nclass A {}\n"}}
+
+  - id: imp-alias
+    spec: '03 §4.1'
+    workspace: {files: {a.php: "<?php\nnamespace App;\n\nclass A {}\n"}}
+    selector: "namespace"
+    do: [{"addImport":{"fqn":"App\\Domain\\Logger","alias":"Log"}}]
+    expect: {files: {a.php: "<?php\nnamespace App;\n\nuse App\\Domain\\Logger as Log;\n\nclass A {}\n"}}
+
+  - id: imp-alias-equal-to-short-name-is-dropped
+    spec: '03 §4.1'
+    note: "Alias równy ostatniemu segmentowi nazwy nie jest zapisywany."
+    workspace: {files: {a.php: "<?php\nnamespace App;\n\nclass A {}\n"}}
+    selector: "namespace"
+    do: [{"addImport":{"fqn":"App\\Domain\\Logger","alias":"Logger"}}]
+    expect: {files: {a.php: "<?php\nnamespace App;\n\nuse App\\Domain\\Logger;\n\nclass A {}\n"}}
+
+  - id: imp-leading-separator-is-dropped
+    spec: '03 §4.1'
+    workspace: {files: {a.php: "<?php\nnamespace App;\n\nclass A {}\n"}}
+    selector: "namespace"
+    do: [{"addImport":"\\Vendor\\Tool"}]
+    expect: {files: {a.php: "<?php\nnamespace App;\n\nuse Vendor\\Tool;\n\nclass A {}\n"}}
+
+  - id: imp-file-without-namespace
+    spec: '03 §4.1'
+    note: "Plik bez namespace: po znaczniku otwierającym."
+    workspace: {files: {a.php: "<?php\nclass A {}\n"}}
+    selector: "file"
+    do: [{"addImport":"Vendor\\Tool"}]
+    expect: {files: {a.php: "<?php\n\nuse Vendor\\Tool;\n\nclass A {}\n"}}
+
+  - id: imp-file-without-namespace-after-declare
+    spec: '03 §4.1'
+    note: "Plik bez namespace z declare: po declare."
+    workspace: {files: {a.php: "<?php\ndeclare(strict_types=1);\n\nclass A {}\n"}}
+    selector: "file"
+    do: [{"addImport":"Vendor\\Tool"}]
+    expect: {files: {a.php: "<?php\ndeclare(strict_types=1);\n\nuse Vendor\\Tool;\n\nclass A {}\n"}}
+
+  - id: imp-file-with-one-namespace
+    spec: '03 §4.1'
+    note: "Dyrektywa na pliku z jedną przestrzenią nazw dotyczy tej przestrzeni."
+    workspace: {files: {a.php: "<?php\nnamespace App;\n\nuse X\\Y;\n\nclass A {}\n"}}
+    selector: "file"
+    do: [{"addImport":"Vendor\\Tool"}]
+    expect: {files: {a.php: "<?php\nnamespace App;\n\nuse X\\Y;\nuse Vendor\\Tool;\n\nclass A {}\n"}}
+
+  - id: imp-braced-namespace
+    spec: '03 §4.1'
+    note: "Przestrzeń nazw z klamrami: import dostaje wcięcie ciała."
+    workspace: {files: {a.php: "<?php\nnamespace App {\n    class A {}\n}\n"}}
+    selector: "class#A"
+    do: [{"addImport":"Vendor\\Tool"}]
+    expect: {files: {a.php: "<?php\nnamespace App {\n    use Vendor\\Tool;\n\n    class A {}\n}\n"}}
+
+  - id: imp-braced-namespace-after-last-use
+    spec: '03 §4.1'
+    workspace: {files: {a.php: "<?php\nnamespace App {\n    use X\\Y;\n\n    class A {}\n}\n"}}
+    selector: "class#A"
+    do: [{"addImport":"Vendor\\Tool"}]
+    expect: {files: {a.php: "<?php\nnamespace App {\n    use X\\Y;\n    use Vendor\\Tool;\n\n    class A {}\n}\n"}}
+
+  - id: imp-on-method-goes-to-its-namespace
+    spec: '03 §4.1'
+    note: "Deklaracja wskazuje swoją przestrzeń nazw."
+    workspace: {files: {a.php: "<?php\nnamespace App;\n\nclass A { function f() {} }\n"}}
+    selector: "method#f"
+    do: [{"addImport":"Vendor\\Tool"}]
+    expect: {files: {a.php: "<?php\nnamespace App;\n\nuse Vendor\\Tool;\n\nclass A { function f() {} }\n"}}
+
+  - id: imp-second-namespace-of-file
+    spec: '03 §4.1'
+    note: "W pliku z kilkoma przestrzeniami import trafia do przestrzeni węzła."
+    workspace: {files: {a.php: "<?php\nnamespace A;\nclass P {}\nnamespace B;\nclass Q {}\n"}}
+    selector: "class#Q"
+    do: [{"addImport":"Vendor\\Tool"}]
+    expect: {files: {a.php: "<?php\nnamespace A;\nclass P {}\nnamespace B;\n\nuse Vendor\\Tool;\n\nclass Q {}\n"}}
+
+  - id: imp-empty-namespace
+    spec: '03 §4.1'
+    workspace: {files: {a.php: "<?php\nnamespace App;\n"}}
+    selector: "namespace"
+    do: [{"addImport":"Vendor\\Tool"}]
+    expect: {files: {a.php: "<?php\nnamespace App;\n\nuse Vendor\\Tool;\n"}}
+
+  - id: imp-existing-import-makes-no-edit
+    spec: '03 §4.1'
+    note: "Import o tej samej nazwie pełnej i aliasie już istnieje."
+    workspace: {files: {a.php: "<?php\nnamespace App;\n\nuse Vendor\\Tool;\n\nclass A {}\n"}}
+    selector: "class#A"
+    do: [{"addImport":"Vendor\\Tool"}]
+    expect: {unchanged: [a.php]}
+
+  - id: imp-existing-import-other-letter-case
+    spec: '03 §4.1'
+    note: "Nazwy klas w PHP nie rozróżniają wielkości liter."
+    workspace: {files: {a.php: "<?php\nnamespace App;\n\nuse vendor\\tool;\n\nclass A {}\n"}}
+    selector: "class#A"
+    do: [{"addImport":"Vendor\\Tool"}]
+    expect: {unchanged: [a.php]}
+
+  - id: imp-existing-import-in-group-use
+    spec: '03 §4.1'
+    workspace: {files: {a.php: "<?php\nnamespace App;\n\nuse Vendor\\{Tool, Other as O};\n\nclass A {}\n"}}
+    selector: "class#A"
+    do: [{"addImport":"Vendor\\Tool"}]
+    expect: {unchanged: [a.php]}
+
+  - id: imp-existing-import-with-same-alias
+    spec: '03 §4.1'
+    workspace: {files: {a.php: "<?php\nnamespace App;\n\nuse Vendor\\Tool as T;\n\nclass A {}\n"}}
+    selector: "class#A"
+    do: [{"addImport":{"fqn":"Vendor\\Tool","alias":"T"}}]
+    expect: {unchanged: [a.php]}
+
+  - id: imp-same-fqn-other-alias-is-added
+    spec: '03 §4.1'
+    note: "Ta sama nazwa pełna pod innym aliasem jest osobnym importem."
+    workspace: {files: {a.php: "<?php\nnamespace App;\n\nuse Vendor\\Tool as T;\n\nclass A {}\n"}}
+    selector: "class#A"
+    do: [{"addImport":"Vendor\\Tool"}]
+    expect: {files: {a.php: "<?php\nnamespace App;\n\nuse Vendor\\Tool as T;\nuse Vendor\\Tool;\n\nclass A {}\n"}}
+
+  - id: imp-function-import-does-not-block
+    spec: '03 §4.1'
+    note: "Import funkcji o tej samej nazwie krótkiej nie koliduje z importem klasy."
+    workspace: {files: {a.php: "<?php\nnamespace App;\n\nuse function Other\\Tool;\n\nclass A {}\n"}}
+    selector: "class#A"
+    do: [{"addImport":"Vendor\\Tool"}]
+    expect: {files: {a.php: "<?php\nnamespace App;\n\nuse function Other\\Tool;\nuse Vendor\\Tool;\n\nclass A {}\n"}}
+
+  - id: imp-two-hits-in-one-namespace-one-edit
+    spec: '03 §4.1'
+    note: "Dwie deklaracje jednej przestrzeni nazw dają jedną edycję."
+    workspace: {files: {a.php: "<?php\nnamespace App;\n\nclass A {}\nclass B {}\n"}}
+    selector: "class"
+    do: [{"addImport":"Vendor\\Tool"}]
+    expect: {files: {a.php: "<?php\nnamespace App;\n\nuse Vendor\\Tool;\n\nclass A {}\nclass B {}\n"}}
+
+  - id: imp-two-imports-in-one-step
+    spec: '03 §4.1'
+    note: "Dwa importy w przestrzeni nazw bez importów stoją pod rząd, z jedną pustą linią przed i po."
+    workspace: {files: {a.php: "<?php\nnamespace App;\n\nclass A {}\n"}}
+    selector: "class#A"
+    do: [{"addImport":"Vendor\\Tool"},{"addImport":"Vendor\\Other"}]
+    expect: {files: {a.php: "<?php\nnamespace App;\n\nuse Vendor\\Tool;\nuse Vendor\\Other;\n\nclass A {}\n"}}
+
+  - id: imp-same-import-twice-in-one-step
+    spec: '03 §4.1'
+    note: "Ten sam import podany dwa razy daje jedną deklarację use."
+    workspace: {files: {a.php: "<?php\nnamespace App;\n\nclass A {}\n"}}
+    selector: "class#A"
+    do: [{"addImport":"Vendor\\Tool"},{"addImport":"Vendor\\Tool"}]
+    expect: {files: {a.php: "<?php\nnamespace App;\n\nuse Vendor\\Tool;\n\nclass A {}\n"}}
+
+  - id: imp-crlf-file
+    spec: '03 §4.1'
+    note: "Wstawiony tekst dostaje znak końca linii pliku."
+    workspace: {eol: crlf, files: {a.php: "<?php\nnamespace App;\n\nuse X\\Y;\n\nclass A {}\n"}}
+    selector: "class#A"
+    do: [{"addImport":"Vendor\\Tool"}]
+    expect: {files: {a.php: "<?php\nnamespace App;\n\nuse X\\Y;\nuse Vendor\\Tool;\n\nclass A {}\n"}}
+
+  - id: imp-err-other-import-under-same-name
+    spec: '03 §4.1'
+    workspace: {files: {a.php: "<?php\nnamespace App;\n\nuse Other\\Tool;\n\nclass A {}\n"}}
+    selector: "class#A"
+    do: [{"addImport":"Vendor\\Tool"}]
+    expect: {error: {code: symbol-exists, step: 1}, unchanged: [a.php]}
+
+  - id: imp-err-alias-taken
+    spec: '03 §4.1'
+    workspace: {files: {a.php: "<?php\nnamespace App;\n\nuse Other\\Thing as T;\n\nclass A {}\n"}}
+    selector: "class#A"
+    do: [{"addImport":{"fqn":"Vendor\\Tool","alias":"T"}}]
+    expect: {error: {code: symbol-exists, step: 1}, unchanged: [a.php]}
+
+  - id: imp-err-class-declared-under-same-name
+    spec: '03 §4.1'
+    note: "Klasa zadeklarowana w tej przestrzeni nazw zajmuje nazwę krótką."
+    workspace: {files: {a.php: "<?php\nnamespace App;\n\nclass Tool {}\n"}}
+    selector: "class"
+    do: [{"addImport":"Vendor\\Tool"}]
+    expect: {error: {code: symbol-exists, step: 1}, unchanged: [a.php]}
+
+  - id: imp-err-file-with-two-namespaces
+    spec: '03 §4.1'
+    note: "Plik z kilkoma przestrzeniami nazw nie wskazuje jednej."
+    workspace: {files: {a.php: "<?php\nnamespace A;\nclass P {}\nnamespace B;\nclass Q {}\n"}}
+    selector: "file"
+    do: [{"addImport":"Vendor\\Tool"}]
+    expect: {error: {code: not-applicable, step: 1}, unchanged: [a.php]}
+
+  - id: imp-err-on-call
+    spec: '03 §4.1'
+    note: "Wywołanie nie jest plikiem, przestrzenią nazw ani deklaracją."
+    workspace: {files: {a.php: "<?php\nnamespace A;\nfoo();\n"}}
+    selector: "call"
+    do: [{"addImport":"Vendor\\Tool"}]
+    expect: {error: {code: not-applicable, step: 1}, unchanged: [a.php]}
+
+  - id: imp-err-name-is-not-a-qualified-name
+    spec: '03 §4.1'
+    workspace: {files: {a.php: "<?php\nnamespace A;\nclass P {}\n"}}
+    selector: "class"
+    do: [{"addImport":"Vendor Tool"}]
+    expect: {error: {code: not-applicable, step: 1}, unchanged: [a.php]}

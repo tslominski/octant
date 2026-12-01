@@ -1,0 +1,184 @@
+# Flagi niebędące modyfikatorami i lista flag domyślnych (02 §2.6): przypadki, których pliki
+# zmieniłyby wyniki innych zestawów.
+suite: match
+workspace:
+  languages: {php: '8.3'}
+  files:
+    g.php: |
+      <?php
+      function direct()
+      {
+          yield 1;
+      }
+
+      function nested()
+      {
+          return function () {
+              yield 2;
+          };
+      }
+
+      function lazy()
+      {
+          return fn () => yield 3;
+      }
+    n.php: |
+      <?php
+      function nulls(int $a = null, ?int $b = 5, int|null $c = 1, mixed $d = 0, null $e = null, $f = null, int $g = 0, string|int $h = '')
+      {
+      }
+
+      class Props
+      {
+          public ?int $p1;
+          public int|null $p2;
+          public mixed $p3;
+          public $p4 = null;
+          public int $p5 = 0;
+          var $p6;
+      }
+    r.php: |
+      <?php
+      final readonly class Point
+      {
+          public int $x;
+          public readonly int $y;
+
+          function unit(): int
+          {
+              return 1;
+          }
+
+          const ORIGIN = 0;
+      }
+
+      interface Shape
+      {
+          function area(): float;
+      }
+
+      enum Suit
+      {
+          case Hearts;
+      }
+    v.php: |
+      <?php
+      class V
+      {
+          public function a(): void
+          {
+              return;
+          }
+
+          public function b(): void
+          {
+              return 1;
+          }
+      }
+cases:
+  - id: sem-generator-direct-yield
+    spec: '02 §2.6'
+    selector: 'function-like.generator'
+    note: 'Flaga generator: yield w relacji / z funkcją. W nested() i lazy() yield leży za granicą domknięcia.'
+    hits:
+      - {file: g.php, line: 2, endLine: 5, kind: function, name: direct, head: 'function direct()'}
+      - {file: g.php, line: 9, endLine: 11, kind: closure, head: 'function () {'}
+      - {file: g.php, line: 16, kind: closure, text: 'fn () => yield 3'}
+
+  - id: sem-generator-equivalent-has
+    spec: '02 §2.6, §3.5'
+    selector: 'function.generator'
+    equivalent: ['function:has(/yield)']
+    hits:
+      - {file: g.php, line: 2, endLine: 5, kind: function, name: direct, head: 'function direct()'}
+
+  - id: sem-generator-not-through-closure
+    spec: '02 §2.6'
+    selector: '"g.php"/function:not(.generator)'
+    hits:
+      - {file: g.php, line: 7, endLine: 12, kind: function, name: nested, head: 'function nested()'}
+      - {file: g.php, line: 14, endLine: 17, kind: function, name: lazy, head: 'function lazy()'}
+
+  - id: sem-param-nullable
+    spec: '02 §2.6'
+    selector: 'param.nullable'
+    note: 'Typ dopuszcza null: ?T, unia z null, mixed, samodzielny null, typ z wartością domyślną null. Parametr bez typu ($f = null) nie ma flagi.'
+    hits:
+      - {file: n.php, line: 2, kind: param, name: a, text: 'int $a = null'}
+      - {file: n.php, line: 2, kind: param, name: b, text: '?int $b = 5'}
+      - {file: n.php, line: 2, kind: param, name: c, text: 'int|null $c = 1'}
+      - {file: n.php, line: 2, kind: param, name: d, text: 'mixed $d = 0'}
+      - {file: n.php, line: 2, kind: param, name: e, text: 'null $e = null'}
+
+  - id: sem-param-not-nullable
+    spec: '02 §2.6'
+    selector: 'function#nulls/param:not(.nullable)'
+    hits:
+      - {file: n.php, line: 2, kind: param, name: f, text: '$f = null'}
+      - {file: n.php, line: 2, kind: param, name: g, text: 'int $g = 0'}
+      - {file: n.php, line: 2, kind: param, name: h, text: "string|int $h = ''"}
+
+  - id: sem-property-nullable
+    spec: '02 §2.6'
+    selector: 'property.nullable'
+    note: 'Właściwość bez typu ($p4 = null, $p6) nie ma flagi.'
+    hits:
+      - {file: n.php, line: 8, kind: property, name: p1, text: '$p1'}
+      - {file: n.php, line: 9, kind: property, name: p2, text: '$p2'}
+      - {file: n.php, line: 10, kind: property, name: p3, text: '$p3'}
+
+  - id: sem-property-var-is-public
+    spec: '02 §2.6'
+    selector: 'property.public:not([modifiers~=public])'
+    note: 'Flaga domyślna public właściwości zadeklarowanej słowem var.'
+    hits:
+      - {file: n.php, line: 13, kind: property, name: p6, text: '$p6'}
+
+  - id: sem-readonly-class-property-flag
+    spec: '02 §2.6'
+    selector: 'property.readonly'
+    note: 'Właściwość $x klasy readonly nie ma własnego modyfikatora readonly, więc nie ma flagi.'
+    hits:
+      - {file: r.php, line: 5, kind: property, name: y, text: '$y'}
+
+  - id: sem-readonly-class-flag
+    spec: '02 §2.6, §2.7'
+    selector: 'class.readonly'
+    equivalent: ['class-like.readonly', 'class.final.readonly']
+    hits:
+      - {file: r.php, line: 2, endLine: 13, kind: class, name: Point, head: 'final readonly class Point'}
+
+  - id: sem-method-final-not-inherited-from-class
+    spec: '02 §2.6'
+    selector: 'method.final'
+    note: 'Metoda klasy final bez własnego modyfikatora final nie ma flagi.'
+    hits: []
+
+  - id: sem-default-public-method-and-const
+    spec: '02 §2.6'
+    selector: ':is(method, const).public:not([modifiers~=public])'
+    note: 'Flagi domyślne: metoda i stała klasy bez modyfikatora widoczności, także w interfejsie.'
+    hits:
+      - {file: r.php, line: 7, endLine: 10, kind: method, name: unit, head: 'function unit(): int'}
+      - {file: r.php, line: 12, kind: const, name: ORIGIN, text: 'ORIGIN = 0'}
+      - {file: r.php, line: 17, kind: method, name: area, text: 'function area(): float;'}
+
+  - id: sem-no-implied-abstract-final
+    spec: '02 §2.6'
+    selector: '"r.php"//:is(.abstract, .final)'
+    note: 'Interfejs, metoda interfejsu i enum nie mają flag abstract ani final; ma ją tylko klasa Point z modyfikatorem final.'
+    hits:
+      - {file: r.php, line: 2, endLine: 13, kind: class, name: Point, head: 'final readonly class Point'}
+
+  - id: sem-void-method-returning-value
+    spec: '02 §6.4'
+    selector: 'method[returns=void]:has(/return:has(>@value))'
+    note: 'Plik v.php parsuje się w php-parser; kompilator PHP odrzuca metodę b.'
+    hits:
+      - {file: v.php, line: 9, endLine: 12, kind: method, name: b, head: 'public function b(): void'}
+
+  - id: sem-void-method-return-without-value
+    spec: '02 §2.8'
+    selector: 'method[returns=void]:has(/return:not(:has(>@value)))'
+    hits:
+      - {file: v.php, line: 4, endLine: 7, kind: method, name: a, head: 'public function a(): void'}

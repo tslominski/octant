@@ -1,0 +1,11 @@
+{
+    "name": "fixture/legacy",
+    "require": {
+        "php": ">=7.4"
+    },
+    "config": {
+        "platform": {
+            "php": "8.0.2"
+        }
+    }
+}

@@ -1,0 +1,711 @@
+# System plików: dir, file, atrybuty, globy ścieżek, daty, kolejność wyników.
+# Kolejność plików i katalogów: ścieżki względne segment po segmencie, segmenty bajt po bajcie (02 §3.8).
+suite: match
+workspace:
+  root: fstree
+  now: '2026-11-20T12:00:00Z'
+  timezone: 'UTC'
+  mtime:
+    '.env': '2026-11-19T12:00:00Z'
+    '.hidden/secret.php': '2025-06-01T00:00:00Z'
+    'data/notes.txt': '2026-11-01T00:00:00Z'
+    'readme.md': '2026-11-20T11:30:00Z'
+    'src/App.php': '2026-11-18T12:00:00Z'
+    'src/Util/Html/Tag.php': '2026-11-20T06:00:00Z'
+    'src/Util/T1.php': '2026-10-31T23:59:59Z'
+    'src/Util/T10.php': '2026-01-05T10:00:00Z'
+    'src/Util/T2.php': '2026-01-05T10:00:00Z'
+    'src/Util/Text.php': '2026-11-13T12:00:00Z'
+    'src/view.blade.php': '2026-11-10T08:00:00Z'
+    'tests/AppTest.php': '2026-11-14T00:00:00Z'
+    'tests/Util/TextTest.php': '2024-12-31T23:00:00Z'
+    'vendor/lib/Lib.php': '2023-03-03T03:03:03Z'
+cases:
+  - id: fs-ext-php
+    spec: '02 §2.6, §6.2'
+    selector: 'file[ext=php]'
+    note: 'Atrybut ext to tekst po ostatniej kropce nazwy (02 §2.6): view.blade.php ma ext=php.'
+    hits:
+      - {file: '.hidden/secret.php', kind: file}
+      - {file: 'src/App.php', kind: file}
+      - {file: 'src/Util/Html/Tag.php', kind: file}
+      - {file: 'src/Util/T1.php', kind: file}
+      - {file: 'src/Util/T10.php', kind: file}
+      - {file: 'src/Util/T2.php', kind: file}
+      - {file: 'src/Util/Text.php', kind: file}
+      - {file: 'src/view.blade.php', kind: file}
+      - {file: 'tests/AppTest.php', kind: file}
+      - {file: 'tests/Util/TextTest.php', kind: file}
+      - {file: 'vendor/lib/Lib.php', kind: file}
+
+  - id: fs-ext-md
+    spec: '02 §2.6'
+    selector: 'file[ext=md]'
+    hits:
+      - {file: 'readme.md', kind: file}
+
+  - id: fs-ext-not-php-in-data
+    spec: '02 §3.4'
+    selector: '"data/*"[ext!=php]'
+    hits:
+      - {file: 'data/notes.txt', kind: file}
+
+  - id: fs-path-sugar-double-star
+    spec: '02 §3.3, §3.7, §6.2'
+    selector: '"src/**/*.php"'
+    equivalent: ['file:path("src/**/*.php")']
+    note: 'Fragment **/ zastępuje zero katalogów, więc src/App.php pasuje.'
+    hits:
+      - {file: 'src/App.php', kind: file}
+      - {file: 'src/Util/Html/Tag.php', kind: file}
+      - {file: 'src/Util/T1.php', kind: file}
+      - {file: 'src/Util/T10.php', kind: file}
+      - {file: 'src/Util/T2.php', kind: file}
+      - {file: 'src/Util/Text.php', kind: file}
+      - {file: 'src/view.blade.php', kind: file}
+
+  - id: fs-path-sugar-single-star
+    spec: '02 §3.3'
+    selector: '"src/*.php"'
+    note: 'W globie ścieżki znak * nie zastępuje / (02 §3.3, tabela znaków globa).'
+    hits:
+      - {file: 'src/App.php', kind: file}
+      - {file: 'src/view.blade.php', kind: file}
+
+  - id: fs-path-pseudo-subtree
+    spec: '02 §3.6'
+    selector: 'file:path("src/**")'
+    equivalent: ['"src/**"']
+    hits:
+      - {file: 'src/App.php', kind: file}
+      - {file: 'src/Util/Html/Tag.php', kind: file}
+      - {file: 'src/Util/T1.php', kind: file}
+      - {file: 'src/Util/T10.php', kind: file}
+      - {file: 'src/Util/T2.php', kind: file}
+      - {file: 'src/Util/Text.php', kind: file}
+      - {file: 'src/view.blade.php', kind: file}
+
+  - id: fs-path-star-one-level
+    spec: '02 §3.3'
+    selector: '"src/Util/*"'
+    hits:
+      - {file: 'src/Util/T1.php', kind: file}
+      - {file: 'src/Util/T10.php', kind: file}
+      - {file: 'src/Util/T2.php', kind: file}
+      - {file: 'src/Util/Text.php', kind: file}
+
+  - id: fs-path-double-star-deep
+    spec: '02 §3.3'
+    selector: '"src/Util/**"'
+    hits:
+      - {file: 'src/Util/Html/Tag.php', kind: file}
+      - {file: 'src/Util/T1.php', kind: file}
+      - {file: 'src/Util/T10.php', kind: file}
+      - {file: 'src/Util/T2.php', kind: file}
+      - {file: 'src/Util/Text.php', kind: file}
+
+  - id: fs-path-question-mark
+    spec: '02 §3.3'
+    selector: '"**/T?.php"'
+    hits:
+      - {file: 'src/Util/T1.php', kind: file}
+      - {file: 'src/Util/T2.php', kind: file}
+
+  - id: fs-path-zero-dirs
+    spec: '02 §3.3'
+    selector: '"**/readme.md"'
+    hits:
+      - {file: 'readme.md', kind: file}
+
+  - id: fs-path-root-star
+    spec: '02 §3.3'
+    selector: '"*.md"'
+    hits:
+      - {file: 'readme.md', kind: file}
+
+  - id: fs-path-test-suffix
+    spec: '02 §6.2'
+    selector: '"**/*Test.php"'
+    equivalent: ['file#"*Test.php"']
+    hits:
+      - {file: 'tests/AppTest.php', kind: file}
+      - {file: 'tests/Util/TextTest.php', kind: file}
+
+  - id: fs-name-quoted-glob
+    spec: '02 §3.3'
+    selector: 'file#"*.blade.php"'
+    hits:
+      - {file: 'src/view.blade.php', kind: file}
+
+  - id: fs-name-glob-prefix
+    spec: '02 §3.3'
+    selector: 'file#"T*"'
+    hits:
+      - {file: 'src/Util/Html/Tag.php', kind: file}
+      - {file: 'src/Util/T1.php', kind: file}
+      - {file: 'src/Util/T10.php', kind: file}
+      - {file: 'src/Util/T2.php', kind: file}
+      - {file: 'src/Util/Text.php', kind: file}
+      - {file: 'tests/Util/TextTest.php', kind: file}
+
+  - id: fs-name-glob-question
+    spec: '02 §3.3'
+    selector: 'file#"T??.php"'
+    hits:
+      - {file: 'src/Util/Html/Tag.php', kind: file}
+      - {file: 'src/Util/T10.php', kind: file}
+
+  - id: fs-dir-descendant-files
+    spec: '02 §6.2'
+    selector: 'dir#tests//file#"*Test.php"'
+    hits:
+      - {file: 'tests/AppTest.php', kind: file}
+      - {file: 'tests/Util/TextTest.php', kind: file}
+
+  - id: fs-dir-direct-files
+    spec: '02 §3.5'
+    selector: 'dir#tests/file#"*Test.php"'
+    equivalent: ['dir#tests>file#"*Test.php"']
+    hits:
+      - {file: 'tests/AppTest.php', kind: file}
+
+  - id: fs-dir-src-direct
+    spec: '02 §3.5'
+    selector: 'dir#src/file'
+    hits:
+      - {file: 'src/App.php', kind: file}
+      - {file: 'src/view.blade.php', kind: file}
+
+  - id: fs-dir-src-descendant
+    spec: '02 §3.5'
+    selector: 'dir#src//file'
+    hits:
+      - {file: 'src/App.php', kind: file}
+      - {file: 'src/Util/Html/Tag.php', kind: file}
+      - {file: 'src/Util/T1.php', kind: file}
+      - {file: 'src/Util/T10.php', kind: file}
+      - {file: 'src/Util/T2.php', kind: file}
+      - {file: 'src/Util/Text.php', kind: file}
+      - {file: 'src/view.blade.php', kind: file}
+
+  - id: fs-root-direct-files
+    spec: '02 §3.5'
+    selector: '/file'
+    note: 'Kontekstem domyślnym jest korzeń obszaru roboczego.'
+    hits:
+      - {file: '.env', kind: file}
+      - {file: 'readme.md', kind: file}
+
+  - id: fs-root-direct-dirs
+    spec: '02 §3.5'
+    selector: '/dir'
+    hits:
+      - {dir: '.hidden', kind: dir}
+      - {dir: 'data', kind: dir}
+      - {dir: 'src', kind: dir}
+      - {dir: 'tests', kind: dir}
+      - {dir: 'vendor', kind: dir}
+
+  - id: fs-dir-all
+    spec: '02 §2.1, §3.8'
+    selector: 'dir'
+    note: 'Korzeń obszaru roboczego jest węzłem workspace, nie dir.'
+    hits:
+      - {dir: '.hidden', kind: dir}
+      - {dir: 'data', kind: dir}
+      - {dir: 'src', kind: dir}
+      - {dir: 'src/Util', kind: dir}
+      - {dir: 'src/Util/Html', kind: dir}
+      - {dir: 'tests', kind: dir}
+      - {dir: 'tests/Util', kind: dir}
+      - {dir: 'vendor', kind: dir}
+      - {dir: 'vendor/lib', kind: dir}
+
+  - id: fs-dir-name
+    spec: '02 §2.6'
+    selector: 'dir#Util'
+    equivalent: ['dir[name=Util]']
+    hits:
+      - {dir: 'src/Util', kind: dir}
+      - {dir: 'tests/Util', kind: dir}
+
+  - id: fs-dir-in-dir-direct
+    spec: '02 §3.5'
+    selector: 'dir#src/dir'
+    equivalent: ['dir#src>dir']
+    note: 'Katalog jest węzłem granicznym: src/Util leży między src i src/Util/Html.'
+    hits:
+      - {dir: 'src/Util', kind: dir}
+
+  - id: fs-dir-in-dir-descendant
+    spec: '02 §3.5'
+    selector: 'dir#src//dir'
+    hits:
+      - {dir: 'src/Util', kind: dir}
+      - {dir: 'src/Util/Html', kind: dir}
+
+  - id: fs-dir-hidden
+    spec: '02 §2.6'
+    selector: 'dir.hidden'
+    hits:
+      - {dir: '.hidden', kind: dir}
+
+  - id: fs-file-hidden
+    spec: '02 §2.6'
+    selector: 'file.hidden'
+    note: 'Flaga hidden pliku wynika z nazwy pliku (kropka na początku), nie z katalogu nadrzędnego.'
+    hits:
+      - {file: '.env', kind: file}
+
+  - id: fs-file-in-hidden-dir
+    spec: '02 §2.6, §3.5'
+    selector: 'dir.hidden/file'
+    hits:
+      - {file: '.hidden/secret.php', kind: file}
+
+  - id: fs-dir-depth-one
+    spec: '02 §2.6'
+    selector: 'dir[depth=1]'
+    hits:
+      - {dir: '.hidden', kind: dir}
+      - {dir: 'data', kind: dir}
+      - {dir: 'src', kind: dir}
+      - {dir: 'tests', kind: dir}
+      - {dir: 'vendor', kind: dir}
+
+  - id: fs-dir-depth-three
+    spec: '02 §2.6'
+    selector: 'dir[depth>=3]'
+    hits:
+      - {dir: 'src/Util/Html', kind: dir}
+
+  - id: fs-dir-path-glob
+    spec: '02 §3.6'
+    selector: 'dir:path("src/**")'
+    hits:
+      - {dir: 'src/Util', kind: dir}
+      - {dir: 'src/Util/Html', kind: dir}
+
+  - id: fs-dir-path-attr
+    spec: '02 §2.6, §3.4'
+    selector: 'dir[path=src/Util]'
+    hits:
+      - {dir: 'src/Util', kind: dir}
+
+  - id: fs-file-name-attr
+    spec: '02 §2.6'
+    selector: 'file[name=App.php]'
+    note: 'Atrybut name pliku zawiera rozszerzenie.'
+    hits:
+      - {file: 'src/App.php', kind: file}
+
+  - id: fs-file-name-suffix
+    spec: '02 §3.4'
+    selector: 'file[name$=Test.php]'
+    hits:
+      - {file: 'tests/AppTest.php', kind: file}
+      - {file: 'tests/Util/TextTest.php', kind: file}
+
+  - id: fs-file-name-prefix
+    spec: '02 §3.4'
+    selector: 'file[name^=T]'
+    hits:
+      - {file: 'src/Util/Html/Tag.php', kind: file}
+      - {file: 'src/Util/T1.php', kind: file}
+      - {file: 'src/Util/T10.php', kind: file}
+      - {file: 'src/Util/T2.php', kind: file}
+      - {file: 'src/Util/Text.php', kind: file}
+      - {file: 'tests/Util/TextTest.php', kind: file}
+
+  - id: fs-file-name-contains
+    spec: '02 §3.4'
+    selector: 'file[name*=blade]'
+    hits:
+      - {file: 'src/view.blade.php', kind: file}
+
+  - id: fs-file-path-prefix
+    spec: '02 §3.4'
+    selector: 'file[path^="src/Util/"]'
+    hits:
+      - {file: 'src/Util/Html/Tag.php', kind: file}
+      - {file: 'src/Util/T1.php', kind: file}
+      - {file: 'src/Util/T10.php', kind: file}
+      - {file: 'src/Util/T2.php', kind: file}
+      - {file: 'src/Util/Text.php', kind: file}
+
+  - id: fs-file-path-equal
+    spec: '02 §3.4'
+    selector: 'file[path=readme.md]'
+    hits:
+      - {file: 'readme.md', kind: file}
+
+  - id: fs-file-dir-attr
+    spec: '02 §2.6'
+    selector: 'file[dir=src/Util]'
+    note: 'Atrybut dir pliku to ścieżka katalogu nadrzędnego względem korzenia, bez ukośnika na końcu.'
+    hits:
+      - {file: 'src/Util/T1.php', kind: file}
+      - {file: 'src/Util/T10.php', kind: file}
+      - {file: 'src/Util/T2.php', kind: file}
+      - {file: 'src/Util/Text.php', kind: file}
+
+  - id: fs-size-k-suffix
+    spec: '02 §3.4'
+    selector: 'file[size>1k]'
+    note: 'vendor/lib/Lib.php ma 1608 bajtów (stat -c %s, 2026-11-20); 1k = 1024.'
+    hits:
+      - {file: 'vendor/lib/Lib.php', kind: file}
+
+  - id: fs-size-exact
+    spec: '02 §3.4'
+    selector: 'file[size=20]'
+    hits:
+      - {file: 'src/Util/T1.php', kind: file}
+      - {file: 'src/Util/T2.php', kind: file}
+
+  - id: fs-size-less
+    spec: '02 §3.4'
+    selector: 'file[size<20]'
+    hits:
+      - {file: '.env', kind: file}
+      - {file: '.hidden/secret.php', kind: file}
+
+  - id: fs-size-range
+    spec: '02 §3.4'
+    selector: 'file[size<1k][size>80]'
+    hits:
+      - {file: 'src/App.php', kind: file}
+      - {file: 'src/Util/Html/Tag.php', kind: file}
+
+  - id: fs-lines-greater
+    spec: '02 §6.2'
+    selector: 'file[lines>10]'
+    hits:
+      - {file: 'src/App.php', kind: file}
+      - {file: 'vendor/lib/Lib.php', kind: file}
+
+  - id: fs-lines-equal
+    spec: '02 §2.6'
+    selector: 'file[lines=2]'
+    note: 'Atrybut lines pliku: liczba znaków końca linii, plus 1 tylko wtedy, gdy po ostatnim jest treść (02 §2.6).'
+    hits:
+      - {file: '.hidden/secret.php', kind: file}
+      - {file: 'data/notes.txt', kind: file}
+      - {file: 'src/Util/T1.php', kind: file}
+      - {file: 'src/Util/T10.php', kind: file}
+      - {file: 'src/Util/T2.php', kind: file}
+
+  - id: fs-mtime-date
+    spec: '02 §3.4, §6.2'
+    selector: 'file[mtime>=2026-11-01]'
+    equivalent: ['file[mtime>=2026-11-01T00:00:00Z]', 'file[mtime>=2026-11-01T01:00:00+01:00]']
+    note: 'Data bez godziny oznacza północ w strefie obszaru roboczego; data/notes.txt ma mtime równy granicy.'
+    hits:
+      - {file: '.env', kind: file}
+      - {file: 'data/notes.txt', kind: file}
+      - {file: 'readme.md', kind: file}
+      - {file: 'src/App.php', kind: file}
+      - {file: 'src/Util/Html/Tag.php', kind: file}
+      - {file: 'src/Util/Text.php', kind: file}
+      - {file: 'src/view.blade.php', kind: file}
+      - {file: 'tests/AppTest.php', kind: file}
+
+  - id: fs-mtime-before
+    spec: '02 §3.4'
+    selector: 'file[mtime<2026-11-01]'
+    hits:
+      - {file: '.hidden/secret.php', kind: file}
+      - {file: 'src/Util/T1.php', kind: file}
+      - {file: 'src/Util/T10.php', kind: file}
+      - {file: 'src/Util/T2.php', kind: file}
+      - {file: 'tests/Util/TextTest.php', kind: file}
+      - {file: 'vendor/lib/Lib.php', kind: file}
+
+  - id: fs-mtime-datetime
+    spec: '02 §3.4'
+    selector: 'file[mtime>=2026-10-31T23:59:59Z]'
+    hits:
+      - {file: '.env', kind: file}
+      - {file: 'data/notes.txt', kind: file}
+      - {file: 'readme.md', kind: file}
+      - {file: 'src/App.php', kind: file}
+      - {file: 'src/Util/Html/Tag.php', kind: file}
+      - {file: 'src/Util/T1.php', kind: file}
+      - {file: 'src/Util/Text.php', kind: file}
+      - {file: 'src/view.blade.php', kind: file}
+      - {file: 'tests/AppTest.php', kind: file}
+
+  - id: fs-mtime-old
+    spec: '02 §3.4'
+    selector: 'file[mtime<2024-01-01]'
+    hits:
+      - {file: 'vendor/lib/Lib.php', kind: file}
+
+  - id: fs-mtime-relative-days
+    spec: '02 §3.4, §6.2'
+    selector: 'file[mtime>-7d]'
+    note: 'src/Util/Text.php ma mtime równy now − 7 dni; operator > go wyklucza.'
+    hits:
+      - {file: '.env', kind: file}
+      - {file: 'readme.md', kind: file}
+      - {file: 'src/App.php', kind: file}
+      - {file: 'src/Util/Html/Tag.php', kind: file}
+      - {file: 'tests/AppTest.php', kind: file}
+
+  - id: fs-mtime-relative-days-inclusive
+    spec: '02 §3.4'
+    selector: 'file[mtime>=-7d]'
+    hits:
+      - {file: '.env', kind: file}
+      - {file: 'readme.md', kind: file}
+      - {file: 'src/App.php', kind: file}
+      - {file: 'src/Util/Html/Tag.php', kind: file}
+      - {file: 'src/Util/Text.php', kind: file}
+      - {file: 'tests/AppTest.php', kind: file}
+
+  - id: fs-mtime-relative-hours
+    spec: '02 §3.4'
+    selector: 'file[mtime>-12h]'
+    hits:
+      - {file: 'readme.md', kind: file}
+      - {file: 'src/Util/Html/Tag.php', kind: file}
+
+  - id: fs-mtime-relative-minutes
+    spec: '02 §3.4'
+    selector: 'file[mtime>-30m]'
+    note: 'readme.md ma mtime równy now − 30 minut.'
+    hits: []
+
+  - id: fs-mtime-relative-minutes-inclusive
+    spec: '02 §3.4'
+    selector: 'file[mtime>=-30m]'
+    hits:
+      - {file: 'readme.md', kind: file}
+
+  - id: fs-mtime-relative-lang
+    spec: '02 §6.2'
+    selector: 'file[mtime>-7d]:lang(php)'
+    hits:
+      - {file: 'src/App.php', kind: file}
+      - {file: 'src/Util/Html/Tag.php', kind: file}
+      - {file: 'tests/AppTest.php', kind: file}
+
+  - id: fs-mtime-and-size
+    spec: '02 §6.2'
+    selector: 'file[mtime>=2026-11-01][size>90]'
+    hits:
+      - {file: 'src/App.php', kind: file}
+
+  - id: fs-lang-php
+    spec: '02 §3.6'
+    selector: 'file:lang(php)'
+    equivalent: ['file[lang=php]']
+    hits:
+      - {file: '.hidden/secret.php', kind: file}
+      - {file: 'src/App.php', kind: file}
+      - {file: 'src/Util/Html/Tag.php', kind: file}
+      - {file: 'src/Util/T1.php', kind: file}
+      - {file: 'src/Util/T10.php', kind: file}
+      - {file: 'src/Util/T2.php', kind: file}
+      - {file: 'src/Util/Text.php', kind: file}
+      - {file: 'src/view.blade.php', kind: file}
+      - {file: 'tests/AppTest.php', kind: file}
+      - {file: 'tests/Util/TextTest.php', kind: file}
+      - {file: 'vendor/lib/Lib.php', kind: file}
+
+  - id: fs-lang-not-php
+    spec: '02 §2.1, §3.8'
+    selector: 'file:not(:lang(php))'
+    hits:
+      - {file: '.env', kind: file}
+      - {file: 'data/notes.txt', kind: file}
+      - {file: 'readme.md', kind: file}
+
+  - id: fs-no-plugin-leaf
+    spec: '02 §2.1'
+    selector: 'file#"notes.txt"//*'
+    note: 'Plik w języku bez wtyczki nie ma węzłów kodu; węzły line dopasowuje wyłącznie krok rodzaju line, krok * ich nie dopasowuje (02 §2.4).'
+    hits: []
+
+  - id: fs-no-plugin-empty
+    spec: '02 §2.1, §2.4, §3.6'
+    selector: 'file:empty'
+    note: 'Dzieci w roli lines nie liczą się w :empty (02 §2.4, §3.6), więc plik bez węzłów kodu jest :empty.'
+    hits:
+      - {file: '.env', kind: file}
+      - {file: 'data/notes.txt', kind: file}
+      - {file: 'readme.md', kind: file}
+
+  - id: fs-not-vendor-classes
+    spec: '02 §6.2'
+    selector: 'file:not(:path("vendor/**"))/class'
+    hits:
+      - {file: 'src/App.php', line: 5, kind: class, name: App, head: 'class App'}
+      - {file: 'src/Util/Html/Tag.php', line: 5, kind: class, name: Tag, head: 'final class Tag'}
+      - {file: 'src/Util/Text.php', line: 5, kind: class, name: Text, head: 'class Text'}
+      - {file: 'tests/AppTest.php', line: 3, kind: class, name: AppTest, head: 'class AppTest'}
+      - {file: 'tests/Util/TextTest.php', line: 3, kind: class, name: TextTest, head: 'class TextTest'}
+
+  - id: fs-vendor-classes
+    spec: '02 §3.5'
+    selector: 'dir#vendor//class'
+    hits:
+      - {file: 'vendor/lib/Lib.php', line: 34, kind: class, name: Lib, head: 'class Lib'}
+
+  - id: fs-combined-filters
+    spec: '02 §3.2'
+    selector: 'file[ext=php][lines>10]:not(:path("vendor/**"))'
+    hits:
+      - {file: 'src/App.php', kind: file}
+
+  - id: fs-union-order
+    spec: '02 §3.8'
+    selector: 'file[ext=md], file[ext=txt]'
+    note: 'Wynik sumy jest w kolejności dokumentu, nie w kolejności selektorów.'
+    hits:
+      - {file: 'data/notes.txt', kind: file, via: 1}
+      - {file: 'readme.md', kind: file, via: 0}
+
+  - id: fs-union-dedup
+    spec: '02 §3.8'
+    selector: 'file[ext=md], "*.md", file[name=readme.md]'
+    note: 'Węzeł zgłoszony przez kilka selektorów trafia do wyniku raz; via wskazuje pierwszy z listy (03 §8.3).'
+    hits:
+      - {file: 'readme.md', kind: file, via: 0}
+
+  - id: fs-dir-before-content
+    spec: '02 §3.8'
+    selector: 'dir#data, "data/*"'
+    note: 'Katalog poprzedza w kolejności dokumentu pliki, które zawiera.'
+    hits:
+      - {dir: 'data', kind: dir}
+      - {file: 'data/notes.txt', kind: file}
+
+  - id: fs-context-members
+    spec: '02 §3.5; 03 §8.5'
+    context: 'dir#src'
+    selector: '/file'
+    hits:
+      - {file: 'src/App.php', kind: file}
+      - {file: 'src/view.blade.php', kind: file}
+
+  - id: fs-context-children-dir
+    spec: '02 §3.5; 03 §8.5'
+    context: 'dir#src'
+    selector: '>dir'
+    hits:
+      - {dir: 'src/Util', kind: dir}
+
+  - id: fs-context-multiple
+    spec: '03 §8.5'
+    context: 'dir#Util'
+    selector: '/file'
+    hits:
+      - {file: 'src/Util/T1.php', kind: file}
+      - {file: 'src/Util/T10.php', kind: file}
+      - {file: 'src/Util/T2.php', kind: file}
+      - {file: 'src/Util/Text.php', kind: file}
+      - {file: 'tests/Util/TextTest.php', kind: file}
+
+  - id: fs-context-find
+    spec: '03 §8.5'
+    context: 'dir#tests'
+    selector: 'file[ext=php]'
+    hits:
+      - {file: 'tests/AppTest.php', kind: file}
+      - {file: 'tests/Util/TextTest.php', kind: file}
+
+  - id: fs-dir-direct-into-code
+    spec: '02 §3.5'
+    selector: 'dir#src/class'
+    note: 'Węzeł file nie jest graniczny; katalogi src/Util i src/Util/Html są graniczne, więc klasy z ich plików nie pasują.'
+    hits:
+      - {file: 'src/App.php', line: 5, kind: class, name: App, head: 'class App'}
+
+  - id: fs-dir-descendant-into-code
+    spec: '02 §3.5'
+    selector: 'dir#src//class'
+    hits:
+      - {file: 'src/App.php', line: 5, kind: class, name: App, head: 'class App'}
+      - {file: 'src/Util/Html/Tag.php', line: 5, kind: class, name: Tag, head: 'final class Tag'}
+      - {file: 'src/Util/Text.php', line: 5, kind: class, name: Text, head: 'class Text'}
+
+  - id: fs-glob-star-matches-dot-name
+    spec: '02 §3.3'
+    selector: '"*"'
+    note: 'Nazwa zaczynająca się od kropki nie jest traktowana szczególnie: * dopasowuje .env.'
+    hits:
+      - {file: '.env', kind: file}
+      - {file: 'readme.md', kind: file}
+
+  - id: fs-glob-double-star-enters-dot-dir
+    spec: '02 §3.3'
+    selector: '"**/*.php"'
+    note: 'Fragment **/ obejmuje także katalog .hidden.'
+    hits:
+      - {file: '.hidden/secret.php', kind: file}
+      - {file: 'src/App.php', kind: file}
+      - {file: 'src/Util/Html/Tag.php', kind: file}
+      - {file: 'src/Util/T1.php', kind: file}
+      - {file: 'src/Util/T10.php', kind: file}
+      - {file: 'src/Util/T2.php', kind: file}
+      - {file: 'src/Util/Text.php', kind: file}
+      - {file: 'src/view.blade.php', kind: file}
+      - {file: 'tests/AppTest.php', kind: file}
+      - {file: 'tests/Util/TextTest.php', kind: file}
+      - {file: 'vendor/lib/Lib.php', kind: file}
+
+  - id: fs-ext-dotfile-is-empty
+    spec: '02 §2.6'
+    selector: 'file[ext=env]'
+    note: 'Kropka jest pierwszym znakiem nazwy .env, więc ext jest pustym napisem.'
+    hits: []
+
+  - id: fs-ext-empty-string
+    spec: '02 §2.6, §3.4'
+    selector: 'file[ext=""]'
+    equivalent: ['file:not([ext])']
+    note: 'Test samego klucza wymaga atrybutu niepustego (02 §3.4).'
+    hits:
+      - {file: '.env', kind: file}
+
+  - id: fs-ext-not-equal-includes-empty
+    spec: '02 §3.4'
+    selector: 'file[ext!=php]'
+    equivalent: ['file:not([ext=php])']
+    hits:
+      - {file: '.env', kind: file}
+      - {file: 'data/notes.txt', kind: file}
+      - {file: 'readme.md', kind: file}
+
+  - id: fs-size-suffix-case-insensitive
+    spec: '02 §3.4'
+    selector: 'file[size>1K]'
+    equivalent: ['file[size>1k]', 'file[size>1024]']
+    hits:
+      - {file: 'vendor/lib/Lib.php', kind: file}
+
+  - id: fs-file-depth-one
+    spec: '02 §2.6'
+    selector: 'file[depth=1]'
+    note: 'Atrybut depth ma także plik; plik leżący bezpośrednio w korzeniu ma 1.'
+    hits:
+      - {file: '.env', kind: file}
+      - {file: 'readme.md', kind: file}
+
+  - id: fs-root-is-not-dir
+    spec: '02 §2.1, §2.6'
+    selector: 'dir[depth=0]'
+    note: 'Korzeń obszaru roboczego jest kontekstem zapytania, nie węzłem dir.'
+    hits: []
+
+  - id: fs-dir-name-case-sensitive
+    spec: '02 §3.3'
+    selector: 'dir#util'
+    note: 'Nazwy dir i file rozróżniają wielkość liter, niezależnie od systemu plików.'
+    hits: []
+
+  - id: fs-file-name-case-sensitive
+    spec: '02 §3.3'
+    selector: 'file#"app.php"'
+    hits: []

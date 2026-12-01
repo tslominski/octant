@@ -1,0 +1,320 @@
+suite: match
+workspace:
+  languages: {php: '8.2'}
+  files:
+    e.php: |
+      <?php
+      function calc(array $row, $obj)
+      {
+          $sum = $row['a'] + $row['b'];
+          $sum += 10;
+          $neg = -$sum;
+          $ok = !$neg;
+          $label = $ok ? 'yes' : 'no';
+          $id = (int) $obj->id;
+          $name = Registry::$default;
+          $sql = "SELECT * FROM t WHERE id = $id";
+          $raw = 'SELECT 1';
+          $pi = 3.14;
+          $flags = [true, false, null];
+          if ($sum == 0) {
+              $count++;
+          }
+          return $this->total . $label;
+      }
+cases:
+  - id: var-by-name
+    spec: '02 §3.7'
+    selector: '$sum'
+    equivalent: ['variable#sum']
+    hits:
+      - {file: e.php, line: 4, kind: variable, name: sum, text: '$sum'}
+      - {file: e.php, line: 5, kind: variable, name: sum, text: '$sum'}
+      - {file: e.php, line: 6, kind: variable, name: sum, text: '$sum'}
+      - {file: e.php, line: 15, kind: variable, name: sum, text: '$sum'}
+
+  - id: var-param-declaration-is-not-variable
+    spec: '02 §2.4; 03 §10.3'
+    note: 'Zmienna w deklaracji parametru należy do węzła param i nie jest węzłem variable.'
+    selector: '$row'
+    hits:
+      - {file: e.php, line: 4, col: 12, kind: variable, name: row, text: '$row'}
+      - {file: e.php, line: 4, col: 24, kind: variable, name: row, text: '$row'}
+
+  - id: var-this
+    spec: '02 §3.7'
+    selector: '$this'
+    hits:
+      - {file: e.php, line: 18, kind: variable, name: this, text: '$this'}
+
+  - id: var-glob
+    spec: '02 §3.7'
+    selector: '$*d'
+    hits:
+      - {file: e.php, line: 9, kind: variable, name: id, text: '$id'}
+      - {file: e.php, line: 11, kind: variable, name: id, text: '$id'}
+
+  - id: var-written-only
+    spec: '02 §2.6, §6.7'
+    note: 'Definicje flag write i read: 02 §2.6. Cel przypisania złożonego i operand ++ mają obie flagi.'
+    selector: 'function/$*.write:not(.read)'
+    hits:
+      - {file: e.php, line: 4, kind: variable, name: sum, text: '$sum'}
+      - {file: e.php, line: 6, kind: variable, name: neg, text: '$neg'}
+      - {file: e.php, line: 7, kind: variable, name: ok, text: '$ok'}
+      - {file: e.php, line: 8, kind: variable, name: label, text: '$label'}
+      - {file: e.php, line: 9, kind: variable, name: id, text: '$id'}
+      - {file: e.php, line: 10, kind: variable, name: name, text: '$name'}
+      - {file: e.php, line: 11, kind: variable, name: sql, text: '$sql'}
+      - {file: e.php, line: 12, kind: variable, name: raw, text: '$raw'}
+      - {file: e.php, line: 13, kind: variable, name: pi, text: '$pi'}
+      - {file: e.php, line: 14, kind: variable, name: flags, text: '$flags'}
+
+  - id: var-read-and-write
+    spec: '02 §2.6'
+    note: 'Przypisanie złożone ($sum += 10) i inkrementacja ($count++) czytają i zapisują zmienną.'
+    selector: '$*.read.write'
+    hits:
+      - {file: e.php, line: 5, kind: variable, name: sum, text: '$sum'}
+      - {file: e.php, line: 16, kind: variable, name: count, text: '$count'}
+
+  - id: var-read-only-by-name
+    spec: '02 §2.6'
+    selector: '$sum.read:not(.write)'
+    hits:
+      - {file: e.php, line: 6, kind: variable, name: sum, text: '$sum'}
+      - {file: e.php, line: 15, kind: variable, name: sum, text: '$sum'}
+
+  - id: var-inside-interpolated-string
+    spec: '02 §2.6; 03 §10.3'
+    selector: 'string.interpolated//variable'
+    hits:
+      - {file: e.php, line: 11, kind: variable, name: id, text: '$id'}
+
+  - id: assign-compound-op
+    spec: '02 §2.6; 03 §10.3'
+    selector: 'assign[op="+="]'
+    hits:
+      - {file: e.php, line: 5, kind: assign, text: '$sum += 10'}
+
+  - id: assign-plain-literal-right
+    spec: '02 §2.6, §2.8'
+    selector: 'assign[op="="]:has(>literal@right)'
+    hits:
+      - {file: e.php, line: 11, kind: assign, text: '$sql = "SELECT * FROM t WHERE id = $id"'}
+      - {file: e.php, line: 12, kind: assign, text: "$raw = 'SELECT 1'"}
+      - {file: e.php, line: 13, kind: assign, text: '$pi = 3.14'}
+      - {file: e.php, line: 14, kind: assign, text: '$flags = [true, false, null]'}
+
+  - id: assign-left-right-roles
+    spec: '02 §2.8'
+    selector: 'assign[op="+="]>@left, assign[op="+="]>@right'
+    hits:
+      - {file: e.php, line: 5, kind: variable, name: sum, text: '$sum', via: 0}
+      - {file: e.php, line: 5, kind: int, text: '10', via: 1}
+
+  - id: assign-binary-on-right
+    spec: '02 §2.8'
+    selector: 'assign>binary@right'
+    hits:
+      - {file: e.php, line: 4, kind: binary, text: "$row['a'] + $row['b']"}
+
+  - id: binary-all
+    spec: '02 §2.4'
+    selector: 'binary'
+    hits:
+      - {file: e.php, line: 4, kind: binary, text: "$row['a'] + $row['b']"}
+      - {file: e.php, line: 15, kind: binary, text: '$sum == 0'}
+      - {file: e.php, line: 18, kind: binary, text: '$this->total . $label'}
+
+  - id: binary-loose-comparison
+    spec: '02 §6.7'
+    selector: 'binary[op="=="]'
+    hits:
+      - {file: e.php, line: 15, kind: binary, text: '$sum == 0'}
+
+  - id: binary-op-not-equal-test
+    spec: '02 §3.4'
+    selector: 'binary[op!="=="]'
+    hits:
+      - {file: e.php, line: 4, kind: binary, text: "$row['a'] + $row['b']"}
+      - {file: e.php, line: 18, kind: binary, text: '$this->total . $label'}
+
+  - id: binary-left-role
+    spec: '02 §2.8'
+    selector: 'binary>@left'
+    hits:
+      - {file: e.php, line: 4, kind: index, text: "$row['a']"}
+      - {file: e.php, line: 15, kind: variable, name: sum, text: '$sum'}
+      - {file: e.php, line: 18, kind: member, text: '$this->total'}
+
+  - id: unary-all
+    spec: '02 §2.4; 03 §10.3'
+    note: 'Rodzaj unary obejmuje także inkrementację i dekrementację (03 §10.3).'
+    selector: 'unary'
+    hits:
+      - {file: e.php, line: 6, kind: unary, text: '-$sum'}
+      - {file: e.php, line: 7, kind: unary, text: '!$neg'}
+      - {file: e.php, line: 16, kind: unary, text: '$count++'}
+
+  - id: unary-op
+    spec: '02 §2.6'
+    selector: 'unary[op="!"]'
+    hits:
+      - {file: e.php, line: 7, kind: unary, text: '!$neg'}
+
+  - id: ternary-roles
+    spec: '02 §2.8'
+    selector: 'ternary>@cond, ternary>@then, ternary>@else'
+    equivalent: ['ternary>expression']
+    hits:
+      - {file: e.php, line: 8, kind: variable, name: ok, text: '$ok', via: 0}
+      - {file: e.php, line: 8, kind: string, text: "'yes'", via: 1}
+      - {file: e.php, line: 8, kind: string, text: "'no'", via: 2}
+
+  - id: ternary-node
+    spec: '02 §2.4'
+    selector: 'ternary'
+    hits:
+      - {file: e.php, line: 8, kind: ternary, text: "$ok ? 'yes' : 'no'"}
+
+  - id: member-all
+    spec: '02 §2.4; 03 §10.3'
+    selector: 'member'
+    hits:
+      - {file: e.php, line: 9, kind: member, text: '$obj->id'}
+      - {file: e.php, line: 10, kind: member, text: 'Registry::$default'}
+      - {file: e.php, line: 18, kind: member, text: '$this->total'}
+
+  - id: member-by-name
+    spec: '02 §2.2'
+    note: 'Nazwą węzła member jest nazwa właściwości (bez znaku $ także dla właściwości statycznej).'
+    selector: 'member#total, member#default'
+    hits:
+      - {file: e.php, line: 10, kind: member, name: default, text: 'Registry::$default', via: 1}
+      - {file: e.php, line: 18, kind: member, name: total, text: '$this->total', via: 0}
+
+  - id: index-all
+    spec: '02 §2.4'
+    selector: 'index'
+    hits:
+      - {file: e.php, line: 4, kind: index, text: "$row['a']"}
+      - {file: e.php, line: 4, kind: index, text: "$row['b']"}
+
+  - id: cast-node
+    spec: '02 §2.4'
+    selector: 'cast'
+    hits:
+      - {file: e.php, line: 9, kind: cast, text: '(int) $obj->id'}
+
+  - id: cast-contains-member
+    spec: '02 §5'
+    selector: 'cast//member'
+    hits:
+      - {file: e.php, line: 9, kind: member, text: '$obj->id'}
+
+  - id: string-all
+    spec: '02 §2.4'
+    selector: 'string'
+    hits:
+      - {file: e.php, line: 4, kind: string, text: "'a'"}
+      - {file: e.php, line: 4, kind: string, text: "'b'"}
+      - {file: e.php, line: 8, kind: string, text: "'yes'"}
+      - {file: e.php, line: 8, kind: string, text: "'no'"}
+      - {file: e.php, line: 11, kind: string, text: '"SELECT * FROM t WHERE id = $id"', flags: [interpolated]}
+      - {file: e.php, line: 12, kind: string, text: "'SELECT 1'"}
+
+  - id: string-value-contains
+    spec: '02 §2.6, §6.7'
+    selector: 'string[value*="SELECT "]'
+    hits:
+      - {file: e.php, line: 12, kind: string, text: "'SELECT 1'", attrs: {value: 'SELECT 1'}}
+
+  - id: string-interpolated-contains
+    spec: '02 §6.7'
+    selector: 'string.interpolated:contains("SELECT ")'
+    hits:
+      - {file: e.php, line: 11, kind: string, text: '"SELECT * FROM t WHERE id = $id"'}
+
+  - id: string-value-equals
+    spec: '02 §3.4'
+    selector: 'string[value=yes]'
+    equivalent: ['string[value="yes"]', 'string[value=r"^yes$"]']
+    hits:
+      - {file: e.php, line: 8, kind: string, text: "'yes'"}
+
+  - id: string-interpolated-has-no-value
+    spec: '02 §2.6'
+    selector: 'string.interpolated[value]'
+    hits: []
+
+  - id: int-float-literals
+    spec: '02 §2.4'
+    selector: 'int, float'
+    hits:
+      - {file: e.php, line: 5, kind: int, text: '10', via: 0}
+      - {file: e.php, line: 13, kind: float, text: '3.14', via: 1}
+      - {file: e.php, line: 15, kind: int, text: '0', via: 0}
+
+  - id: bool-null-literals
+    spec: '02 §2.4; 03 §10.3'
+    selector: 'bool, null'
+    hits:
+      - {file: e.php, line: 14, kind: bool, text: 'true', via: 0}
+      - {file: e.php, line: 14, kind: bool, text: 'false', via: 0}
+      - {file: e.php, line: 14, kind: 'null', text: 'null', via: 1}
+
+  - id: array-literal
+    spec: '02 §2.4'
+    selector: 'array'
+    hits:
+      - {file: e.php, line: 14, kind: array, text: '[true, false, null]'}
+
+  - id: array-contains-null
+    spec: '02 §5'
+    selector: 'array//null'
+    hits:
+      - {file: e.php, line: 14, kind: 'null', text: 'null'}
+
+  - id: literal-supertype
+    spec: '02 §2.3'
+    selector: 'literal:lines(12..15)'
+    hits:
+      - {file: e.php, line: 12, kind: string, text: "'SELECT 1'"}
+      - {file: e.php, line: 13, kind: float, text: '3.14'}
+      - {file: e.php, line: 14, kind: array, text: '[true, false, null]'}
+      - {file: e.php, line: 14, kind: bool, text: 'true'}
+      - {file: e.php, line: 14, kind: bool, text: 'false'}
+      - {file: e.php, line: 14, kind: 'null', text: 'null'}
+      - {file: e.php, line: 15, kind: int, text: '0'}
+
+  - id: expression-supertype-in-roles
+    spec: '02 §2.3'
+    selector: 'return>expression@value, if>expression@cond'
+    hits:
+      - {file: e.php, line: 15, kind: binary, text: '$sum == 0', via: 1}
+      - {file: e.php, line: 18, kind: binary, text: '$this->total . $label', via: 0}
+
+  - id: unary-increment-op
+    spec: '03 §10.3'
+    selector: 'unary[op="++"]'
+    note: 'Atrybut op inkrementacji to ++, bez rozróżnienia postaci przedrostkowej i przyrostkowej.'
+    hits:
+      - {file: e.php, line: 16, kind: unary, text: '$count++'}
+
+  - id: array-items-role
+    spec: '02 §2.4, §2.8; 03 §10.3'
+    selector: 'array>@items'
+    equivalent: ['array>array-item', 'array-item']
+    hits:
+      - {file: e.php, line: 14, kind: array-item, text: 'true'}
+      - {file: e.php, line: 14, kind: array-item, text: 'false'}
+      - {file: e.php, line: 14, kind: array-item, text: 'null'}
+
+  - id: order-array-item-before-its-value
+    spec: '02 §3.8'
+    selector: 'array-item:nth(3), array-item:nth(3)>null'
+    note: 'Element tablicy i jego wartość zaczynają się w tym samym bajcie; przodek poprzedza potomka.'
+    hits:
+      - {file: e.php, line: 14, kind: array-item, text: 'null', via: 0}
+      - {file: e.php, line: 14, kind: 'null', text: 'null', via: 1}

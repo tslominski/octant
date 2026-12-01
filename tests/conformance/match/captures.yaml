@@ -1,0 +1,188 @@
+suite: match
+workspace:
+  languages: {php: '8.2'}
+  files:
+    t.php: |
+      <?php
+      class Outer
+      {
+          public static function run(): void
+          {
+              iconv('a', 'b', 'x');
+              $f = function () {
+                  iconv('c', 'd', 'y');
+              };
+              $o = new class {
+                  public static function nested(): void
+                  {
+                      iconv('e', 'f', 'z');
+                  }
+              };
+          }
+
+          public function plain(): void
+          {
+              foreach ($a as $b) {
+                  foreach ($b as $c) {
+                      use_it($c);
+                  }
+              }
+          }
+      }
+cases:
+  - id: cap-two-captures-spec-example
+    spec: '02 §3.9, §6.8'
+    selector: 'class:as(c)/method.static:as(m)//iconv()'
+    hits:
+      - file: t.php
+        line: 6
+        kind: call
+        text: "iconv('a', 'b', 'x')"
+        captures: {c: {kind: class, name: Outer, line: 2}, m: {kind: method, name: run, line: 4}}
+      - file: t.php
+        line: 8
+        kind: call
+        text: "iconv('c', 'd', 'y')"
+        captures: {c: {kind: class, name: Outer, line: 2}, m: {kind: method, name: run, line: 4}}
+      - file: t.php
+        line: 13
+        kind: call
+        text: "iconv('e', 'f', 'z')"
+        captures: {c: {kind: class, line: 10}, m: {kind: method, name: nested, line: 11}}
+
+  - id: cap-chain-requires-prefix-match
+    spec: '02 §5; 03 §8.3'
+    note: 'Metoda nested spełnia kwalifikatory kroku 2, ale nie pasuje do prefiksu (między Outer i nested leży metoda run), więc przechwycenie m wskazuje run.'
+    selector: 'class#Outer:as(c)/method.static:as(m)//iconv()'
+    hits:
+      - file: t.php
+        line: 6
+        kind: call
+        text: "iconv('a', 'b', 'x')"
+        captures: {c: {kind: class, name: Outer, line: 2}, m: {kind: method, name: run, line: 4}}
+      - file: t.php
+        line: 8
+        kind: call
+        text: "iconv('c', 'd', 'y')"
+        captures: {c: {kind: class, name: Outer, line: 2}, m: {kind: method, name: run, line: 4}}
+      - file: t.php
+        line: 13
+        kind: call
+        text: "iconv('e', 'f', 'z')"
+        captures: {c: {kind: class, name: Outer, line: 2}, m: {kind: method, name: run, line: 4}}
+
+  - id: cap-nearest-ancestor-descendant
+    spec: '02 §5'
+    selector: 'class:as(c)//iconv()'
+    hits:
+      - {file: t.php, line: 6, kind: call, text: "iconv('a', 'b', 'x')", captures: {c: {kind: class, name: Outer, line: 2}}}
+      - {file: t.php, line: 8, kind: call, text: "iconv('c', 'd', 'y')", captures: {c: {kind: class, name: Outer, line: 2}}}
+      - {file: t.php, line: 13, kind: call, text: "iconv('e', 'f', 'z')", captures: {c: {kind: class, line: 10}}}
+
+  - id: cap-nearest-method-descendant
+    spec: '02 §5'
+    selector: 'method:as(f)//iconv()'
+    hits:
+      - {file: t.php, line: 6, kind: call, text: "iconv('a', 'b', 'x')", captures: {f: {kind: method, name: run, line: 4}}}
+      - {file: t.php, line: 8, kind: call, text: "iconv('c', 'd', 'y')", captures: {f: {kind: method, name: run, line: 4}}}
+      - {file: t.php, line: 13, kind: call, text: "iconv('e', 'f', 'z')", captures: {f: {kind: method, name: nested, line: 11}}}
+
+  - id: cap-direct-combinator
+    spec: '02 §5'
+    selector: 'method:as(f)/iconv()'
+    hits:
+      - {file: t.php, line: 6, kind: call, text: "iconv('a', 'b', 'x')", captures: {f: {kind: method, name: run, line: 4}}}
+      - {file: t.php, line: 13, kind: call, text: "iconv('e', 'f', 'z')", captures: {f: {kind: method, name: nested, line: 11}}}
+
+  - id: cap-supertype-keeps-concrete-kind
+    spec: '02 §2.3, §5'
+    selector: 'function-like:as(f)/iconv()'
+    hits:
+      - {file: t.php, line: 6, kind: call, text: "iconv('a', 'b', 'x')", captures: {f: {kind: method, name: run, line: 4}}}
+      - {file: t.php, line: 8, kind: call, text: "iconv('c', 'd', 'y')", captures: {f: {kind: closure, line: 7}}}
+      - {file: t.php, line: 13, kind: call, text: "iconv('e', 'f', 'z')", captures: {f: {kind: method, name: nested, line: 11}}}
+
+  - id: cap-middle-step-only
+    spec: '02 §3.9'
+    selector: 'class/method.static:as(m)/iconv()'
+    hits:
+      - {file: t.php, line: 6, kind: call, text: "iconv('a', 'b', 'x')", captures: {m: {kind: method, name: run, line: 4}}}
+      - {file: t.php, line: 13, kind: call, text: "iconv('e', 'f', 'z')", captures: {m: {kind: method, name: nested, line: 11}}}
+
+  - id: cap-class-method-pairs
+    spec: '02 §5'
+    selector: 'class:as(c)/method'
+    hits:
+      - {file: t.php, line: 4, endLine: 16, kind: method, name: run, head: 'public static function run(): void', captures: {c: {kind: class, name: Outer, line: 2}}}
+      - {file: t.php, line: 11, endLine: 14, kind: method, name: nested, head: 'public static function nested(): void', captures: {c: {kind: class, line: 10}}}
+      - {file: t.php, line: 18, endLine: 25, kind: method, name: plain, head: 'public function plain(): void', captures: {c: {kind: class, name: Outer, line: 2}}}
+
+  - id: cap-last-step
+    spec: '02 §3.6'
+    selector: 'foreach:as(loop)/use_it():as(call)'
+    hits:
+      - file: t.php
+        line: 22
+        kind: call
+        text: 'use_it($c)'
+        captures: {loop: {kind: foreach, line: 21}, call: {kind: call, name: use_it, line: 22}}
+
+  - id: cap-nested-loops-chain-from-end
+    spec: '02 §5'
+    selector: 'foreach:as(a)//foreach:as(b)//use_it()'
+    hits:
+      - file: t.php
+        line: 22
+        kind: call
+        text: 'use_it($c)'
+        captures: {a: {kind: foreach, line: 20}, b: {kind: foreach, line: 21}}
+
+  - id: cap-single-loop-nearest
+    spec: '02 §5'
+    selector: 'foreach:as(l)//use_it()'
+    hits:
+      - {file: t.php, line: 22, kind: call, text: 'use_it($c)', captures: {l: {kind: foreach, line: 21}}}
+
+  - id: cap-child-combinator-chain
+    spec: '02 §5'
+    selector: 'method#plain:as(m)>foreach:as(outer)>foreach@body:as(inner)'
+    hits:
+      - file: t.php
+        line: 21
+        endLine: 23
+        kind: foreach
+        head: 'foreach ($b as $c) {'
+        captures:
+          m: {kind: method, name: plain, line: 18}
+          outer: {kind: foreach, line: 20}
+          inner: {kind: foreach, line: 21}
+
+  - id: cap-previous-sibling
+    spec: '02 §5'
+    selector: 'method#run>expression-statement:as(prev) + expression-statement'
+    hits:
+      - {file: t.php, line: 7, endLine: 9, kind: expression-statement, head: '$f = function () {', captures: {prev: {kind: expression-statement, line: 6}}}
+      - {file: t.php, line: 10, endLine: 15, kind: expression-statement, head: '$o = new class {', captures: {prev: {kind: expression-statement, line: 7}}}
+
+  - id: cap-earlier-sibling-nearest
+    spec: '02 §5'
+    note: 'Dla kombinatora ~ przechwycenie wskazuje najbliższe wcześniejsze rodzeństwo pasujące do prefiksu.'
+    selector: 'method#run>expression-statement:as(earlier) ~ expression-statement'
+    hits:
+      - {file: t.php, line: 7, endLine: 9, kind: expression-statement, head: '$f = function () {', captures: {earlier: {kind: expression-statement, line: 6}}}
+      - {file: t.php, line: 10, endLine: 15, kind: expression-statement, head: '$o = new class {', captures: {earlier: {kind: expression-statement, line: 7}}}
+
+  - id: cap-in-selector-list
+    spec: '02 §3.8; 03 §8.3'
+    selector: 'method.static:as(m)/iconv(), foreach:as(l)/use_it()'
+    hits:
+      - {file: t.php, line: 6, kind: call, text: "iconv('a', 'b', 'x')", via: 0, captures: {m: {kind: method, name: run, line: 4}}}
+      - {file: t.php, line: 13, kind: call, text: "iconv('e', 'f', 'z')", via: 0, captures: {m: {kind: method, name: nested, line: 11}}}
+      - {file: t.php, line: 22, kind: call, text: 'use_it($c)', via: 1, captures: {l: {kind: foreach, line: 21}}}
+
+  - id: cap-with-context
+    spec: '02 §5; 03 §8.5'
+    context: 'class.anonymous'
+    selector: 'method:as(m)//iconv()'
+    hits:
+      - {file: t.php, line: 13, kind: call, text: "iconv('e', 'f', 'z')", captures: {m: {kind: method, name: nested, line: 11}}}

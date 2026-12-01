@@ -1,0 +1,738 @@
+suite: cli
+# Wiersz poleceń: apply (dokument 03, rozdział 6.5).
+cases:
+  # --- przykłady ze specyfikacji ---------------------------------------------------
+  - id: cli-apply-diff
+    spec: '03 §4.4, §6.5'
+    note: '--diff wypisuje zunifikowany diff (dokument 03, rozdział 4.4) i niczego nie zapisuje. Opcja --attr przyjmuje klucz=wartość jako osobny argument albo po znaku =.'
+    workspace:
+      files:
+        a.php: |
+          <?php
+          function sum(int $a, int $b) {
+              return $a + $b;
+          }
+    args:
+      - apply
+      - 'function#sum/param[type=int]'
+      - --attr
+      - type=float
+      - --diff
+    expect:
+      exit: 0
+      stdout: |
+        --- a/a.php
+        +++ b/a.php
+        @@ -1,4 +1,4 @@
+         <?php
+        -function sum(int $a, int $b) {
+        +function sum(float $a, float $b) {
+             return $a + $b;
+         }
+      unchanged:
+        - a.php
+
+  - id: cli-apply-write
+    spec: '03 §4.4, §6.5'
+    note: '--write zapisuje pliki w miejscu i wypisuje ścieżki zapisanych plików, po jednej w linii.'
+    workspace:
+      files:
+        a.php: |
+          <?php
+          function sum(int $a, int $b) {
+              return $a + $b;
+          }
+    args:
+      - apply
+      - 'function#sum/param[type=int]'
+      - --attr
+      - type=float
+      - --write
+    expect:
+      exit: 0
+      stdout: |
+        a.php
+      files:
+        a.php: |
+          <?php
+          function sum(float $a, float $b) {
+              return $a + $b;
+          }
+
+  # --- opcje -----------------------------------------------------------------------
+  - id: cli-apply-attr-equals-form
+    spec: 03 §6.5
+    workspace:
+      files:
+        a.php: |
+          <?php
+          function sum(int $a, int $b) {
+              return $a + $b;
+          }
+    args:
+      - apply
+      - 'function#sum/param[type=int]'
+      - --attr=type=float
+      - --diff
+    expect:
+      exit: 0
+      stdout: |
+        --- a/a.php
+        +++ b/a.php
+        @@ -1,4 +1,4 @@
+         <?php
+        -function sum(int $a, int $b) {
+        +function sum(float $a, float $b) {
+             return $a + $b;
+         }
+      unchanged:
+        - a.php
+
+  - id: cli-apply-default-is-diff
+    spec: 03 §6.5
+    note: Bez --diff i bez --write polecenie zachowuje się jak z --diff.
+    workspace:
+      files:
+        a.php: |
+          <?php
+          function sum(int $a, int $b) {
+              return $a + $b;
+          }
+    args:
+      - apply
+      - 'function#sum/param[type=int]'
+      - --attr
+      - type=float
+    expect:
+      exit: 0
+      stdout: |
+        --- a/a.php
+        +++ b/a.php
+        @@ -1,4 +1,4 @@
+         <?php
+        -function sum(int $a, int $b) {
+        +function sum(float $a, float $b) {
+             return $a + $b;
+         }
+      unchanged:
+        - a.php
+
+  - id: cli-apply-diff-and-write
+    spec: 03 §6.5
+    note: 'Oba przełączniki: najpierw diff, potem ścieżki zapisanych plików.'
+    workspace:
+      files:
+        a.php: |
+          <?php
+          function sum(int $a, int $b) {
+              return $a + $b;
+          }
+    args:
+      - apply
+      - 'function#sum/param[type=int]'
+      - --attr
+      - type=float
+      - --diff
+      - --write
+    expect:
+      exit: 0
+      stdout: |
+        --- a/a.php
+        +++ b/a.php
+        @@ -1,4 +1,4 @@
+         <?php
+        -function sum(int $a, int $b) {
+        +function sum(float $a, float $b) {
+             return $a + $b;
+         }
+        a.php
+      files:
+        a.php: |
+          <?php
+          function sum(float $a, float $b) {
+              return $a + $b;
+          }
+
+  - id: cli-apply-two-attrs
+    spec: 03 §6.5
+    note: Powtórzona opcja --attr daje kilka dyrektyw attr() w kolejności argumentów.
+    workspace:
+      files:
+        a.php: |
+          <?php
+          function f(int $a) {}
+    args:
+      - apply
+      - 'function#f/param'
+      - --attr
+      - type=float
+      - --attr
+      - default=0.0
+      - --write
+    expect:
+      exit: 0
+      stdout: |
+        a.php
+      files:
+        a.php: |
+          <?php
+          function f(float $a = 0.0) {}
+
+  - id: cli-apply-value-with-equals
+    spec: 03 §6.5
+    note: Klucz kończy się na pierwszym znaku =; reszta jest wartością.
+    workspace:
+      files:
+        a.php: |
+          <?php
+          function f($sep = ',') {}
+    args:
+      - apply
+      - 'function#f/param'
+      - --attr
+      - 'default=''a=b'''
+      - --write
+    expect:
+      exit: 0
+      stdout: |
+        a.php
+      files:
+        a.php: |
+          <?php
+          function f($sep = 'a=b') {}
+
+  - id: cli-apply-path
+    spec: 03 §6.5
+    workspace:
+      files:
+        src/a.php: |
+          <?php
+          function sum(int $a, int $b) {
+              return $a + $b;
+          }
+        lib/a.php: |
+          <?php
+          function sum(int $a, int $b) {
+              return $a + $b;
+          }
+    args:
+      - apply
+      - 'param[type=int]'
+      - src/
+      - --attr
+      - type=float
+      - --write
+    expect:
+      exit: 0
+      stdout: |
+        src/a.php
+      files:
+        src/a.php: |
+          <?php
+          function sum(float $a, float $b) {
+              return $a + $b;
+          }
+      unchanged:
+        - lib/a.php
+
+  - id: cli-apply-write-several-files
+    spec: 03 §6.5
+    note: 'Ścieżki zapisanych plików w kolejności dokumentu (dokument 02, rozdział 3.8; dokument 03, rozdział 4.4): a/z.php przed a.php.'
+    workspace:
+      files:
+        b.php: |
+          <?php
+          function sum(int $a, int $b) {
+              return $a + $b;
+          }
+        a/z.php: |
+          <?php
+          function sum(int $a, int $b) {
+              return $a + $b;
+          }
+        a.php: |
+          <?php
+          function sum(int $a, int $b) {
+              return $a + $b;
+          }
+        c.php: |
+          <?php
+    args:
+      - apply
+      - 'param#a'
+      - --attr
+      - type=float
+      - --write
+    expect:
+      exit: 0
+      stdout: |
+        a/z.php
+        a.php
+        b.php
+      files:
+        b.php: |
+          <?php
+          function sum(float $a, int $b) {
+              return $a + $b;
+          }
+        a/z.php: |
+          <?php
+          function sum(float $a, int $b) {
+              return $a + $b;
+          }
+        a.php: |
+          <?php
+          function sum(float $a, int $b) {
+              return $a + $b;
+          }
+      unchanged:
+        - c.php
+
+  - id: cli-apply-write-keeps-crlf-bom
+    spec: '03 §4.4, §6.5'
+    workspace:
+      eol: crlf
+      bom: true
+      files:
+        a.php: |
+          <?php
+          function sum(int $a, int $b) {
+              return $a + $b;
+          }
+    args:
+      - apply
+      - 'param#a'
+      - --attr
+      - type=float
+      - --write
+    expect:
+      exit: 0
+      stdout: |
+        a.php
+      files:
+        a.php: |
+          <?php
+          function sum(float $a, int $b) {
+              return $a + $b;
+          }
+
+  - id: cli-apply-no-hits-exit-1
+    spec: 03 §6.5
+    note: 'Brak dopasowań: puste wyjście, kod 1, żaden plik nie jest zapisany.'
+    workspace:
+      files:
+        a.php: |
+          <?php
+          function sum(int $a, int $b) {
+              return $a + $b;
+          }
+    args:
+      - apply
+      - 'param[type=string]'
+      - --attr
+      - type=float
+      - --write
+    expect:
+      exit: 1
+      stdout: ''
+      unchanged:
+        - a.php
+
+  # --- błędy -----------------------------------------------------------------------
+  - id: cli-apply-no-directive
+    spec: 03 §6.5
+    note: apply bez dyrektywy jest błędem wywołania.
+    workspace:
+      files:
+        a.php: |
+          <?php
+          function sum(int $a, int $b) {
+              return $a + $b;
+          }
+    args:
+      - apply
+      - 'param#a'
+      - --write
+    expect:
+      exit: 2
+      stdout: ''
+      stderr_contains:
+        - usage
+
+  - id: cli-apply-attr-without-value
+    spec: 03 §6.5
+    workspace:
+      files:
+        a.php: |
+          <?php
+          function sum(int $a, int $b) {
+              return $a + $b;
+          }
+    args:
+      - apply
+      - 'param#a'
+      - --attr
+      - type
+      - --write
+    expect:
+      exit: 2
+      stdout: ''
+      stderr_contains:
+        - type
+
+  - id: cli-apply-bad-selector
+    spec: '03 §6.5, 02 §8'
+    workspace:
+      files:
+        a.php: |
+          <?php
+          function sum(int $a, int $b) {
+              return $a + $b;
+          }
+    args:
+      - apply
+      - parm
+      - --attr
+      - type=float
+      - --write
+    expect:
+      exit: 2
+      stdout: ''
+      stderr_contains:
+        - unknown-kind
+      unchanged:
+        - a.php
+
+  - id: cli-apply-not-applicable
+    spec: '03 §5.4, §6.5'
+    note: 'Błąd modyfikacji: kod 2, wyjście błędów zawiera kod błędu, żaden plik nie jest zapisany.'
+    workspace:
+      files:
+        a.php: |
+          <?php
+          function sum(int $a, int $b) {
+              return $a + $b;
+          }
+    args:
+      - apply
+      - return
+      - --attr
+      - type=float
+      - --write
+    expect:
+      exit: 2
+      stdout: ''
+      stderr_contains:
+        - not-applicable
+      unchanged:
+        - a.php
+
+  - id: cli-apply-version-error
+    spec: '03 §5.4, §6.3, §6.5'
+    note: 'Wersję języka wyznacza composer.json w katalogu bieżącym (dokument 03, rozdział 6.3).'
+    workspace:
+      files:
+        a.php: |
+          <?php
+          function f(int $a) {}
+        composer.json: |
+          {"require": {"php": "7.4.*"}}
+    args:
+      - apply
+      - 'function#f/param'
+      - --attr
+      - 'type=int|string'
+      - --write
+    expect:
+      exit: 2
+      stdout: ''
+      stderr_contains:
+        - version
+      unchanged:
+        - a.php
+        - composer.json
+
+  - id: cli-apply-syntax-after-edit
+    spec: '03 §5.4, §6.5'
+    workspace:
+      files:
+        a.php: |
+          <?php
+          function f(int $a) {}
+    args:
+      - apply
+      - 'function#f/param'
+      - --attr
+      - default=(
+      - --write
+    expect:
+      exit: 2
+      stdout: ''
+      stderr_contains:
+        - syntax-after-edit
+      unchanged:
+        - a.php
+
+  - id: cli-apply-missing-path
+    spec: 03 §6.5
+    workspace:
+      files:
+        a.php: |
+          <?php
+          function sum(int $a, int $b) {
+              return $a + $b;
+          }
+    args:
+      - apply
+      - 'param#a'
+      - missing/
+      - --attr
+      - type=float
+      - --write
+    expect:
+      exit: 2
+      stdout: ''
+      stderr_contains:
+        - missing/
+      unchanged:
+        - a.php
+
+  # --- reguły wspólne poleceń (dokument 03, rozdział 6.5) ------------------------------
+  - id: cli-apply-hits-without-edits-exit-0
+    spec: '03 §4.1, §6.5'
+    note: 'Dopasowania, które nie dają żadnej edycji (stan docelowy równy faktycznemu), kończą się kodem 0 i pustym diffem (reguła 1).'
+    workspace:
+      files:
+        a.php: |
+          <?php
+          function sum(int $a, int $b) {
+              return $a + $b;
+          }
+    args:
+      - apply
+      - 'function#sum/param#a'
+      - --attr
+      - type=int
+      - --diff
+    expect:
+      exit: 0
+      stdout: ''
+      unchanged:
+        - a.php
+
+  - id: cli-apply-hits-without-edits-write
+    spec: '03 §4.1, §6.5'
+    note: 'Bez edycji --write nie zapisuje żadnego pliku i nie wypisuje żadnej ścieżki.'
+    workspace:
+      files:
+        a.php: |
+          <?php
+          function sum(int $a, int $b) {
+              return $a + $b;
+          }
+    args:
+      - apply
+      - 'function#sum/param#a'
+      - --attr
+      - type=int
+      - --write
+    expect:
+      exit: 0
+      stdout: ''
+      unchanged:
+        - a.php
+
+  - id: cli-apply-root-without-write
+    spec: 03 §6.5
+    note: '--root bez --write jest błędem także w apply i także bez --diff (reguła 5).'
+    workspace:
+      files:
+        a.php: |
+          <?php
+          function sum(int $a, int $b) {
+              return $a + $b;
+          }
+    args:
+      - apply
+      - 'function#sum/param[type=int]'
+      - --attr
+      - type=float
+      - --root=out
+    expect:
+      exit: 2
+      stdout: ''
+      stderr_contains:
+        - usage
+        - --root
+      unchanged:
+        - a.php
+      absent:
+        - out/a.php
+
+  - id: cli-apply-write-root
+    spec: '03 §4.4, §6.5'
+    note: 'apply przyjmuje --root razem z --write: plik źródłowy zostaje, a wypisana ścieżka jest względna wobec korzenia obszaru roboczego (reguła 5).'
+    workspace:
+      files:
+        a.php: |
+          <?php
+          function sum(int $a, int $b) {
+              return $a + $b;
+          }
+    args:
+      - apply
+      - 'function#sum/param[type=int]'
+      - --attr
+      - type=float
+      - --write
+      - --root=out
+    expect:
+      exit: 0
+      stdout: |
+        a.php
+      files:
+        out/a.php: |
+          <?php
+          function sum(float $a, float $b) {
+              return $a + $b;
+          }
+      unchanged:
+        - a.php
+
+  # --- postać diffu ----------------------------------------------------------------
+  - id: cli-apply-diff-merges-close-hunks
+    spec: '03 §4.4'
+    note: 'Bloki zmian łączą się jak w GNU diff -u z 3 liniami kontekstu: 6 niezmienionych linii między zmianami (2 × kontekst) daje jeden blok.'
+    workspace:
+      files:
+        a.php: |
+          <?php
+          function a(int $x) {
+              $l3 = 1;
+              $l4 = 1;
+              $l5 = 1;
+              $l6 = 1;
+              return $x;
+          }
+          function b(int $y) {
+              return $y;
+          }
+    args:
+      - apply
+      - 'param[type=int]'
+      - --attr
+      - type=float
+      - --diff
+    expect:
+      exit: 0
+      stdout: |
+        --- a/a.php
+        +++ b/a.php
+        @@ -1,11 +1,11 @@
+         <?php
+        -function a(int $x) {
+        +function a(float $x) {
+             $l3 = 1;
+             $l4 = 1;
+             $l5 = 1;
+             $l6 = 1;
+             return $x;
+         }
+        -function b(int $y) {
+        +function b(float $y) {
+             return $y;
+         }
+      unchanged:
+        - a.php
+
+  - id: cli-apply-diff-separate-hunks
+    spec: '03 §4.4'
+    note: '7 niezmienionych linii między zmianami daje dwa bloki, jak w GNU diff -u.'
+    workspace:
+      files:
+        a.php: |
+          <?php
+          function a(int $x) {
+              $l3 = 1;
+              $l4 = 1;
+              $l5 = 1;
+              $l6 = 1;
+              $l7 = 1;
+              return $x;
+          }
+          function b(int $y) {
+              return $y;
+          }
+    args:
+      - apply
+      - 'param[type=int]'
+      - --attr
+      - type=float
+      - --diff
+    expect:
+      exit: 0
+      stdout: |
+        --- a/a.php
+        +++ b/a.php
+        @@ -1,5 +1,5 @@
+         <?php
+        -function a(int $x) {
+        +function a(float $x) {
+             $l3 = 1;
+             $l4 = 1;
+             $l5 = 1;
+        @@ -7,6 +7,6 @@
+             $l7 = 1;
+             return $x;
+         }
+        -function b(int $y) {
+        +function b(float $y) {
+             return $y;
+         }
+      unchanged:
+        - a.php
+
+  - id: cli-apply-diff-several-files-in-document-order
+    spec: '02 §3.8, 03 §4.4'
+    note: 'Diff podaje pliki w kolejności dokumentu: a/z.php przed a.php.'
+    workspace:
+      files:
+        b.php: |
+          <?php
+          function f(int $a) {}
+        a/z.php: |
+          <?php
+          function f(int $a) {}
+        a.php: |
+          <?php
+          function f(int $a) {}
+    args:
+      - apply
+      - 'param#a'
+      - --attr
+      - type=float
+    expect:
+      exit: 0
+      stdout: |
+        --- a/a/z.php
+        +++ b/a/z.php
+        @@ -1,2 +1,2 @@
+         <?php
+        -function f(int $a) {}
+        +function f(float $a) {}
+        --- a/a.php
+        +++ b/a.php
+        @@ -1,2 +1,2 @@
+         <?php
+        -function f(int $a) {}
+        +function f(float $a) {}
+        --- a/b.php
+        +++ b/b.php
+        @@ -1,2 +1,2 @@
+         <?php
+        -function f(int $a) {}
+        +function f(float $a) {}
+      unchanged:
+        - a.php
+        - a/z.php
+        - b.php

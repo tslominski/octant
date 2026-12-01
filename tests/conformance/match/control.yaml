@@ -1,0 +1,415 @@
+suite: match
+workspace:
+  languages: {php: '8.2'}
+  files:
+    c.php: |
+      <?php
+      function grade(int $n): string
+      {
+          if ($n > 90) {
+              return 'A';
+          } elseif ($n > 50) {
+              return 'B';
+          } else {
+              return 'C';
+          }
+          if ($x = next_row()) {
+              use_row($x);
+          }
+          if ($n === 0 && ($y = 1)) {
+              noop();
+          }
+      }
+
+      function kinds(int $k, array $rows): string
+      {
+          switch ($k) {
+              case 1:
+                  $r = 'one';
+                  break;
+              default:
+                  $r = 'many';
+          }
+          switch ($k) {
+              case 2:
+                  break;
+          }
+          $label = match ($k) {
+              1, 2 => 'low',
+              default => 'high',
+          };
+          foreach ($rows as $a) {
+              foreach ($a as $b) {
+                  foreach ($b as $key => $c) {
+                      mysql_query($c);
+                  }
+              }
+          }
+          for ($i = 0; $i < 3; $i++) {
+              tick();
+          }
+          while ($k > 0) {
+              $k--;
+          }
+          do {
+              $k++;
+          } while ($k < 3);
+          return $r . $label;
+      }
+
+      function risky(): void
+      {
+          try {
+              danger();
+          } catch (RuntimeException $e) {
+          } catch (Exception | Error $e) {
+              throw $e;
+          } finally {
+              cleanup();
+          }
+          try {
+              danger();
+          } catch (Exception $e) {
+              report($e);
+          }
+      }
+cases:
+  - id: ctl-if-all
+    spec: '02 §2.4'
+    selector: 'if'
+    hits:
+      - {file: c.php, line: 4, endLine: 10, kind: if, head: 'if ($n > 90) {'}
+      - {file: c.php, line: 11, endLine: 13, kind: if, head: 'if ($x = next_row()) {'}
+      - {file: c.php, line: 14, endLine: 16, kind: if, head: 'if ($n === 0 && ($y = 1)) {'}
+
+  - id: ctl-if-without-else
+    spec: '02 §6.6'
+    selector: 'if:not(:has(>@else))'
+    hits:
+      - {file: c.php, line: 11, endLine: 13, kind: if, head: 'if ($x = next_row()) {'}
+      - {file: c.php, line: 14, endLine: 16, kind: if, head: 'if ($n === 0 && ($y = 1)) {'}
+
+  - id: ctl-if-with-else
+    spec: '02 §2.8'
+    selector: 'if:has(>else@else)'
+    hits:
+      - {file: c.php, line: 4, endLine: 10, kind: if, head: 'if ($n > 90) {'}
+
+  - id: ctl-elseif-kind
+    spec: '02 §2.4; 03 §10.3'
+    selector: 'elseif'
+    equivalent: ['if>@elseifs']
+    hits:
+      - {file: c.php, line: 6, endLine: 8, kind: elseif, head: 'elseif ($n > 50) {'}
+
+  - id: ctl-else-kind
+    spec: '02 §2.4, §2.8'
+    selector: 'else'
+    equivalent: ['if>@else']
+    hits:
+      - {file: c.php, line: 8, endLine: 10, kind: else, head: 'else {'}
+
+  - id: ctl-if-cond-role
+    spec: '02 §2.8'
+    selector: 'if>@cond'
+    hits:
+      - {file: c.php, line: 4, kind: binary, text: '$n > 90'}
+      - {file: c.php, line: 11, kind: assign, text: '$x = next_row()'}
+      - {file: c.php, line: 14, kind: binary, text: '$n === 0 && ($y = 1)'}
+
+  - id: ctl-elseif-cond-role
+    spec: '02 §2.8'
+    selector: 'elseif>@cond'
+    hits:
+      - {file: c.php, line: 6, kind: binary, text: '$n > 50'}
+
+  - id: ctl-if-assign-as-cond
+    spec: '02 §6.6'
+    selector: 'if>assign@cond'
+    hits:
+      - {file: c.php, line: 11, kind: assign, text: '$x = next_row()'}
+
+  - id: ctl-assign-nested-in-cond
+    spec: '02 §6.6'
+    selector: 'if>@cond//assign'
+    hits:
+      - {file: c.php, line: 14, kind: assign, text: '$y = 1'}
+
+  - id: ctl-if-then-role
+    spec: '02 §2.8'
+    note: 'Rola then zawiera instrukcje bezpośrednio, tak jak rola body (02 §2.8).'
+    selector: 'if>@then'
+    hits:
+      - {file: c.php, line: 5, kind: return, text: "return 'A';"}
+      - {file: c.php, line: 12, kind: expression-statement, text: 'use_row($x);'}
+      - {file: c.php, line: 15, kind: expression-statement, text: 'noop();'}
+
+  - id: ctl-if-slash-return-crosses-branches
+    spec: '02 §3.5'
+    selector: 'if/return'
+    hits:
+      - {file: c.php, line: 5, kind: return, text: "return 'A';"}
+      - {file: c.php, line: 7, kind: return, text: "return 'B';"}
+      - {file: c.php, line: 9, kind: return, text: "return 'C';"}
+
+  - id: ctl-else-return
+    spec: '02 §3.5'
+    selector: 'else/return, elseif/return'
+    hits:
+      - {file: c.php, line: 7, kind: return, text: "return 'B';", via: 1}
+      - {file: c.php, line: 9, kind: return, text: "return 'C';", via: 0}
+
+  - id: ctl-switch-all
+    spec: '02 §2.4'
+    selector: 'switch'
+    hits:
+      - {file: c.php, line: 21, endLine: 27, kind: switch, head: 'switch ($k) {'}
+      - {file: c.php, line: 28, endLine: 31, kind: switch, head: 'switch ($k) {'}
+
+  - id: ctl-switch-without-default
+    spec: '02 §6.6'
+    selector: 'switch:not(:has(>case.default))'
+    hits:
+      - {file: c.php, line: 28, endLine: 31, kind: switch, head: 'switch ($k) {'}
+
+  - id: ctl-switch-cases
+    spec: '02 §2.8; 03 §10.3'
+    selector: 'switch>case'
+    equivalent: ['switch>@arms']
+    hits:
+      - {file: c.php, line: 22, endLine: 24, kind: case, head: 'case 1:'}
+      - {file: c.php, line: 25, endLine: 26, kind: case, head: 'default:', flags: [default]}
+      - {file: c.php, line: 29, endLine: 30, kind: case, head: 'case 2:'}
+
+  - id: ctl-case-default-switch-and-match
+    spec: '02 §2.6; 03 §10.3'
+    selector: 'case.default'
+    hits:
+      - {file: c.php, line: 25, endLine: 26, kind: case, head: 'default:'}
+      - {file: c.php, line: 34, kind: case, text: "default => 'high'"}
+
+  - id: ctl-match-arms
+    spec: '03 §10.3'
+    selector: 'match>case'
+    hits:
+      - {file: c.php, line: 33, kind: case, text: "1, 2 => 'low'"}
+      - {file: c.php, line: 34, kind: case, text: "default => 'high'"}
+
+  - id: ctl-match-node
+    spec: '02 §2.4'
+    selector: 'match'
+    hits:
+      - {file: c.php, line: 32, endLine: 35, kind: match, head: 'match ($k) {'}
+
+  - id: ctl-subject-role
+    spec: '02 §2.8'
+    selector: 'switch>@subject, match>@subject'
+    hits:
+      - {file: c.php, line: 21, kind: variable, name: k, text: '$k', via: 0}
+      - {file: c.php, line: 28, kind: variable, name: k, text: '$k', via: 0}
+      - {file: c.php, line: 32, kind: variable, name: k, text: '$k', via: 1}
+
+  - id: ctl-arms-nth
+    spec: '02 §3.6'
+    selector: 'switch>@arms:nth(2)'
+    hits:
+      - {file: c.php, line: 25, endLine: 26, kind: case, head: 'default:'}
+
+  - id: ctl-loop-supertype
+    spec: '02 §2.3'
+    selector: 'loop'
+    equivalent: [':is(for, foreach, while, do)']
+    hits:
+      - {file: c.php, line: 36, endLine: 42, kind: foreach, head: 'foreach ($rows as $a) {'}
+      - {file: c.php, line: 37, endLine: 41, kind: foreach, head: 'foreach ($a as $b) {'}
+      - {file: c.php, line: 38, endLine: 40, kind: foreach, head: 'foreach ($b as $key => $c) {'}
+      - {file: c.php, line: 43, endLine: 45, kind: for, head: 'for ($i = 0; $i < 3; $i++) {'}
+      - {file: c.php, line: 46, endLine: 48, kind: while, head: 'while ($k > 0) {'}
+      - {file: c.php, line: 49, endLine: 51, kind: do, head: 'do {'}
+
+  - id: ctl-control-supertype
+    spec: '02 §2.3'
+    selector: 'function#kinds/control'
+    hits:
+      - {file: c.php, line: 21, endLine: 27, kind: switch, head: 'switch ($k) {'}
+      - {file: c.php, line: 28, endLine: 31, kind: switch, head: 'switch ($k) {'}
+      - {file: c.php, line: 32, endLine: 35, kind: match, head: 'match ($k) {'}
+      - {file: c.php, line: 36, endLine: 42, kind: foreach, head: 'foreach ($rows as $a) {'}
+      - {file: c.php, line: 37, endLine: 41, kind: foreach, head: 'foreach ($a as $b) {'}
+      - {file: c.php, line: 38, endLine: 40, kind: foreach, head: 'foreach ($b as $key => $c) {'}
+      - {file: c.php, line: 43, endLine: 45, kind: for, head: 'for ($i = 0; $i < 3; $i++) {'}
+      - {file: c.php, line: 46, endLine: 48, kind: while, head: 'while ($k > 0) {'}
+      - {file: c.php, line: 49, endLine: 51, kind: do, head: 'do {'}
+
+  - id: ctl-nested-loops-three
+    spec: '02 §6.6'
+    selector: 'foreach//foreach//foreach'
+    hits:
+      - {file: c.php, line: 38, endLine: 40, kind: foreach, head: 'foreach ($b as $key => $c) {'}
+
+  - id: ctl-nested-loops-two
+    spec: '02 §5'
+    selector: 'foreach//foreach'
+    hits:
+      - {file: c.php, line: 37, endLine: 41, kind: foreach, head: 'foreach ($a as $b) {'}
+      - {file: c.php, line: 38, endLine: 40, kind: foreach, head: 'foreach ($b as $key => $c) {'}
+
+  - id: ctl-query-in-loop-once
+    spec: '02 §6.6, §3.8'
+    selector: 'loop//call#r"^(mysql|mysqli)_query$"'
+    hits:
+      - {file: c.php, line: 39, kind: call, name: mysql_query, text: 'mysql_query($c)'}
+
+  - id: ctl-for-roles
+    spec: '02 §2.8; 03 §10.3'
+    note: 'Wyrażenie $i++ (Expr\PostInc) ma rodzaj unary.'
+    selector: 'for>@init, for>@cond, for>@step'
+    hits:
+      - {file: c.php, line: 43, kind: assign, text: '$i = 0', via: 0}
+      - {file: c.php, line: 43, kind: binary, text: '$i < 3', via: 1}
+      - {file: c.php, line: 43, kind: unary, text: '$i++', via: 2}
+
+  - id: ctl-foreach-roles
+    spec: '02 §2.8'
+    selector: 'foreach>@key, foreach>@subject'
+    hits:
+      - {file: c.php, line: 36, kind: variable, name: rows, text: '$rows', via: 1}
+      - {file: c.php, line: 37, kind: variable, name: a, text: '$a', via: 1}
+      - {file: c.php, line: 38, kind: variable, name: b, text: '$b', via: 1}
+      - {file: c.php, line: 38, kind: variable, name: key, text: '$key', via: 0}
+
+  - id: ctl-foreach-value-role
+    spec: '02 §2.8'
+    selector: 'foreach>@value'
+    hits:
+      - {file: c.php, line: 36, kind: variable, name: a, text: '$a'}
+      - {file: c.php, line: 37, kind: variable, name: b, text: '$b'}
+      - {file: c.php, line: 38, kind: variable, name: c, text: '$c'}
+
+  - id: ctl-while-do-cond
+    spec: '02 §2.8'
+    selector: 'while>@cond, do>@cond'
+    hits:
+      - {file: c.php, line: 46, kind: binary, text: '$k > 0', via: 0}
+      - {file: c.php, line: 51, kind: binary, text: '$k < 3', via: 1}
+
+  - id: ctl-try-catch-finally-kinds
+    spec: '02 §2.4'
+    selector: 'try, catch, finally'
+    hits:
+      - {file: c.php, line: 57, endLine: 64, kind: try, head: 'try {', via: 0}
+      - {file: c.php, line: 59, endLine: 60, kind: catch, head: 'catch (RuntimeException $e) {', via: 1}
+      - {file: c.php, line: 60, endLine: 62, kind: catch, head: 'catch (Exception | Error $e) {', via: 1}
+      - {file: c.php, line: 62, endLine: 64, kind: finally, head: 'finally {', via: 2}
+      - {file: c.php, line: 65, endLine: 69, kind: try, head: 'try {', via: 0}
+      - {file: c.php, line: 67, endLine: 69, kind: catch, head: 'catch (Exception $e) {', via: 1}
+
+  - id: ctl-catch-empty-body
+    spec: '02 §2.8, §6.6'
+    selector: 'catch:not(:has(>@body))'
+    hits:
+      - {file: c.php, line: 59, endLine: 60, kind: catch, head: 'catch (RuntimeException $e) {'}
+
+  - id: ctl-catch-type-exception
+    spec: '02 §2.8, §6.6'
+    note: 'Typy łapane przez catch są dziećmi w roli type (lista); wzorzec #Exception porównuje nazwę krótką.'
+    selector: 'catch:has(>@type#Exception)'
+    hits:
+      - {file: c.php, line: 60, endLine: 62, kind: catch, head: 'catch (Exception | Error $e) {'}
+      - {file: c.php, line: 67, endLine: 69, kind: catch, head: 'catch (Exception $e) {'}
+
+  - id: ctl-try-roles
+    spec: '02 §2.8'
+    selector: 'try>@catches:nth(2), try>@finally'
+    hits:
+      - {file: c.php, line: 60, endLine: 62, kind: catch, head: 'catch (Exception | Error $e) {', via: 0}
+      - {file: c.php, line: 62, endLine: 64, kind: finally, head: 'finally {', via: 1}
+
+  - id: ctl-try-body-role
+    spec: '02 §2.8'
+    selector: 'try>@body'
+    hits:
+      - {file: c.php, line: 58, kind: expression-statement, text: 'danger();'}
+      - {file: c.php, line: 66, kind: expression-statement, text: 'danger();'}
+
+  - id: ctl-try-with-throw
+    spec: '02 §6.6'
+    selector: 'try:has(/throw)'
+    hits:
+      - {file: c.php, line: 57, endLine: 64, kind: try, head: 'try {'}
+
+  - id: ctl-try-without-throw
+    spec: '02 §6.6'
+    selector: 'try:not(:has(/throw))'
+    hits:
+      - {file: c.php, line: 65, endLine: 69, kind: try, head: 'try {'}
+
+  - id: ctl-function-with-try-without-throw
+    spec: '02 §6.6'
+    selector: 'function:has(/try):not(:has(/throw))'
+    hits: []
+
+  - id: ctl-while-do-body-role
+    spec: '02 §2.8'
+    selector: 'while>@body, do>@body'
+    hits:
+      - {file: c.php, line: 47, kind: expression-statement, text: '$k--;', via: 0}
+      - {file: c.php, line: 50, kind: expression-statement, text: '$k++;', via: 1}
+
+  - id: ctl-while-has-no-then-role
+    spec: '02 §2.8'
+    selector: 'while>@then, do>@then'
+    hits: []
+
+  - id: ctl-elseif-then-role
+    spec: '02 §2.8'
+    selector: 'elseif>@then'
+    hits:
+      - {file: c.php, line: 7, kind: return, text: "return 'B';"}
+
+  - id: ctl-catch-var-role
+    spec: '02 §2.8'
+    selector: 'catch>@var'
+    hits:
+      - {file: c.php, line: 59, kind: variable, name: e, text: '$e'}
+      - {file: c.php, line: 60, kind: variable, name: e, text: '$e'}
+      - {file: c.php, line: 67, kind: variable, name: e, text: '$e'}
+
+  - id: ctl-catch-body-role
+    spec: '02 §2.8'
+    selector: 'catch>@body'
+    hits:
+      - {file: c.php, line: 61, kind: expression-statement, text: 'throw $e;'}
+      - {file: c.php, line: 68, kind: expression-statement, text: 'report($e);'}
+
+  - id: ctl-write-flag-foreach-and-catch
+    spec: '02 §2.6'
+    selector: 'function#kinds/$*.write:not(.read), function#risky/$*.write'
+    note: 'Flaga write: cel przypisania, zmienna klucza i wartości foreach, zmienna catch. Operandy $i++, $k--, $k++ mają obie flagi.'
+    hits:
+      - {file: c.php, line: 23, kind: variable, name: r, text: '$r', via: 0}
+      - {file: c.php, line: 26, kind: variable, name: r, text: '$r', via: 0}
+      - {file: c.php, line: 32, kind: variable, name: label, text: '$label', via: 0}
+      - {file: c.php, line: 36, kind: variable, name: a, text: '$a', via: 0}
+      - {file: c.php, line: 37, kind: variable, name: b, text: '$b', via: 0}
+      - {file: c.php, line: 38, kind: variable, name: key, text: '$key', via: 0}
+      - {file: c.php, line: 38, kind: variable, name: c, text: '$c', via: 0}
+      - {file: c.php, line: 43, kind: variable, name: i, text: '$i', col: 10, via: 0}
+      - {file: c.php, line: 59, kind: variable, name: e, text: '$e', via: 1}
+      - {file: c.php, line: 60, kind: variable, name: e, text: '$e', via: 1}
+      - {file: c.php, line: 67, kind: variable, name: e, text: '$e', via: 1}
+
+  - id: ctl-write-and-read-increment
+    spec: '02 §2.6'
+    selector: 'function#kinds/$*.read.write'
+    hits:
+      - {file: c.php, line: 43, kind: variable, name: i, text: '$i', col: 26}
+      - {file: c.php, line: 47, kind: variable, name: k, text: '$k'}
+      - {file: c.php, line: 50, kind: variable, name: k, text: '$k'}
+
+  - id: ctl-has-child-combinator-is-not-descendant
+    spec: '02 §3.5, §3.6'
+    selector: 'if:has(>assign)'
+    note: 'Kombinator > w :has() wymaga dziecka: przypisanie $y = 1 w linii 14 jest zagnieżdżone w warunku, nie jest dzieckiem if.'
+    hits:
+      - {file: 'c.php', line: 11, kind: if, endLine: 13, head: 'if ($x = next_row()) {'}

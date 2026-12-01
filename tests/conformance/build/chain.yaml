@@ -1,0 +1,452 @@
+suite: build
+# Reguły łańcucha: schodzenie do dziecka, powrót do przodka, end(), root(), zagnieżdżenie argumentami
+# (dokument 03, rozdział 13.3).
+cases:
+  # --- schodzenie i powrót -----------------------------------------------------------------
+  - id: chain-descend-into-method
+    spec: '03 §13.3'
+    note: 'Po method() następne wywołania dotyczą metody: flaga public trafia do metody, nie do klasy.'
+    build: [[class, A], [method, x], [addFlag, public]]
+    expect:
+      text: |-
+        class A
+        {
+            public function x()
+            {
+            }
+        }
+
+  - id: chain-descend-into-param
+    spec: '03 §13.3'
+    build: [[class, A], [method, x], [param, a], [attr, type, int]]
+    expect:
+      text: |-
+        class A
+        {
+            function x(int $a)
+            {
+            }
+        }
+
+  - id: chain-rule1-second-param-goes-to-method
+    spec: '03 §13.3 reguła 1'
+    note: 'param() wywołane na parametrze wraca do najbliższego przodka, który przyjmuje parametr.'
+    build: [[method, x], [param, a], [param, b]]
+    equivalent:
+      - [[method, x], [param, a], [end], [param, b]]
+    expect:
+      text: |-
+        function x($a, $b)
+        {
+        }
+
+  - id: chain-rule1-method-after-param-goes-to-class
+    spec: '03 §13.3 reguła 1'
+    build: [[class, A], [method, x], [param, a], [method, 'y']]
+    equivalent:
+      - [[class, A], [method, x], [param, a], [end], [end], [method, 'y']]
+      - [[class, A], [method, x], [param, a], [root], [method, 'y']]
+    expect:
+      text: |-
+        class A
+        {
+            function x($a)
+            {
+            }
+
+            function y()
+            {
+            }
+        }
+
+  - id: chain-rule1-property-after-method
+    spec: '03 §13.3 reguła 1'
+    note: 'Metoda nie przyjmuje właściwości, więc property() dodaje dziecko klasie; kursor przechodzi do właściwości.'
+    build: [[class, A], [method, x], [property, p], [addFlag, private]]
+    expect:
+      text: |-
+        class A
+        {
+            function x()
+            {
+            }
+
+            private $p;
+        }
+
+  - id: chain-rule1-class-after-method-goes-to-namespace
+    spec: '03 §13.3 reguła 1'
+    build: [[namespace, App], [class, A], [method, x], [class, B]]
+    equivalent:
+      - [[namespace, App], [class, A], [method, x], [root], [class, B]]
+    expect:
+      text: |-
+        namespace App;
+
+        class A
+        {
+            function x()
+            {
+            }
+        }
+        class B
+        {
+        }
+
+  - id: chain-rule1-enum-case-after-method
+    spec: '03 §13.3 reguła 1'
+    note: 'Kolejność dzieci to kolejność dodania, także po powrocie do przodka.'
+    build: [[enum, Suit], [method, label], [enumCase, Hearts]]
+    expect:
+      text: |-
+        enum Suit
+        {
+            function label()
+            {
+            }
+
+            case Hearts;
+        }
+
+  - id: chain-end-returns-to-parent
+    spec: '03 §13.3'
+    build: [[class, A], [method, x], [end], [addFlag, final]]
+    equivalent:
+      - [[class, A], [addFlag, final], [method, x]]
+    expect:
+      text: |-
+        final class A
+        {
+            function x()
+            {
+            }
+        }
+
+  - id: chain-end-twice
+    spec: '03 §13.3'
+    build: [[class, A], [method, x], [param, a], [end], [end], [addFlag, final]]
+    equivalent:
+      - [[class, A], [addFlag, final], [method, x], [param, a]]
+    expect:
+      text: |-
+        final class A
+        {
+            function x($a)
+            {
+            }
+        }
+
+  - id: chain-root-returns-to-root
+    spec: '03 §13.3'
+    build: [[namespace, App], [class, A], [method, x], [param, a], [root], [function, f]]
+    equivalent:
+      - [[namespace, App], [class, A], [method, x], [param, a], [end], [end], [end], [function, f]]
+    expect:
+      text: |-
+        namespace App;
+
+        class A
+        {
+            function x($a)
+            {
+            }
+        }
+        function f()
+        {
+        }
+
+  - id: chain-append-stays-on-fragment
+    spec: '03 §13.3'
+    note: 'append() nie przechodzi do dziecka: flaga final trafia do klasy.'
+    build: [[class, A], [append, { code: [[method, x]] }], [addFlag, final]]
+    equivalent:
+      - [[class, A], [addFlag, final], [method, x]]
+    expect:
+      text: |-
+        final class A
+        {
+            function x()
+            {
+            }
+        }
+
+  - id: chain-append-text-then-param
+    spec: '03 §13.1'
+    build: [[method, of], [append, 'return 1;'], [param, a], [param, b]]
+    equivalent:
+      - [[method, of], [param, a], [param, b], [end], [append, 'return 1;']]
+    expect:
+      text: |-
+        function of($a, $b)
+        {
+            return 1;
+        }
+
+  # --- fragment od korzenia ----------------------------------------------------------------
+  - id: chain-rule2-render-from-root
+    spec: '03 §13.3 reguła 2'
+    note: 'Łańcuch kończy się na parametrze; render() drukuje fragment od korzenia (13.5 reguła 6).'
+    build: [[class, A], [method, x], [param, a, { type: int }]]
+    expect:
+      text: |-
+        class A
+        {
+            function x(int $a)
+            {
+            }
+        }
+
+  - id: chain-rule2-nested-argument-from-root
+    spec: '03 §13.3 reguła 2'
+    note: 'Argument append() kończy się na parametrze, a do klasy trafia cała metoda.'
+    build: [[class, A], [append, { code: [[method, x], [param, a]] }]]
+    equivalent:
+      - [[class, A], [method, x], [param, a]]
+    expect:
+      text: |-
+        class A
+        {
+            function x($a)
+            {
+            }
+        }
+
+  # --- zagnieżdżenie argumentami -----------------------------------------------------------
+  - id: chain-append-three-texts
+    spec: '03 §13.3'
+    note: 'Napis spoza słownika ról jest kolejnym tekstem: trzy instrukcje w ciele.'
+    build: [[function, sum], [append, '$a = 1;', '$b = 2;', 'return $a + $b;']]
+    equivalent:
+      - [[function, sum], [append, '$a = 1;'], [append, '$b = 2;'], [append, 'return $a + $b;']]
+    expect:
+      text: |-
+        function sum()
+        {
+            $a = 1;
+            $b = 2;
+            return $a + $b;
+        }
+
+  - id: chain-append-two-texts-and-role
+    spec: '03 §13.3'
+    note: 'Ostatni napis równy nazwie roli ze słownika jest rolą; pozostałe są tekstami.'
+    build: [[function, sum], [append, 'int $a', 'int $b', params], [append, 'return $a + $b;']]
+    expect:
+      text: |-
+        function sum(int $a, int $b)
+        {
+            return $a + $b;
+        }
+
+  - id: chain-append-two-fragments
+    spec: '03 §13.3'
+    build: [[class, A], [append, { code: [[property, p], [addFlag, private]] }, { code: [[method, x], [addFlag, public]] }]]
+    equivalent:
+      - [[class, A], [property, p], [addFlag, private], [method, x], [addFlag, public]]
+      - [[class, A], [append, { code: [[property, p], [addFlag, private]] }], [append, { code: [[method, x], [addFlag, public]] }]]
+    expect:
+      text: |-
+        class A
+        {
+            private $p;
+
+            public function x()
+            {
+            }
+        }
+
+  - id: chain-append-two-params
+    spec: '03 §13.3'
+    build: [[function, sum], [append, { code: [[param, a]] }, { code: [[param, b]] }]]
+    equivalent:
+      - [[function, sum], [param, a], [param, b]]
+    expect:
+      text: |-
+        function sum($a, $b)
+        {
+        }
+
+  - id: chain-nested-three-levels
+    spec: '03 §13.3'
+    build: [[namespace, App], [append, { code: [[class, A], [append, { code: [[method, x], [append, { code: [[param, a]] }]] }]] }]]
+    equivalent:
+      - [[namespace, App], [class, A], [method, x], [param, a]]
+    expect:
+      text: |-
+        namespace App;
+
+        class A
+        {
+            function x($a)
+            {
+            }
+        }
+
+  - id: chain-prepend-two-fragments-keep-order
+    spec: '03 §13.3'
+    note: 'Kilka fragmentów w jednym prepend() zachowuje kolejność argumentów.'
+    build: [[class, A], [method, c], [root], [prepend, { code: [[method, a]] }, { code: [[method, b]] }]]
+    equivalent:
+      - [[class, A], [method, a], [root], [method, b], [root], [method, c]]
+    expect:
+      text: |-
+        class A
+        {
+            function a()
+            {
+            }
+
+            function b()
+            {
+            }
+
+            function c()
+            {
+            }
+        }
+
+  # --- błędy łańcucha ----------------------------------------------------------------------
+  - id: chain-err-param-on-class
+    spec: '03 §13.3 reguła 1, §13.4'
+    note: 'Żaden przodek nie przyjmuje parametru.'
+    build: [[class, A], [param, a]]
+    expect: { error: { code: not-applicable } }
+
+  - id: chain-err-property-on-function
+    spec: '03 §13.3 reguła 1, §13.4'
+    build: [[function, f], [param, a], [property, p]]
+    expect: { error: { code: not-applicable } }
+
+  - id: chain-err-method-on-namespace
+    spec: '03 §13.3 reguła 1, §13.4'
+    build: [[namespace, App], [method, x]]
+    expect: { error: { code: not-applicable } }
+
+  - id: chain-err-enum-case-on-class
+    spec: '03 §13.3 reguła 1, §13.4'
+    build: [[class, A], [enumCase, X]]
+    expect: { error: { code: not-applicable } }
+
+  - id: chain-err-property-on-interface
+    spec: '03 §13.3 reguła 1, §13.4'
+    build: [[interface, A], [property, p]]
+    expect: { error: { code: not-applicable } }
+
+  - id: chain-err-property-on-enum
+    spec: '03 §13.3 reguła 1, §13.4'
+    build: [[enum, A], [property, p]]
+    expect: { error: { code: not-applicable } }
+
+  - id: chain-err-class-in-class
+    spec: '03 §13.3 reguła 1, §13.4'
+    note: 'Klasa bez przodka namespace nie ma gdzie trafić.'
+    build: [[class, A], [class, B]]
+    expect: { error: { code: not-applicable } }
+
+  - id: chain-err-append-param-to-class
+    spec: '03 §13.4'
+    note: 'append() nie wraca do przodka: dziecko musi pasować do fragmentu, na którym wywołano metodę.'
+    build: [[class, A], [append, { code: [[param, a]] }]]
+    expect: { error: { code: not-applicable } }
+
+  - id: chain-err-append-method-to-method
+    spec: '03 §13.4'
+    note: 'Reguła 1 dotyczy metod rodzajów, nie append(): kursor jest na metodzie x.'
+    build: [[class, A], [method, x], [append, { code: [[method, 'y']] }]]
+    expect: { error: { code: not-applicable } }
+
+  - id: chain-err-append-text-on-param
+    spec: '03 §13.3 reguła 3, §13.4'
+    note: 'Kursor jest na parametrze, a parametr nie ma roli body.'
+    build: [[method, of], [param, a], [append, 'return 1;']]
+    expect: { error: { code: not-applicable } }
+
+  - id: chain-err-append-mixed-default-roles
+    spec: '03 §13.3'
+    note: 'Metoda ma rolę domyślną body, parametr rolę params; fragmenty o różnych rolach domyślnych w jednym append() są błędem not-applicable (13.3). W PHP tylko param ma rolę domyślną inną niż body, a klasa nie przyjmuje parametru, więc ten łańcuch jest błędem także z przyczyny z 13.4.'
+    build: [[class, A], [append, { code: [[method, x]] }, { code: [[param, a]] }]]
+    expect: { error: { code: not-applicable } }
+
+  - id: chain-err-append-fragment-wrong-explicit-role
+    spec: '03 §13.3'
+    note: 'Parametr ma rolę params; rola body dla parametru jest błędem.'
+    build: [[function, f], [append, { code: [[param, a]] }, body]]
+    expect: { error: { code: not-applicable } }
+
+  - id: chain-doc-on-param
+    spec: '03 §13.5'
+    note: 'Parametr jest deklaracją (dokument 02, rozdział 2.3), więc przyjmuje dziecko w roli doc. Układ wieloliniowy listy parametrów pochodzi z drukarki.'
+    build: [[function, f], [param, a], [append, '/** x */', doc]]
+    expect:
+      text: |-
+        function f(
+            /** x */
+            $a
+        )
+        {
+        }
+
+  - id: chain-text-in-params-role
+    spec: '03 §13.5'
+    note: 'append(tekst, params) jest dozwolone, tak jak ta sama dyrektywa na selekcji (edit/placement.yaml, place-append-params-empty-list).'
+    build: [[function, f], [append, 'int $a', params]]
+    expect:
+      text: |-
+        function f(int $a)
+        {
+        }
+
+  - id: chain-text-in-params-role-between-fragments
+    spec: '03 §13.5'
+    note: 'Tekst i fragmenty w roli params zachowują kolejność dodania.'
+    build: [[function, f], [param, a], [end], [append, 'int ...$rest', params]]
+    expect:
+      text: |-
+        function f($a, int ...$rest)
+        {
+        }
+
+  # --- rozstrzygnięcia 13.3: tabela dzieci, end(), kopiowanie ------------------------------
+  - id: chain-rule1-class-after-function-goes-to-namespace
+    spec: '03 §13.3 reguła 1'
+    note: 'Funkcja przyjmuje metodą rodzaju tylko param; klasa trafia do przestrzeni nazw, nie do ciała funkcji.'
+    build: [[namespace, App], [function, f], [class, B]]
+    expect:
+      text: |-
+        namespace App;
+
+        function f()
+        {
+        }
+        class B
+        {
+        }
+
+  - id: chain-err-function-in-method
+    spec: '03 §13.3 reguła 1, §13.4'
+    note: 'Deklarację w ciele funkcji podaje się tekstem; żaden przodek nie przyjmuje funkcji.'
+    build: [[class, A], [method, x], [function, g]]
+    expect: { error: { code: not-applicable } }
+
+  - id: chain-end-after-rule1-goes-to-tree-parent
+    spec: '03 §13.3'
+    note: 'end() wraca do rodzica w drzewie fragmentu: rodzicem parametru b jest metoda x, a nie poprzednia pozycja łańcucha (parametr a).'
+    build: [[class, A], [method, x], [param, a], [param, b], [end], [addFlag, public]]
+    expect:
+      text: |-
+        class A
+        {
+            public function x($a, $b)
+            {
+            }
+        }
+
+  - id: chain-end-on-root-stays
+    spec: '03 §13.3'
+    note: 'end() na korzeniu nie zmienia pozycji.'
+    build: [[class, A], [end], [end], [addFlag, final]]
+    expect:
+      text: |-
+        final class A
+        {
+        }

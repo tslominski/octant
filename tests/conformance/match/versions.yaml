@@ -1,0 +1,228 @@
+# Wersje języka: źródła wersji (03 §6.3), :lang(), lang-version, schemat zależny od wersji (02 §2.7).
+# Wersje plików w fixtures/versions:
+#   forced/Plain.php            8.0    nadpisanie overrides (manifest korzenia podaje ^8.1)
+#   legacy/enum.php             8.0.2  legacy/composer.json: config.platform.php przed require.php
+#   packages/old/src/Old.php    7.4    packages/old/composer.json: require.php = 7.4.*
+#   packages/tool/src/Tool.php  8.3    packages/tool/composer.json: require.php = ~8.3.0
+#   src/Money.php, src/Status.php  8.1 composer.json korzenia: require.php = ^8.1
+suite: match
+workspace:
+  root: versions
+  overrides: [{paths: 'forced/**', php: '8.0'}]
+cases:
+  - id: ver-lang-php
+    spec: '02 §3.6'
+    selector: 'file:lang(php)'
+    equivalent: ['file[lang=php]']
+    hits:
+      - {file: forced/Plain.php, kind: file}
+      - {file: legacy/enum.php, kind: file}
+      - {file: packages/old/src/Old.php, kind: file}
+      - {file: packages/tool/src/Tool.php, kind: file}
+      - {file: src/Money.php, kind: file}
+      - {file: src/Status.php, kind: file}
+
+  - id: ver-lang-not-php
+    spec: '02 §3.6'
+    selector: 'file:not(:lang(php))'
+    hits:
+      - {file: composer.json, kind: file}
+      - {file: legacy/composer.json, kind: file}
+      - {file: packages/old/composer.json, kind: file}
+      - {file: packages/tool/composer.json, kind: file}
+
+  - id: ver-lang-ge-81
+    spec: '02 §2.7, §3.6'
+    selector: 'file:lang(php>=8.1)'
+    equivalent: ['file[lang-version>=8.1]']
+    hits:
+      - {file: packages/tool/src/Tool.php, kind: file}
+      - {file: src/Money.php, kind: file}
+      - {file: src/Status.php, kind: file}
+
+  - id: ver-lang-lt-81
+    spec: '02 §2.7, §3.6'
+    selector: 'file:lang(php<8.1)'
+    hits:
+      - {file: forced/Plain.php, kind: file}
+      - {file: legacy/enum.php, kind: file}
+      - {file: packages/old/src/Old.php, kind: file}
+
+  - id: ver-lang-ge-8
+    spec: '02 §2.7'
+    selector: 'file:lang(php>=8)'
+    note: 'Brakujący składnik wersji ma wartość 0: 8 = 8.0.'
+    hits:
+      - {file: forced/Plain.php, kind: file}
+      - {file: legacy/enum.php, kind: file}
+      - {file: packages/tool/src/Tool.php, kind: file}
+      - {file: src/Money.php, kind: file}
+      - {file: src/Status.php, kind: file}
+
+  - id: ver-attr-lt-80
+    spec: '02 §2.7, §3.4'
+    selector: 'file[lang-version<8.0]'
+    hits:
+      - {file: packages/old/src/Old.php, kind: file}
+
+  - id: ver-attr-missing-component
+    spec: '02 §2.7'
+    selector: 'file[lang-version=8]'
+    equivalent: ['file[lang-version=8.0]', 'file[lang-version=8.0.0]']
+    hits:
+      - {file: forced/Plain.php, kind: file}
+
+  - id: ver-platform-before-require
+    spec: '03 §6.3'
+    selector: 'file[lang-version=8.0.2]'
+    hits:
+      - {file: legacy/enum.php, kind: file}
+
+  - id: ver-attr-ge-three-components
+    spec: '02 §2.7'
+    selector: 'file[lang-version>=8.0.2]'
+    hits:
+      - {file: legacy/enum.php, kind: file}
+      - {file: packages/tool/src/Tool.php, kind: file}
+      - {file: src/Money.php, kind: file}
+      - {file: src/Status.php, kind: file}
+
+  - id: ver-componentwise-not-decimal
+    spec: '02 §2.7'
+    selector: 'file[lang-version<8.10]'
+    note: 'Porównanie składnik po składniku: 8.3 < 8.10; porównanie dziesiętne dałoby 8.3 > 8.1.'
+    hits:
+      - {file: forced/Plain.php, kind: file}
+      - {file: legacy/enum.php, kind: file}
+      - {file: packages/old/src/Old.php, kind: file}
+      - {file: packages/tool/src/Tool.php, kind: file}
+      - {file: src/Money.php, kind: file}
+      - {file: src/Status.php, kind: file}
+
+  - id: ver-attr-between
+    spec: '02 §2.7'
+    selector: 'file[lang-version>8.0][lang-version<8.1]'
+    hits:
+      - {file: legacy/enum.php, kind: file}
+
+  - id: ver-root-manifest
+    spec: '03 §6.3'
+    selector: 'file[lang-version=8.1]'
+    hits:
+      - {file: src/Money.php, kind: file}
+      - {file: src/Status.php, kind: file}
+
+  - id: ver-nested-manifest-old
+    spec: '03 §6.3'
+    selector: 'file[lang-version=7.4]'
+    note: 'Zakres 7.4.* daje wersję minimalną 7.4.'
+    hits:
+      - {file: packages/old/src/Old.php, kind: file}
+
+  - id: ver-nested-manifest-tool
+    spec: '03 §6.3'
+    selector: '"packages/**"[lang-version>=8.3]'
+    equivalent: ['file[lang-version=8.3]']
+    hits:
+      - {file: packages/tool/src/Tool.php, kind: file}
+
+  - id: ver-override-beats-manifest
+    spec: '03 §6.3'
+    selector: '"forced/*":lang(php<8.1)'
+    hits:
+      - {file: forced/Plain.php, kind: file}
+
+  - id: ver-max-below-8
+    spec: '02 §2.6; 03 §6.3'
+    selector: 'file[lang-version-max<8.0]'
+    hits:
+      - {file: packages/old/src/Old.php, kind: file}
+
+  - id: ver-max-at-least-83
+    spec: '02 §2.6; 03 §6.3'
+    selector: 'file[lang-version-max>=8.3]'
+    note: 'Zakłada wtyczkę PHP obsługującą co najmniej 8.3. Nadpisanie wersji (8.0) i config.platform.php (8.0.2) podają wersję dokładną (03 §6.3), więc te pliki nie pasują.'
+    hits:
+      - {file: packages/tool/src/Tool.php, kind: file}
+      - {file: src/Money.php, kind: file}
+      - {file: src/Status.php, kind: file}
+
+  - id: ver-spec-example-enum-class
+    spec: '02 §6.2'
+    selector: ':lang(php<8.1)//class#*Enum'
+    hits:
+      - {file: legacy/enum.php, line: 3, kind: class, name: Enum, head: 'class Enum'}
+
+  - id: ver-enum-kind
+    spec: '02 §2.7'
+    selector: 'enum'
+    hits:
+      - {file: src/Status.php, line: 3, kind: enum, name: Status, head: 'enum Status: string'}
+
+  - id: ver-enum-case-kind
+    spec: '02 §2.7'
+    selector: 'enum-case'
+    hits:
+      - {file: src/Status.php, line: 5, kind: enum-case, name: Active, text: "case Active = 'active';"}
+      - {file: src/Status.php, line: 6, kind: enum-case, name: Blocked, text: "case Blocked = 'blocked';"}
+
+  - id: ver-enum-as-identifier-class
+    spec: '02 §2.7'
+    selector: 'class#Enum'
+    hits:
+      - {file: legacy/enum.php, line: 3, kind: class, name: Enum, head: 'class Enum'}
+
+  - id: ver-enum-as-identifier-function
+    spec: '02 §2.7'
+    selector: 'function#enum'
+    hits:
+      - {file: legacy/enum.php, line: 8, kind: function, name: enum, head: 'function enum(): Enum'}
+
+  - id: ver-enum-strict-error
+    spec: '02 §2.7, §8'
+    selector: 'enum'
+    strict: true
+    note: 'Kontekst zawiera pliki PHP 7.4, 8.0 i 8.0.2, w których rodzaj enum nie istnieje.'
+    error: {code: kind-not-in-version}
+
+  - id: ver-enum-strict-context-ok
+    spec: '02 §2.7, §8'
+    context: '/dir#src'
+    selector: 'enum'
+    strict: true
+    note: 'Kontekst /dir#src to katalog src w korzeniu; wszystkie jego pliki PHP mają wersję 8.1. Kontekst dir#src objąłby też packages/old/src (PHP 7.4).'
+    hits:
+      - {file: src/Status.php, line: 3, kind: enum, name: Status, head: 'enum Status: string'}
+
+  - id: ver-class-readonly-flag
+    spec: '02 §2.7'
+    selector: 'class.readonly'
+    note: 'Flaga readonly klasy istnieje od PHP 8.2; w plikach starszych selektor niczego nie dopasowuje.'
+    hits:
+      - {file: packages/tool/src/Tool.php, line: 3, kind: class, name: Tool, head: 'final readonly class Tool'}
+
+  - id: ver-property-readonly-flag
+    spec: '02 §2.6, §2.7'
+    selector: 'property.readonly'
+    note: 'Parametr promowany w klasie readonly jest węzłem param, nie property (02 §3.5).'
+    hits:
+      - {file: src/Money.php, line: 5, kind: property, name: amount, text: '$amount'}
+
+  - id: ver-classes-in-new-files
+    spec: '02 §3.6'
+    selector: ':lang(php>=8.1)//class'
+    hits:
+      - {file: packages/tool/src/Tool.php, line: 3, kind: class, name: Tool, head: 'final readonly class Tool'}
+      - {file: src/Money.php, line: 3, kind: class, name: Money, head: 'final class Money'}
+
+  - id: ver-lang-on-code-node
+    spec: '02 §3.6'
+    selector: 'class:lang(php<8.0)'
+    hits:
+      - {file: packages/old/src/Old.php, line: 3, kind: class, name: Old, head: 'class Old'}
+
+  - id: ver-untyped-property-old
+    spec: '02 §2.6'
+    selector: 'property:not([type])'
+    hits:
+      - {file: packages/old/src/Old.php, line: 5, kind: property, name: items, text: '$items = []'}

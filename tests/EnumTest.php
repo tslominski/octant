@@ -73,6 +73,7 @@ final class EnumTest extends TestCase
         self::assertSame(Role::values(), CommonSchema::roles());
         self::assertSame('lang-version', Attr::LangVersion->value);
         self::assertSame('class', Attr::ClassName->value);
+        self::assertSame('namespace', Attr::NamespaceName->value);
         self::assertSame('by-ref', Flag::ByRef->value);
         foreach (CommonSchema::KIND_ATTRS as $kind => $attrs) {
             self::assertSame([], array_diff($attrs, Attr::values()), $kind);

@@ -107,7 +107,7 @@ $ws->find($factories)->method('create');
 $ws->find('method.static')->has(Q::call('iconv'));
 ```
 
-Nazwy ze słownika wspólnego mają enumy `Octant\Attr`, `Octant\Flag` i `Octant\Role`. Każdy parametr, który przyjmuje nazwę atrybutu, flagi albo roli, ma typ `Attr|string`, `Flag|string` albo `Role|string`: `is(Flag::Static)` i `is('static')` są równoważne. Wartość przypadku jest równa zapisowi w selektorze (`Attr::LangVersion->value === 'lang-version'`); atrybut `class` ma przypadek `Attr::ClassName`. Napis pozostaje jedynym zapisem dla nazw z wtyczek i dla ścieżek przechwyceń (`'c.name'`). Przykłady w tym dokumencie używają napisów.
+Nazwy ze słownika wspólnego mają enumy `Octant\Attr`, `Octant\Flag` i `Octant\Role`. Każdy parametr, który przyjmuje nazwę atrybutu, flagi albo roli, ma typ `Attr|string`, `Flag|string` albo `Role|string`: `is(Flag::Static)` i `is('static')` są równoważne. Wartość przypadku jest równa zapisowi w selektorze (`Attr::LangVersion->value === 'lang-version'`); atrybut `class` ma przypadek `Attr::ClassName`, a atrybut `namespace` — przypadek `Attr::NamespaceName` (PHP nie pozwala na stałą o nazwie `class`, a stałą o nazwie `namespace` oznacza od wersji 8.6 jako przestarzałą). Napis pozostaje jedynym zapisem dla nazw z wtyczek i dla ścieżek przechwyceń (`'c.name'`). Przykłady w tym dokumencie używają napisów.
 
 Odczyt pól:
 

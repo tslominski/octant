@@ -27,7 +27,7 @@ enum Attr: string
     case Encoding = 'encoding';
     case Fqn = 'fqn';
     case Alias = 'alias';
-    case Namespace = 'namespace';
+    case NamespaceName = 'namespace';
     case Extends = 'extends';
     case Implements = 'implements';
     case Uses = 'uses';
